@@ -1,0 +1,106 @@
+.cartlane-search-field-wrap {
+  min-width: 0;
+}
+
+.cartlane-search-field__label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--cartlane-ac-ink-4);
+}
+
+.cartlane-search-field {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--cartlane-ac-border);
+  border-radius: var(--cartlane-ac-radius-sm);
+  background: var(--cartlane-ac-surface);
+  color: var(--cartlane-ac-ink-4);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.cartlane-search-field:focus-within {
+  border-color: var(--cartlane-ac-brand-border);
+  background: var(--cartlane-ac-surface);
+  box-shadow: 0 0 0 3px var(--cartlane-ac-brand-ring);
+}
+
+.cartlane-search-field--sm {
+  height: 38px;
+  padding: 0 11px;
+}
+
+.cartlane-search-field--md {
+  height: 42px;
+  padding: 0 12px;
+}
+
+.cartlane-search-field--lg {
+  height: 46px;
+  padding: 0 14px;
+}
+
+.cartlane-search-field__icon {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  color: var(--cartlane-ac-ink-4);
+}
+
+.cartlane-search-field__input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--cartlane-ac-ink-1) !important;
+  line-height: 1.2 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.cartlane-search-field__input::placeholder {
+  color: var(--cartlane-ac-ink-4);
+}
+
+.cartlane-search-field__input::-webkit-search-decoration,
+.cartlane-search-field__input::-webkit-search-cancel-button,
+.cartlane-search-field__input::-webkit-search-results-button,
+.cartlane-search-field__input::-webkit-search-results-decoration {
+  appearance: none;
+}
+
+.cartlane-search-field__clear {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--cartlane-ac-radius-xs);
+  background: transparent;
+  color: var(--cartlane-ac-ink-4);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.cartlane-search-field__clear:hover,
+.cartlane-search-field__clear:focus-visible {
+  background: color-mix(in srgb, var(--cartlane-ac-brand) 8%, var(--cartlane-ac-surface));
+  color: var(--cartlane-ac-brand);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cartlane-search-field,
+  .cartlane-search-field__clear {
+    transition-duration: 1ms;
+  }
+}

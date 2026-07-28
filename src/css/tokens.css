@@ -1,0 +1,330 @@
+@font-face {
+  font-family: "CartLane Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/inter-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "CartLane Fraunces";
+  font-style: normal;
+  font-weight: 300 600;
+  font-display: swap;
+  src: url("../fonts/fraunces-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "CartLane JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("../fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
+
+:root {
+  --cartlane-primary-50-rgb: 236, 253, 245;
+  --cartlane-primary-100-rgb: 209, 250, 229;
+  --cartlane-primary-200-rgb: 167, 243, 208;
+  --cartlane-primary-300-rgb: 110, 231, 183;
+  --cartlane-primary-500-rgb: 16, 185, 129;
+  --cartlane-primary-600-rgb: 5, 150, 105;
+  --cartlane-primary-700-rgb: 4, 120, 87;
+  --cartlane-primary-rgb: 5, 150, 105;
+  --cartlane-primary: var(--color-emerald-600);
+  --cartlane-ac-brand: rgb(var(--cartlane-primary-600-rgb));
+  --cartlane-bg-rgb: 248, 250, 252;
+  --cartlane-text-rgb: 24, 24, 27;
+  --cartlane-overlay-rgb: 26, 24, 20;
+  --cartlane-shadow-rgb: 26, 24, 20;
+  --cartlane-muted-rgb: 113, 113, 122;
+  --cartlane-border-rgb: 226, 232, 240;
+  --cartlane-color-primary: rgb(var(--cartlane-primary-600-rgb));
+  --cartlane-color-primary-hover: rgb(var(--cartlane-primary-700-rgb));
+  --cartlane-color-primary-active: rgb(var(--cartlane-primary-700-rgb));
+  --cartlane-color-primary-soft: rgb(var(--cartlane-primary-50-rgb));
+  --cartlane-color-primary-muted: rgb(var(--cartlane-primary-100-rgb));
+  --cartlane-color-primary-border: rgb(var(--cartlane-primary-200-rgb));
+  --cartlane-color-primary-ring: rgba(var(--cartlane-primary-500-rgb), 0.22);
+  --cartlane-color-primary-shadow: rgba(var(--cartlane-primary-600-rgb), 0.18);
+  --cartlane-color-bg: rgb(var(--cartlane-bg-rgb));
+  --cartlane-color-surface: #ffffff;
+  --cartlane-color-surface-raised: #fffefb;
+  --cartlane-color-surface-subtle: #f7f5f0;
+  --cartlane-color-surface-selected: rgb(var(--cartlane-primary-50-rgb));
+  --cartlane-color-border: rgb(var(--cartlane-border-rgb));
+  --cartlane-color-border-soft: #f0ebe3;
+  --cartlane-color-border-strong: #c8c3bb;
+  --cartlane-color-text: rgb(var(--cartlane-text-rgb));
+  --cartlane-color-text-secondary: #3d3a35;
+  --cartlane-color-text-muted: rgb(var(--cartlane-muted-rgb));
+  --cartlane-color-text-disabled: #a8a39a;
+  --cartlane-color-text-on-primary: #ffffff;
+  --cartlane-color-success: #2e6b47;
+  --cartlane-color-success-soft: #e2efe7;
+  --cartlane-color-warning: #8a6115;
+  --cartlane-color-warning-soft: #f7efd8;
+  --cartlane-color-danger: #a6433b;
+  --cartlane-color-danger-soft: #f7e9e7;
+  --cartlane-color-info: #2a5cb5;
+  --cartlane-color-info-soft: #ebf1fb;
+  --cartlane-color-chart-1: rgb(var(--cartlane-primary-600-rgb));
+  --cartlane-color-chart-2: #b85c28;
+  --cartlane-color-chart-3: #2e6b47;
+  --cartlane-color-chart-4: #2a5cb5;
+  --cartlane-color-chart-grid: #e8e3da;
+  --cartlane-color-chart-axis: #7a746b;
+}
+
+.cartlane-admin-theme {
+  /* Primitive families. Font presets only override these three tokens. */
+  --cartlane-font-sans: "CartLane Inter", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cartlane-font-display: "CartLane Fraunces", Fraunces, Georgia, serif;
+  --cartlane-font-mono: "CartLane JetBrains Mono", "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --cartlane-text-2xs: 10px;
+  --cartlane-text-xs: 11px;
+  --cartlane-text-sm: 12px;
+  --cartlane-text-base: 13.5px;
+  --cartlane-text-md: 14px;
+  --cartlane-text-lg: 16px;
+  --cartlane-text-xl: 17px;
+  --cartlane-text-2xl: 22px;
+  --cartlane-text-3xl: 26px;
+  --cartlane-text-4xl: 38px;
+  --cartlane-text-data: 42px;
+  --cartlane-weight-normal: 400;
+  --cartlane-weight-medium: 500;
+  --cartlane-weight-semibold: 600;
+  --cartlane-weight-bold: 700;
+  --cartlane-leading-none: 1;
+  --cartlane-leading-tight: 1.05;
+  --cartlane-leading-snug: 1.2;
+  --cartlane-leading-normal: 1.5;
+  --cartlane-leading-relaxed: 1.6;
+  --cartlane-leading-loose: 1.7;
+  --cartlane-tracking-tight: -0.02em;
+  --cartlane-tracking-normal: 0;
+  --cartlane-tracking-wide: 0.04em;
+  --cartlane-tracking-wider: 0.06em;
+  --cartlane-tracking-widest: 0.07em;
+  --cartlane-font-body: var(--cartlane-font-sans);
+  --cartlane-size-body: var(--cartlane-text-base);
+  --cartlane-weight-body: var(--cartlane-weight-normal);
+  --cartlane-leading-body: var(--cartlane-leading-normal);
+  --cartlane-font-heading: var(--cartlane-font-display);
+  --cartlane-size-heading-sm: var(--cartlane-text-lg);
+  --cartlane-size-heading-md: var(--cartlane-text-xl);
+  --cartlane-size-heading-lg: var(--cartlane-text-4xl);
+  --cartlane-weight-heading: var(--cartlane-weight-normal);
+  --cartlane-leading-heading: var(--cartlane-leading-tight);
+  --cartlane-tracking-heading: var(--cartlane-tracking-tight);
+  --cartlane-font-label: var(--cartlane-font-sans);
+  --cartlane-size-label: var(--cartlane-text-2xs);
+  --cartlane-weight-label: var(--cartlane-weight-semibold);
+  --cartlane-leading-label: var(--cartlane-leading-none);
+  --cartlane-tracking-label: var(--cartlane-tracking-wider);
+  --cartlane-font-data: var(--cartlane-font-mono);
+  --cartlane-size-data-sm: var(--cartlane-text-sm);
+  --cartlane-size-data-md: var(--cartlane-text-md);
+  --cartlane-size-data-lg: var(--cartlane-text-3xl);
+  --cartlane-size-data-xl: var(--cartlane-text-data);
+  --cartlane-weight-data: var(--cartlane-weight-medium);
+  --cartlane-tracking-data: var(--cartlane-tracking-tight);
+  --cartlane-font-ordinal: var(--cartlane-font-display);
+  --cartlane-size-ordinal: var(--cartlane-text-2xl);
+  --cartlane-weight-ordinal: var(--cartlane-weight-normal);
+  --cartlane-tracking-ordinal: var(--cartlane-tracking-tight);
+  --cartlane-font-code: var(--cartlane-font-mono);
+  --cartlane-size-code: var(--cartlane-text-2xs);
+  --cartlane-weight-code: var(--cartlane-weight-medium);
+  --cartlane-font-button: var(--cartlane-font-sans);
+  --cartlane-size-button: var(--cartlane-text-md);
+  --cartlane-weight-button: var(--cartlane-weight-semibold);
+  --cartlane-font-meta: var(--cartlane-font-sans);
+  --cartlane-size-meta-xs: var(--cartlane-text-xs);
+  --cartlane-size-meta-sm: var(--cartlane-text-sm);
+  --cartlane-size-meta-md: var(--cartlane-text-md);
+  --cartlane-weight-meta: var(--cartlane-weight-normal);
+  --cartlane-leading-meta: var(--cartlane-leading-relaxed);
+  --cartlane-primary-rgb: var(--cartlane-primary-600-rgb);
+  --cartlane-primary: rgb(var(--cartlane-primary-rgb));
+  --cartlane-color-primary: rgb(var(--cartlane-primary-600-rgb));
+  --cartlane-color-primary-hover: rgb(var(--cartlane-primary-700-rgb));
+  --cartlane-color-primary-active: rgb(var(--cartlane-primary-700-rgb));
+  --cartlane-color-primary-soft: rgb(var(--cartlane-primary-50-rgb));
+  --cartlane-color-primary-muted: rgb(var(--cartlane-primary-100-rgb));
+  --cartlane-color-primary-border: rgb(var(--cartlane-primary-200-rgb));
+  --cartlane-color-primary-ring: rgba(var(--cartlane-primary-500-rgb), 0.22);
+  --cartlane-color-primary-shadow: rgba(var(--cartlane-primary-600-rgb), 0.18);
+  --cartlane-color-bg: rgb(var(--cartlane-bg-rgb));
+  --cartlane-color-surface: #ffffff;
+  --cartlane-color-surface-raised: #fffefb;
+  --cartlane-color-surface-subtle: #f7f5f0;
+  --cartlane-color-surface-selected: rgb(var(--cartlane-primary-50-rgb));
+  --cartlane-color-border: rgb(var(--cartlane-border-rgb));
+  --cartlane-color-border-soft: #f0ebe3;
+  --cartlane-color-border-strong: #c8c3bb;
+  --cartlane-color-text: rgb(var(--cartlane-text-rgb));
+  --cartlane-color-text-secondary: #3d3a35;
+  --cartlane-color-text-muted: rgb(var(--cartlane-muted-rgb));
+  --cartlane-color-text-disabled: #a8a39a;
+  --cartlane-color-text-on-primary: #ffffff;
+  --cartlane-color-success: #2e6b47;
+  --cartlane-color-success-soft: #e2efe7;
+  --cartlane-color-warning: #8a6115;
+  --cartlane-color-warning-soft: #f7efd8;
+  --cartlane-color-danger: #a6433b;
+  --cartlane-color-danger-soft: #f7e9e7;
+  --cartlane-color-info: #2a5cb5;
+  --cartlane-color-info-soft: #ebf1fb;
+  --cartlane-color-chart-1: rgb(var(--cartlane-primary-600-rgb));
+  --cartlane-color-chart-2: #b85c28;
+  --cartlane-color-chart-3: #2e6b47;
+  --cartlane-color-chart-4: #2a5cb5;
+  --cartlane-color-chart-grid: #e8e3da;
+  --cartlane-color-chart-axis: #7a746b;
+}
+
+/*
+ * Font preset foundation.
+ * `editorial` matches the approved current CartLane typography.
+ * The root attribute can be introduced later without changing route CSS.
+ */
+.cartlane-admin-theme:not([data-cartlane-font-preset]),
+.cartlane-admin-theme[data-cartlane-font-preset='editorial'] {
+  --cartlane-font-sans: "CartLane Inter", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cartlane-font-display: "CartLane Fraunces", Fraunces, Georgia, serif;
+  --cartlane-font-mono: "CartLane JetBrains Mono", "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+
+.cartlane-admin-theme[data-cartlane-font-preset='modern'] {
+  --cartlane-font-sans: "CartLane Inter", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cartlane-font-display: "CartLane Inter", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cartlane-font-mono: "CartLane JetBrains Mono", "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+
+.cartlane-admin-theme[data-cartlane-font-preset='system'] {
+  --cartlane-font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cartlane-font-display: Georgia, "Times New Roman", serif;
+  --cartlane-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+
+.cartlane-admin-theme[data-cartlane-preset='emerald'] {
+  --cartlane-primary-50-rgb: 236, 253, 245;
+  --cartlane-primary-100-rgb: 209, 250, 229;
+  --cartlane-primary-200-rgb: 167, 243, 208;
+  --cartlane-primary-300-rgb: 110, 231, 183;
+  --cartlane-primary-500-rgb: 16, 185, 129;
+  --cartlane-primary-600-rgb: 5, 150, 105;
+  --cartlane-primary-700-rgb: 4, 120, 87;
+}
+
+.cartlane-admin-theme[data-cartlane-preset='sky'] {
+  --cartlane-primary-50-rgb: 240, 249, 255;
+  --cartlane-primary-100-rgb: 224, 242, 254;
+  --cartlane-primary-200-rgb: 186, 230, 253;
+  --cartlane-primary-300-rgb: 125, 211, 252;
+  --cartlane-primary-500-rgb: 14, 165, 233;
+  --cartlane-primary-600-rgb: 2, 132, 199;
+  --cartlane-primary-700-rgb: 3, 105, 161;
+}
+
+.cartlane-admin-theme[data-cartlane-preset='violet'] {
+  --cartlane-primary-50-rgb: 245, 243, 255;
+  --cartlane-primary-100-rgb: 237, 233, 254;
+  --cartlane-primary-200-rgb: 221, 214, 254;
+  --cartlane-primary-300-rgb: 196, 181, 253;
+  --cartlane-primary-500-rgb: 139, 92, 246;
+  --cartlane-primary-600-rgb: 124, 58, 237;
+  --cartlane-primary-700-rgb: 109, 40, 217;
+}
+
+.cartlane-admin-theme[data-cartlane-preset='amber'] {
+  --cartlane-primary-50-rgb: 255, 251, 235;
+  --cartlane-primary-100-rgb: 254, 243, 199;
+  --cartlane-primary-200-rgb: 253, 230, 138;
+  --cartlane-primary-300-rgb: 252, 211, 77;
+  --cartlane-primary-500-rgb: 245, 158, 11;
+  --cartlane-primary-600-rgb: 217, 119, 6;
+  --cartlane-primary-700-rgb: 180, 83, 9;
+}
+
+.cartlane-admin-theme[data-cartlane-preset='rose'] {
+  --cartlane-primary-50-rgb: 255, 241, 242;
+  --cartlane-primary-100-rgb: 255, 228, 230;
+  --cartlane-primary-200-rgb: 254, 205, 211;
+  --cartlane-primary-300-rgb: 253, 164, 175;
+  --cartlane-primary-500-rgb: 244, 63, 94;
+  --cartlane-primary-600-rgb: 225, 29, 72;
+  --cartlane-primary-700-rgb: 190, 18, 60;
+}
+
+.cartlane-ac-token-scope {
+  --cartlane-ac-brand: rgb(var(--cartlane-primary-600-rgb));
+  --cartlane-ac-brand-hover: rgb(var(--cartlane-primary-700-rgb));
+  --cartlane-ac-brand-soft: rgb(var(--cartlane-primary-50-rgb));
+  --cartlane-ac-brand-muted: rgb(var(--cartlane-primary-100-rgb));
+  --cartlane-ac-brand-ring: rgba(var(--cartlane-primary-500-rgb), 0.22);
+  --cartlane-ac-brand-border: rgb(var(--cartlane-primary-200-rgb));
+  --cartlane-ac-brand-strong: var(--cartlane-ac-brand-hover);
+
+  --cartlane-ac-bg: #f7f5f0;
+  --cartlane-ac-surface: #ffffff;
+
+  --cartlane-ac-border: #e8e3da;
+  --cartlane-ac-border-light: #f0ebe3;
+  --cartlane-ac-border-strong: var(--cartlane-color-border-strong);
+
+  --cartlane-ac-ink-1: #1a1814;
+  --cartlane-ac-ink-2: #3d3a35;
+  --cartlane-ac-ink-3: #7a746b;
+  --cartlane-ac-ink-4: #a8a39a;
+  --cartlane-ac-ink-5: #c8c3bb;
+  --cartlane-ac-muted-light: var(--cartlane-ac-ink-4);
+
+  --cartlane-ac-copper: rgb(var(--cartlane-primary-600-rgb));
+  --cartlane-ac-copper-dark: rgb(var(--cartlane-primary-700-rgb));
+  --cartlane-ac-copper-light: rgb(var(--cartlane-primary-50-rgb));
+  --cartlane-ac-copper-mid: rgb(var(--cartlane-primary-200-rgb));
+  --cartlane-ac-copper-ring: rgba(var(--cartlane-primary-500-rgb), 0.14);
+  --cartlane-ac-copper-shadow: rgba(var(--cartlane-primary-600-rgb), 0.18);
+
+  --cartlane-ac-moss: #2e6b47;
+  --cartlane-ac-moss-light: #e2efe7;
+  --cartlane-ac-moss-border: color-mix(in srgb, var(--cartlane-ac-moss) 26%, var(--cartlane-ac-border));
+  --cartlane-ac-blue: #2a5cb5;
+  --cartlane-ac-blue-light: #ebf1fb;
+  --cartlane-ac-link: var(--cartlane-ac-brand);
+  --cartlane-neutral-900: var(--cartlane-color-text);
+  --cartlane-success-accent: var(--cartlane-color-primary);
+
+  --cartlane-ac-radius: 14px;
+  --cartlane-ac-radius-lg: 14px;
+  --cartlane-ac-radius-md: 12px;
+  --cartlane-ac-radius-sm: 10px;
+  --cartlane-ac-radius-xs: 8px;
+  --cartlane-radius-sm: var(--cartlane-ac-radius-sm);
+
+  /* Shared feature aliases. Keep route CSS on one spacing and semantic token contract. */
+  --cartlane-ac-space-1: 4px;
+  --cartlane-ac-space-2: 8px;
+  --cartlane-ac-space-3: 12px;
+  --cartlane-ac-space-4: 16px;
+  --cartlane-ac-space-5: 20px;
+  --cartlane-ac-surface-soft: color-mix(in srgb, var(--cartlane-ac-surface) 96%, var(--cartlane-ac-bg));
+  --cartlane-ac-surface-muted: color-mix(in srgb, var(--cartlane-ac-bg) 68%, var(--cartlane-ac-surface));
+  --cartlane-ac-text: var(--cartlane-ac-ink-1);
+  --cartlane-ac-text-muted: var(--cartlane-ac-ink-3);
+  --cartlane-ac-success: var(--cartlane-color-success);
+  --cartlane-ac-success-soft: var(--cartlane-color-success-soft);
+  --cartlane-ac-warning: var(--cartlane-color-warning);
+  --cartlane-ac-danger: var(--cartlane-color-danger);
+  --cartlane-ac-danger-soft: var(--cartlane-color-danger-soft);
+  --cartlane-size-body-sm: var(--cartlane-text-sm);
+
+  --cartlane-ac-shadow-sm: 0 1px 2px rgba(26, 24, 20, 0.04), 0 6px 18px rgba(26, 24, 20, 0.05);
+  --cartlane-ac-shadow: 0 1px 3px rgba(26, 24, 20, 0.04), 0 8px 24px rgba(26, 24, 20, 0.07);
+  --cartlane-ac-shadow-card: 0 1px 3px rgba(26, 24, 20, 0.04), 0 4px 16px rgba(26, 24, 20, 0.06), 0 0 0 1px rgba(26, 24, 20, 0.04);
+  --cartlane-ac-shadow-hover: 0 2px 8px rgba(26, 24, 20, 0.06), 0 12px 32px rgba(26, 24, 20, 0.1), 0 0 0 1px rgba(26, 24, 20, 0.05);
+
+}

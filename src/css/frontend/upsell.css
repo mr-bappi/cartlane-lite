@@ -1,0 +1,111 @@
+/* @cartlane-fragment upsell */
+/* ── Post-purchase Upsell Offer ─────────────────────────── */
+.cartlane-upsell-offer-page {
+  margin: 0;
+  background: #f8fafc;
+  color: #0f172a;
+}
+.cartlane-upsell-offer {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+}
+.cartlane-upsell-offer__panel {
+  width: min(960px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.12);
+}
+.cartlane-upsell-offer__media {
+  min-height: 420px;
+  background: linear-gradient(135deg, #f1f5f9, #fff1f2);
+}
+.cartlane-upsell-offer__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.cartlane-upsell-offer__content {
+  padding: 48px;
+}
+.cartlane-upsell-offer__eyebrow {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--wcf-primary);
+}
+.cartlane-upsell-offer__content h1 {
+  margin: 0;
+  font-size: clamp(32px, 5vw, 52px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+.cartlane-upsell-offer__copy {
+  margin: 18px 0 0;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #475569;
+}
+.cartlane-upsell-offer__product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 28px 0;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #f8fafc;
+}
+.cartlane-upsell-offer__product strong,
+.cartlane-upsell-offer__product span {
+  font-size: 15px;
+  color: #0f172a;
+}
+.cartlane-upsell-offer__accept,
+.cartlane-upsell-offer__decline {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cartlane-upsell-offer__accept {
+  background: var(--wcf-primary);
+  color: #fff;
+}
+.cartlane-upsell-offer__accept:hover {
+  background: var(--wcf-primary-dark);
+}
+.cartlane-upsell-offer__decline {
+  margin-top: 10px;
+  background: transparent;
+  color: #64748b;
+}
+.cartlane-upsell-offer__decline:hover {
+  background: #f1f5f9;
+  color: #334155;
+}
+@media (max-width: 760px) {
+  .cartlane-upsell-offer__panel {
+    grid-template-columns: 1fr;
+  }
+  .cartlane-upsell-offer__media {
+    min-height: 260px;
+  }
+  .cartlane-upsell-offer__content {
+    padding: 28px;
+  }
+}
+

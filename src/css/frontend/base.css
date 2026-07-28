@@ -1,0 +1,85 @@
+/* @cartlane-fragment base-head */
+/* ============================================================
+   CartLane Frontend Styles
+   ============================================================ */
+
+:root {
+  --wcf-primary:       #6c47ff;
+  --wcf-primary-dark:  #5535d4;
+  --wcf-danger:        #ef4444;
+  --wcf-success:       #22c55e;
+  --wcf-warning:       #f59e0b;
+  --wcf-gray-50:       #f9fafb;
+  --wcf-gray-100:      #f3f4f6;
+  --wcf-gray-200:      #e5e7eb;
+  --wcf-gray-400:      #9ca3af;
+  --wcf-gray-600:      #4b5563;
+  --wcf-gray-800:      #1f2937;
+  --wcf-radius:        12px;
+  --wcf-shadow:        0 20px 60px rgba(0,0,0,.18);
+  --wcf-transition:    0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  --wcf-drawer-width:  430px;
+  --wcf-z-overlay:     99998;
+  --wcf-z-drawer:      99999;
+  --wcf-z-trigger:     9999;
+  --wcf-z-toast:       100000;
+
+  --cartlane-text-2xs: 10px;
+  --cartlane-text-xs: 11px;
+  --cartlane-text-sm: 12px;
+  --cartlane-text-base: 13.5px;
+  --cartlane-text-md: 14px;
+  --cartlane-text-lg: 16px;
+  --cartlane-text-xl: 17px;
+  --cartlane-text-2xl: 22px;
+  --cartlane-text-3xl: 26px;
+  --cartlane-text-4xl: 38px;
+  --cartlane-text-data: 42px;
+  --cartlane-size-label: var(--cartlane-text-2xs);
+}
+.cartlane-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html.cartlane-cart-open {
+  scrollbar-gutter: auto;
+}
+
+/* @cartlane-fragment base-tail */
+/* ── Loading ─────────────────────────────────────────────── */
+.cartlane-spinner-small {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--wcf-gray-200);
+  border-top-color: var(--wcf-primary);
+  border-radius: 50%;
+  animation: wcf-spin .6s linear infinite;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+@keyframes wcf-spin { to { transform: rotate(360deg); } }
+
+/* ── Accessibility ───────────────────────────────────────── */
+.cartlane-cart-drawer:focus-within .cartlane-cart-close:focus,
+.cartlane-qty-btn:focus,
+.cartlane-coupon-input:focus,
+.cartlane-btn:focus-visible {
+  outline: 2px solid var(--wcf-primary);
+}
+
+/* ── Body lock ───────────────────────────────────────────── */
+body.cartlane-cart-open { overflow: hidden; }
+

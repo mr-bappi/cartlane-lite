@@ -1,0 +1,123 @@
+.cartlane-type-body {
+  font-family: var(--cartlane-font-body);
+  font-size: var(--cartlane-size-body);
+  font-weight: var(--cartlane-weight-body);
+  line-height: var(--cartlane-leading-body);
+}
+
+.cartlane-type-heading-sm,
+.cartlane-type-heading-md,
+.cartlane-type-display-md,
+.cartlane-type-heading-lg {
+  font-family: var(--cartlane-font-heading);
+  font-weight: var(--cartlane-weight-heading);
+  line-height: var(--cartlane-leading-heading);
+  letter-spacing: var(--cartlane-tracking-heading);
+  text-wrap: balance;
+}
+
+.cartlane-type-heading-sm {
+  font-size: var(--cartlane-size-heading-sm);
+}
+
+.cartlane-type-heading-md {
+  font-size: var(--cartlane-size-heading-md);
+}
+
+.cartlane-type-heading-lg {
+  font-size: var(--cartlane-size-heading-lg);
+}
+
+.cartlane-type-heading-xl {
+  font-family: var(--cartlane-font-heading);
+  font-size: var(--cartlane-size-heading-lg);
+  font-weight: var(--cartlane-weight-heading);
+  line-height: var(--cartlane-leading-heading);
+  letter-spacing: var(--cartlane-tracking-heading);
+  text-wrap: balance;
+}
+
+.cartlane-type-label {
+  font-family: var(--cartlane-font-label);
+  font-size: var(--cartlane-size-label);
+  font-weight: var(--cartlane-weight-label);
+  line-height: var(--cartlane-leading-label);
+  letter-spacing: var(--cartlane-tracking-label);
+  text-transform: uppercase;
+}
+
+.cartlane-type-data-sm,
+.cartlane-type-data-md,
+.cartlane-type-data-lg,
+.cartlane-type-data-xl {
+  font-family: var(--cartlane-font-data);
+  font-weight: var(--cartlane-weight-data);
+  letter-spacing: var(--cartlane-tracking-data);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--cartlane-leading-none);
+}
+
+.cartlane-type-data-sm {
+  font-size: var(--cartlane-size-data-sm);
+}
+
+.cartlane-type-data-md {
+  font-size: var(--cartlane-size-data-md);
+}
+
+.cartlane-type-data-lg {
+  font-size: var(--cartlane-size-data-lg);
+}
+
+.cartlane-type-data-xl {
+  font-size: var(--cartlane-size-data-xl);
+}
+
+.cartlane-type-ordinal {
+  font-family: var(--cartlane-font-ordinal);
+  font-size: var(--cartlane-size-ordinal);
+  font-weight: var(--cartlane-weight-ordinal);
+  letter-spacing: var(--cartlane-tracking-ordinal);
+  line-height: var(--cartlane-leading-none);
+}
+
+.cartlane-type-code {
+  font-family: var(--cartlane-font-code);
+  font-size: var(--cartlane-size-code);
+  font-weight: var(--cartlane-weight-code);
+}
+
+.cartlane-type-button {
+  font-family: var(--cartlane-font-button);
+  font-size: var(--cartlane-size-button);
+  font-weight: var(--cartlane-weight-button);
+}
+
+.cartlane-type-number {
+  font-family: var(--cartlane-font-data);
+  font-weight: var(--cartlane-weight-data);
+  letter-spacing: var(--cartlane-tracking-data);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--cartlane-leading-none);
+}
+
+.cartlane-type-meta-xs,
+.cartlane-type-meta-sm,
+.cartlane-type-meta-md {
+  font-family: var(--cartlane-font-meta);
+  font-weight: var(--cartlane-weight-meta);
+  line-height: var(--cartlane-leading-meta);
+  text-wrap: pretty;
+}
+
+.cartlane-type-meta-xs {
+  font-size: var(--cartlane-size-meta-xs);
+}
+
+.cartlane-type-meta-sm {
+  font-size: var(--cartlane-size-meta-sm);
+}
+
+.cartlane-type-meta-md {
+  font-size: var(--cartlane-size-meta-md);
+}

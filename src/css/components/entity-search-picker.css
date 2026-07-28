@@ -1,0 +1,181 @@
+.cartlane-entity-search {
+  min-width: 0;
+}
+
+.cartlane-entity-search__label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--cartlane-ac-ink-4);
+}
+
+.cartlane-entity-search__panel {
+  border: 1px solid var(--cartlane-ac-border);
+  border-radius: var(--cartlane-ac-radius);
+  background: var(--cartlane-ac-surface);
+  padding: 8px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.cartlane-entity-search__panel.is-open,
+.cartlane-entity-search__panel:focus-within {
+  border-color: var(--cartlane-ac-brand-border);
+  box-shadow: 0 0 0 3px var(--cartlane-ac-brand-ring);
+}
+
+.cartlane-entity-search__selected {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--cartlane-ac-border-light);
+  border-radius: var(--cartlane-ac-radius-sm);
+  background: color-mix(in srgb, var(--cartlane-ac-bg) 58%, var(--cartlane-ac-surface));
+  padding: 10px 12px;
+}
+
+.cartlane-entity-search__selected-copy,
+.cartlane-entity-search__option-copy {
+  min-width: 0;
+}
+
+.cartlane-entity-search__selected-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cartlane-entity-search__state,
+.cartlane-entity-search__meta,
+.cartlane-entity-search__option-meta {
+  color: var(--cartlane-ac-ink-3);
+}
+
+.cartlane-entity-search__title,
+.cartlane-entity-search__option-title {
+  display: block;
+  overflow: hidden;
+  color: var(--cartlane-ac-ink-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cartlane-entity-search__title {
+  margin-top: 7px;
+}
+
+.cartlane-entity-search__meta {
+  margin-top: 2px;
+}
+
+.cartlane-entity-search__clear {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--cartlane-ac-radius-sm);
+  background: transparent;
+  color: var(--cartlane-ac-ink-4);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.cartlane-entity-search__clear:hover,
+.cartlane-entity-search__clear:focus-visible {
+  background: color-mix(in srgb, var(--cartlane-ac-brand) 8%, var(--cartlane-ac-surface));
+  color: var(--cartlane-ac-brand);
+  outline: none;
+}
+
+.cartlane-entity-search__input-shell {
+  position: relative;
+}
+
+.cartlane-entity-search__icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  color: var(--cartlane-ac-ink-4);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.cartlane-entity-search__input {
+  width: 100%;
+  height: 42px;
+  border: 0 !important;
+  border-radius: var(--cartlane-ac-radius-sm);
+  background: color-mix(in srgb, var(--cartlane-ac-bg) 58%, var(--cartlane-ac-surface)) !important;
+  padding-right: 12px;
+  padding-left: 38px;
+  color: var(--cartlane-ac-ink-1) !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  transition: background-color 150ms ease;
+}
+
+.cartlane-entity-search__input:focus {
+  background: var(--cartlane-ac-surface) !important;
+}
+
+.cartlane-entity-search__input::placeholder {
+  color: var(--cartlane-ac-ink-4);
+}
+
+.cartlane-entity-search__results {
+  overflow: hidden;
+  margin-top: 8px;
+  border: 1px solid var(--cartlane-ac-border-light);
+  border-radius: var(--cartlane-ac-radius-sm);
+  background: var(--cartlane-ac-surface);
+}
+
+.cartlane-entity-search__message {
+  padding: 10px 12px;
+  color: var(--cartlane-ac-ink-3);
+}
+
+.cartlane-entity-search__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cartlane-entity-search__option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--cartlane-ac-border-light);
+  background: transparent;
+  padding: 10px 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.cartlane-entity-search__option:last-child {
+  border-bottom: 0;
+}
+
+.cartlane-entity-search__option:hover,
+.cartlane-entity-search__option:focus-visible,
+.cartlane-entity-search__option.is-selected {
+  background: color-mix(in srgb, var(--cartlane-ac-brand) 7%, var(--cartlane-ac-surface));
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cartlane-entity-search__panel,
+  .cartlane-entity-search__clear,
+  .cartlane-entity-search__input,
+  .cartlane-entity-search__option {
+    transition-duration: 1ms;
+  }
+}

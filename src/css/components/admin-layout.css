@@ -1,0 +1,266 @@
+.cartlane-admin-shell {
+  --cartlane-logo-stroke: var(--cartlane-color-text);
+  background-color: var(--cartlane-color-bg);
+}
+
+.cartlane-app-sidebar {
+  border-right: 1px solid color-mix(in srgb, var(--cartlane-color-border) 82%, transparent);
+  background: color-mix(in srgb, var(--cartlane-color-surface) 95%, transparent);
+  color: var(--cartlane-color-text);
+  box-shadow: 0 24px 64px rgba(var(--cartlane-text-rgb), 0.16);
+}
+
+.cartlane-admin-header {
+  border-bottom: 1px solid color-mix(in srgb, var(--cartlane-color-border) 82%, transparent);
+  background: color-mix(in srgb, var(--cartlane-color-surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+.cartlane-admin-header-leading {
+  padding-left: 0;
+}
+
+.cartlane-sidebar-header {
+  border-bottom: 1px solid color-mix(in srgb, var(--cartlane-color-border) 82%, transparent);
+}
+
+.cartlane-sidebar-footer {
+  background:
+    linear-gradient(
+      180deg,
+      transparent,
+      color-mix(in srgb, var(--cartlane-color-primary-soft) 24%, transparent)
+    );
+}
+
+.cartlane-logo-mark {
+  color: var(--cartlane-color-primary);
+}
+
+.cartlane-sidebar-brand {
+  color: var(--cartlane-color-text);
+}
+
+.cartlane-sidebar-overlay {
+  top: 46px;
+  background-color: rgba(var(--cartlane-text-rgb), 0.38);
+  -webkit-backdrop-filter: blur(1px);
+  backdrop-filter: blur(1px);
+}
+
+.cartlane-admin-icon-button {
+  border: 1px solid var(--cartlane-color-border);
+  background-color: var(--cartlane-color-surface);
+  color: var(--cartlane-color-text-muted);
+  box-shadow: 0 6px 16px rgba(var(--cartlane-text-rgb), 0.04);
+}
+
+.cartlane-admin-icon-button:hover {
+  border-color: var(--cartlane-color-primary-border);
+  background-color: var(--cartlane-color-primary-soft);
+  color: var(--cartlane-color-primary-hover);
+}
+
+.cartlane-admin-icon-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--cartlane-color-primary-ring);
+}
+
+.cartlane-theme-sidebar-link {
+  border-color: transparent;
+  color: var(--cartlane-color-text-muted);
+  outline: none;
+}
+
+.cartlane-theme-sidebar-link:hover,
+.cartlane-theme-sidebar-link:focus-visible {
+  border-color: color-mix(in srgb, var(--cartlane-color-primary-muted) 92%, transparent);
+  background-color: color-mix(in srgb, var(--cartlane-color-primary-soft) 42%, transparent);
+  color: var(--cartlane-color-text);
+  box-shadow: 0 8px 18px rgba(var(--cartlane-text-rgb), 0.04);
+}
+
+.cartlane-theme-sidebar-link:focus-visible {
+  box-shadow:
+    0 8px 18px rgba(var(--cartlane-text-rgb), 0.04),
+    0 0 0 3px var(--cartlane-color-primary-ring);
+}
+
+.cartlane-theme-sidebar-link.is-active {
+  border-color: color-mix(in srgb, var(--cartlane-color-primary-border) 95%, transparent);
+  background-color: color-mix(in srgb, var(--cartlane-color-primary-soft) 78%, transparent);
+  color: var(--cartlane-color-primary-hover);
+  box-shadow: 0 12px 30px rgba(var(--cartlane-text-rgb), 0.06);
+}
+
+.cartlane-theme-sidebar-link.is-upgrade {
+  border-color: color-mix(in srgb, var(--cartlane-color-primary-border) 80%, transparent);
+  background-color: color-mix(in srgb, var(--cartlane-color-primary-soft) 58%, transparent);
+  color: var(--cartlane-color-primary-hover);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cartlane-color-primary-muted) 92%, transparent);
+}
+
+.cartlane-theme-sidebar-link.is-upgrade:hover,
+.cartlane-theme-sidebar-link.is-upgrade:focus-visible {
+  border-color: color-mix(in srgb, rgb(var(--cartlane-primary-300-rgb)) 95%, transparent);
+  background-color: color-mix(in srgb, var(--cartlane-color-primary-soft) 90%, transparent);
+}
+
+.cartlane-sidebar-upgrade-icon {
+  color: var(--cartlane-color-primary-hover);
+}
+
+.cartlane-sidebar-link-icon {
+  border-color: color-mix(in srgb, var(--cartlane-color-border) 82%, transparent);
+  background-color: color-mix(in srgb, var(--cartlane-color-surface) 80%, transparent);
+  color: var(--cartlane-color-text-muted);
+  box-shadow: 0 6px 14px rgba(var(--cartlane-text-rgb), 0.04);
+}
+
+.cartlane-theme-sidebar-link:hover .cartlane-sidebar-link-icon,
+.cartlane-theme-sidebar-link:focus-visible .cartlane-sidebar-link-icon,
+.cartlane-sidebar-link-icon.is-active {
+  border-color: color-mix(in srgb, var(--cartlane-color-primary-border) 95%, transparent);
+  background-color: color-mix(in srgb, var(--cartlane-color-primary-soft) 92%, transparent);
+  color: var(--cartlane-color-primary-hover);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cartlane-color-primary-muted) 90%, transparent);
+}
+
+.cartlane-sidebar-pro-badge {
+  border-color: color-mix(in srgb, var(--cartlane-color-border) 82%, transparent);
+  background-color: var(--cartlane-color-surface-subtle);
+  color: var(--cartlane-color-text-muted);
+}
+
+.cartlane-theme-sidebar-link:hover .cartlane-sidebar-pro-badge,
+.cartlane-theme-sidebar-link:focus-visible .cartlane-sidebar-pro-badge,
+.cartlane-theme-sidebar-link.is-active .cartlane-sidebar-pro-badge {
+  border-color: color-mix(in srgb, var(--cartlane-color-primary-border) 95%, transparent);
+  background-color: color-mix(in srgb, var(--cartlane-color-primary-soft) 92%, transparent);
+  color: var(--cartlane-color-primary-hover);
+}
+
+.cartlane-sidebar-desktop-toggle {
+  color: color-mix(in srgb, var(--cartlane-color-primary-hover) 78%, transparent);
+}
+
+.cartlane-admin-breadcrumb {
+  color: var(--cartlane-color-text);
+}
+
+.cartlane-admin-breadcrumb-separator {
+  color: color-mix(in srgb, var(--cartlane-color-text-disabled) 70%, transparent);
+}
+
+.cartlane-admin-breadcrumb-current {
+  color: var(--cartlane-color-text-muted);
+}
+
+.cartlane-header-save-button.cartlane-theme-primary-button,
+.cartlane-theme-primary-button {
+  color: var(--cartlane-color-text-on-primary);
+}
+
+.cartlane-header-save-button.cartlane-theme-primary-button:disabled,
+.cartlane-theme-primary-button:disabled,
+.cartlane-theme-primary-button[disabled] {
+  color: color-mix(in srgb, var(--cartlane-color-text-on-primary) 80%, transparent);
+}
+
+@media (min-width: 783px) and (max-width: 1023px) {
+  .cartlane-app-sidebar,
+  .cartlane-sidebar-overlay {
+    top: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cartlane-app-sidebar {
+    box-shadow: none;
+  }
+
+  .cartlane-admin-header-leading {
+    padding-left: 0.75rem;
+  }
+
+  .cartlane-app-sidebar.is-collapsed .cartlane-sidebar-link:hover,
+  .cartlane-app-sidebar.is-collapsed .cartlane-sidebar-link.is-active {
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .cartlane-app-sidebar.is-collapsed .cartlane-sidebar-desktop-toggle {
+    border-color: color-mix(in srgb, var(--cartlane-color-primary-border) 95%, transparent);
+    background-color: var(--cartlane-color-primary-soft);
+    color: var(--cartlane-color-primary-hover);
+  }
+
+  .cartlane-app-sidebar.is-collapsed .cartlane-sidebar-footer {
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
+  }
+
+  .cartlane-app-sidebar.is-collapsed .cartlane-sidebar-upgrade-icon {
+    margin-left: 0;
+  }
+}
+
+.cartlane-admin-shell .cartlane-theme-primary-button {
+  background-color: var(--cartlane-color-primary);
+  color: var(--cartlane-color-text-on-primary);
+  box-shadow: 0 12px 24px var(--cartlane-color-primary-shadow);
+  transition:
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.cartlane-admin-shell .cartlane-theme-primary-button:hover,
+.cartlane-admin-shell .cartlane-theme-primary-button:focus-visible {
+  background-color: var(--cartlane-color-primary-hover);
+  color: var(--cartlane-color-text-on-primary);
+  text-decoration: none;
+}
+
+.cartlane-admin-shell .cartlane-theme-primary-button:focus-visible {
+  outline: none;
+  box-shadow:
+    0 12px 24px var(--cartlane-color-primary-shadow),
+    0 0 0 3px var(--cartlane-color-primary-ring);
+}
+
+.cartlane-admin-shell .cartlane-theme-primary-button:disabled,
+.cartlane-admin-shell .cartlane-theme-primary-button[disabled] {
+  background-color: var(--cartlane-color-border-strong);
+  box-shadow: none;
+}
+
+.cartlane-admin-shell .cartlane-theme-outline-button {
+  border-color: var(--cartlane-color-primary-border);
+  background-color: color-mix(in srgb, var(--cartlane-color-primary-soft) 78%, transparent);
+  color: var(--cartlane-color-primary-hover);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cartlane-color-primary-muted) 68%, transparent);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.cartlane-admin-shell .cartlane-theme-outline-button:hover,
+.cartlane-admin-shell .cartlane-theme-outline-button:focus-visible {
+  border-color: rgb(var(--cartlane-primary-300-rgb));
+  background-color: color-mix(in srgb, var(--cartlane-color-primary-muted) 82%, transparent);
+  color: var(--cartlane-color-primary-hover);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--cartlane-color-primary-border) 74%, transparent),
+    0 8px 20px rgba(var(--cartlane-text-rgb), 0.06);
+}
+
+.cartlane-admin-shell .cartlane-theme-outline-button:focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--cartlane-color-primary-border) 74%, transparent),
+    0 0 0 3px var(--cartlane-color-primary-ring);
+}
