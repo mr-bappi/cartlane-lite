@@ -1,17 +1,9 @@
-import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../api/index.js';
 
 const cfg = window.cartlaneAdmin || {};
-const ACTIVE_PRO_STATUSES = new Set(['valid', 'grace_period']);
+const FEATURE_MODES = new Set(['free', 'limited', 'pro']);
 
-export function hasActiveProAccess(license) {
-  if (!license) {
-    return Boolean(cfg.isPro);
-  }
-
-  const status = String(license?.status || 'inactive');
-  return Boolean(license?.runtime_access || license?.is_active) && ACTIVE_PRO_STATUSES.has(status);
+export function hasActiveProAccess() {
+  return Boolean(cfg.isPro);
 }
 
 export function normalizeFeatureKey(feature) {
@@ -39,46 +31,75 @@ function localizedFeatureMap() {
   return cfg.features && typeof cfg.features === 'object' ? cfg.features : {};
 }
 
-export function getFeatureAccess(feature = 'pro', license = null) {
+function normalizeMode(localized = {}) {
+  const rawMode = String(localized.mode || localized.plan || '').toLowerCase();
+  if (FEATURE_MODES.has(rawMode)) {
+    return rawMode;
+  }
+
+  return localized.requiresPro ? 'pro' : 'free';
+}
+
+function normalizeNumericMap(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+
+  return Object.entries(value).reduce((result, [key, item]) => {
+    const number = Number(item);
+    if (Number.isFinite(number) && number >= 0) {
+      result[key] = number;
+    }
+    return result;
+  }, {});
+}
+
+function normalizeCapabilities(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+
+  return Object.entries(value).reduce((result, [key, allowed]) => {
+    result[key] = Boolean(allowed);
+    return result;
+  }, {});
+}
+
+export function getFeatureAccess(feature = 'pro') {
   const key = normalizeFeatureKey(feature);
   const featureMap = localizedFeatureMap();
   const localized = featureMap[key] || featureMap.pro || {};
-  const requiresPro = localized.requiresPro !== undefined
-    ? Boolean(localized.requiresPro)
-    : String(localized.plan || 'pro') === 'pro';
-  const proActive = hasActiveProAccess(license);
-  const available = requiresPro ? proActive : true;
+  const mode = normalizeMode(localized);
+  const requiresPro = mode === 'pro';
+  const proActive = hasActiveProAccess();
+  const available = requiresPro
+    ? proActive
+    : localized.available !== false;
 
   return {
     key,
-    plan: requiresPro ? 'pro' : 'free',
+    mode,
+    plan: mode,
+    limited: mode === 'limited',
     requiresPro,
     available,
+    proUnlocked: proActive,
     isPro: proActive,
     isProInstalled: Boolean(cfg.isProInstalled),
-    upgradeUrl: localized.upgradeUrl || cfg.upgradeUrl || 'https://cartlane.tophivetheme.com/',
+    limits: normalizeNumericMap(localized.limits),
+    usage: normalizeNumericMap(localized.usage),
+    capabilities: normalizeCapabilities(localized.capabilities),
+    upgradeUrl: localized.upgradeUrl || cfg.upgradeUrl || 'https://cartlane.tophive.dev/',
     message: localized.message || '',
   };
 }
 
 export function useProAccess(feature = 'pro') {
-  const shouldCheckLicense = Boolean(cfg.isProInstalled || cfg.isPro);
-  const { data: license } = useQuery({
-    queryKey: ['pro-license'],
-    queryFn: api.getProLicense,
-    enabled: shouldCheckLicense,
-    staleTime: 20_000,
-    gcTime: 5 * 60_000,
-    retry: false,
-  });
+  const access = getFeatureAccess(feature);
 
-  return useMemo(() => {
-    const access = getFeatureAccess(feature, license);
-
-    return {
-      ...access,
-      canUseFeature: access.available,
-      isPro: access.isPro,
-    };
-  }, [feature, license]);
+  return {
+    ...access,
+    canUseFeature: access.available,
+    isPro: access.isPro,
+  };
 }

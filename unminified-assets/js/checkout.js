@@ -78,47 +78,24 @@ function sprintf(format, ...args) {
 /******/ 	
 /************************************************************************/
 /******/ 	/* webpack/runtime/define property getters */
-/******/ 	(() => {
-/******/ 		// define getter/value functions for harmony exports
-/******/ 		__webpack_require__.d = (exports, definition) => {
-/******/ 			if(Array.isArray(definition)) {
-/******/ 				var i = 0;
-/******/ 				while(i < definition.length) {
-/******/ 					var key = definition[i++];
-/******/ 					var binding = definition[i++];
-/******/ 					if(!__webpack_require__.o(exports, key)) {
-/******/ 						if(binding === 0) {
-/******/ 							Object.defineProperty(exports, key, { enumerable: true, value: definition[i++] });
-/******/ 						} else {
-/******/ 							Object.defineProperty(exports, key, { enumerable: true, get: binding });
-/******/ 						}
-/******/ 					} else if(binding === 0) { i++; }
-/******/ 				}
-/******/ 			} else {
-/******/ 				for(var key in definition) {
-/******/ 					if(__webpack_require__.o(definition, key) && !__webpack_require__.o(exports, key)) {
-/******/ 						Object.defineProperty(exports, key, { enumerable: true, get: definition[key] });
-/******/ 					}
-/******/ 				}
+/******/ 	// define getter/value functions for harmony exports
+/******/ 	__webpack_require__.d = (exports, definition) => {
+/******/ 		for(var key in definition) {
+/******/ 			if(__webpack_require__.o(definition, key) && !__webpack_require__.o(exports, key)) {
+/******/ 				Object.defineProperty(exports, key, { enumerable: true, get: definition[key] });
 /******/ 			}
-/******/ 		};
-/******/ 	})();
+/******/ 		}
+/******/ 	};
 /******/ 	
 /******/ 	/* webpack/runtime/hasOwnProperty shorthand */
-/******/ 	(() => {
-/******/ 		__webpack_require__.o = (obj, prop) => (Object.prototype.hasOwnProperty.call(obj, prop))
-/******/ 	})();
+/******/ 	__webpack_require__.o = (obj, prop) => (Object.prototype.hasOwnProperty.call(obj, prop));
 /******/ 	
 /******/ 	/* webpack/runtime/make namespace object */
-/******/ 	(() => {
-/******/ 		// define __esModule on exports
-/******/ 		__webpack_require__.r = (exports) => {
-/******/ 			if(Symbol.toStringTag) {
-/******/ 				Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
-/******/ 			}
-/******/ 			Object.defineProperty(exports, '__esModule', { value: true });
-/******/ 		};
-/******/ 	})();
+/******/ 	// define __esModule on exports
+/******/ 	__webpack_require__.r = (exports) => {
+/******/ 		Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
+/******/ 		Object.defineProperty(exports, '__esModule', { value: true });
+/******/ 	};
 /******/ 	
 /************************************************************************/
 let __webpack_exports__ = {};
@@ -412,8 +389,29 @@ __webpack_require__.r(__webpack_exports__);
       // Tracking failures must not interrupt checkout.
     }
   };
+  const focusRecoveryNotice = () => {
+    const url = new window.URL(window.location.href);
+    if (url.searchParams.get('cartlane_recovery_result') !== '1') return;
+    const notice = Array.from(document.querySelectorAll(['.woocommerce-notices-wrapper', '.woocommerce-message', '.woocommerce-error', '.woocommerce-info', '.wc-block-components-notice-banner'].join(','))).find(element => String(element.textContent || '').trim() !== '');
+    if (!notice) return;
+    if (!notice.hasAttribute('tabindex')) {
+      notice.setAttribute('tabindex', '-1');
+    }
+    notice.focus({
+      preventScroll: true
+    });
+    url.searchParams.delete('cartlane_recovery_result');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  };
   const init = () => {
+    focusRecoveryNotice();
     trackCheckoutView();
+
+    // Checkout Blocks own bump/add-on mutations through extensionCartUpdate.
+    // Do not bind the legacy DOM transport to the React-rendered storefront anatomy.
+    if (document.querySelector('.wp-block-woocommerce-checkout')) {
+      return;
+    }
 
     // 1. Global checkout countdown
     initCheckoutCountdown();
@@ -439,7 +437,8 @@ __webpack_require__.r(__webpack_exports__);
       }
     });
 
-    // 4. Abandoned Cart
+    // 4. Abandoned Cart. Checkout Blocks use the Store API cart-store bridge.
+
     const emailField = document.querySelector(['#billing_email', 'input[name="billing_email"]', 'input[name="email"]', 'input[type="email"][autocomplete="email"]', 'input[type="email"][autocomplete="billing email"]'].join(','));
     const phoneField = document.querySelector(['#billing_phone', 'input[name="billing_phone"]', 'input[type="tel"][autocomplete="tel"]', 'input[type="tel"][autocomplete="billing tel"]'].join(','));
     const consentFieldNames = Array.isArray(config?.marketingConsentFieldNames) ? config.marketingConsentFieldNames : ['mailchimp_woocommerce_newsletter', 'kl_newsletter_checkbox', 'woocommerce_checkout_marketing_opt_in', 'cartlane_marketing_consent'];

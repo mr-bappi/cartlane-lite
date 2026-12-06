@@ -10,7 +10,7 @@ export const DASHBOARD_STATS = [
   { key: 'store_revenue', label: __("Store revenue", "cartlane"), icon: 'revenue' },
   { key: 'orders', label: __("Orders", "cartlane"), icon: 'orders' },
   { key: 'checkout_conversion', label: __("Checkout conversion", "cartlane"), icon: 'checkout' },
-  { key: 'tracked_revenue_impact', label: __("Tracked impact", "cartlane"), icon: 'target' },
+  { key: 'tracked_revenue_impact', label: __("Attributed revenue", "cartlane"), icon: 'target' },
   { key: 'aov', label: __("Avg. order value", "cartlane"), icon: 'aov' }
 ];
 

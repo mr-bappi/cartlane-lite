@@ -5,22 +5,28 @@ const VIEWBOX_WIDTH = 340;
 const VIEWBOX_HEIGHT = 92;
 const CHART_PADDING = 8;
 
-export function DashboardMetricSparkline({ series }) {
+export function DashboardMetricSparkline({ series, compact = false }) {
   const presentation = buildRevenueSparkline(series);
 
   if (presentation.measuredCount === 0) {
     return (
-      <div className="cartlane-dashboard-revenue-sparkline is-empty" role="status">
-        <span className="cartlane-type-meta-xs">{__('Measured revenue trend will appear here.', 'cartlane')}</span>
+      <div
+        className={`cartlane-dashboard-revenue-sparkline is-empty${compact ? ' is-compact' : ''}`}
+        {...(compact ? { 'aria-hidden': true } : { role: 'status' })}
+      >
+        <span className="cartlane-type-meta-xs">
+          {compact ? __('No trend yet', 'cartlane') : __('Measured revenue trend will appear here.', 'cartlane')}
+        </span>
       </div>
     );
   }
 
   return (
-    <div className="cartlane-dashboard-revenue-sparkline">
+    <div className={`cartlane-dashboard-revenue-sparkline${compact ? ' is-compact' : ''}`}>
       <svg
-        aria-label={__('Measured store revenue trend', 'cartlane')}
-        role="img"
+        {...(compact
+          ? { 'aria-hidden': true, focusable: 'false' }
+          : { 'aria-label': __('Measured store revenue trend', 'cartlane'), role: 'img' })}
         viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
       >
         <line className="cartlane-dashboard-revenue-sparkline__baseline" x1="8" x2="332" y1="82" y2="82" />
@@ -40,13 +46,15 @@ export function DashboardMetricSparkline({ series }) {
           />
         ))}
       </svg>
-      <span className="cartlane-dashboard-revenue-sparkline__meta cartlane-type-meta-xs">
-        {replaceCount(
-          /* translators: %s is the number of source-backed revenue buckets. */
-          __('%s measured buckets', 'cartlane'),
-          formatInt(presentation.measuredCount)
-        )}
-      </span>
+      {!compact ? (
+        <span className="cartlane-dashboard-revenue-sparkline__meta cartlane-type-meta-xs">
+          {replaceCount(
+            /* translators: %s is the number of source-backed revenue buckets. */
+            __('%s measured buckets', 'cartlane'),
+            formatInt(presentation.measuredCount)
+          )}
+        </span>
+      ) : null}
     </div>
   );
 }

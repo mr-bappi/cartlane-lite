@@ -143,6 +143,8 @@
 .cartlane-entity-search__list {
   display: flex;
   flex-direction: column;
+  max-height: 300px;
+  overflow-y: auto;
 }
 
 .cartlane-entity-search__option {
@@ -178,4 +180,26 @@
   .cartlane-entity-search__option {
     transition-duration: 1ms;
   }
+}
+
+.cartlane-entity-search__more {
+  width: 100%;
+  border: 0;
+  background: var(--cartlane-ac-surface);
+  color: var(--cartlane-ac-brand);
+  cursor: pointer;
+  padding: 12px;
+  text-align: center;
+}
+
+.cartlane-entity-search__more:hover,
+.cartlane-entity-search__more:focus-visible {
+  background: var(--cartlane-ac-bg);
+  outline: 2px solid var(--cartlane-ac-brand-border);
+  outline-offset: -2px;
+}
+
+.cartlane-entity-search__more:disabled {
+  cursor: wait;
+  opacity: .6;
 }

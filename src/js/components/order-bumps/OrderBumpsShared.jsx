@@ -1,37 +1,10 @@
-import { ChevronDown, Lock } from 'lucide-react';
+import { useState } from 'react';
+import { Lock } from 'lucide-react';
 import { cn } from "../../lib/utils.js";
 import { __, sprintf } from "../../lib/i18n.js";
 import { TEMPLATES } from "./config.js";
 import { openUpgradePage } from "./utils.js";
 import { Badge } from '../UI/index.jsx';
-
-export function ToolbarSelect({ value, onChange, options, minWidthClass = 'min-w-[128px]', ariaLabel = __("Filter options", "cartlane") }) {
-  return (
-    <div className={`cartlane-order-bumps-select ${minWidthClass}`}>
-      <select
-        aria-label={ariaLabel}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="cartlane-select-reset">
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown className="h-4 w-4" aria-hidden="true" />
-    </div>
-  );
-}
-
-export function BumpStat({ label, value, accent = false, tone = '' }) {
-  return (
-    <div className={cn('cartlane-order-bumps-stat', accent && 'is-accent', tone && `is-${tone}`)}>
-      <span className="cartlane-type-label">{label}</span>
-      <strong className="cartlane-type-metric-sm cartlane-type-number">{value}</strong>
-    </div>
-  );
-}
 
 export function FieldRow({ label, note = '', children }) {
   return (
@@ -43,13 +16,15 @@ export function FieldRow({ label, note = '', children }) {
   );
 }
 
-export function TemplatePicker({ value, onChange, isPro }) {
+export function TemplatePicker({ value, onChange, canUseHighlight = false }) {
+  const [lockedTemplate, setLockedTemplate] = useState(null);
+
   return (
     <div className="cartlane-order-bumps-field-row">
       <span className="cartlane-order-bumps-field-row__label cartlane-type-label">{__("Template", "cartlane")}</span>
       <div className="cartlane-order-bumps-template-grid">
         {TEMPLATES.map((template) => {
-          const locked = Boolean(template.pro && !isPro);
+          const locked = Boolean(template.pro && !canUseHighlight);
           const selected = value === template.value;
 
           return (
@@ -58,9 +33,10 @@ export function TemplatePicker({ value, onChange, isPro }) {
               type="button"
               onClick={() => {
                 if (locked) {
-                  openUpgradePage();
+                  setLockedTemplate(template);
                   return;
                 }
+                setLockedTemplate(null);
                 onChange(template.value);
               }}
               className={cn('cartlane-order-bumps-template-card', selected && 'is-selected', locked && 'is-locked')}
@@ -87,16 +63,22 @@ export function TemplatePicker({ value, onChange, isPro }) {
           );
         })}
       </div>
+      {lockedTemplate ? (
+        <ProUpgradeHint>
+          {sprintf(
+            /* translators: %s is an order bump template name. */
+            __("%s template is available in CartLane Pro.", "cartlane"),
+            lockedTemplate.label
+          )}
+        </ProUpgradeHint>
+      ) : null}
     </div>
   );
 }
 
 export function LockedFeatureCard({ title, description }) {
   return (
-    <button
-      type="button"
-      onClick={openUpgradePage}
-      className="cartlane-order-bumps-locked-card">
+    <div className="cartlane-order-bumps-locked-card" role="status">
       <span>
         <Lock className="h-4 w-4" aria-hidden="true" />
       </span>
@@ -104,6 +86,23 @@ export function LockedFeatureCard({ title, description }) {
         <strong>{title}</strong>
         <small>{description}</small>
       </span>
-    </button>
+      <button type="button" className="cartlane-order-bumps-pro-action cartlane-type-button" onClick={openUpgradePage}>
+        {__("View Pro", "cartlane")}
+      </button>
+    </div>
+  );
+}
+
+function ProUpgradeHint({ children }) {
+  return (
+    <div className="cartlane-order-bumps-pro-hint" role="status">
+      <span className="cartlane-order-bumps-pro-hint__icon" aria-hidden="true">
+        <Lock className="h-3 w-3" />
+      </span>
+      <span>{children}</span>
+      <button type="button" className="cartlane-order-bumps-pro-action cartlane-type-button" onClick={openUpgradePage}>
+        {__("View Pro", "cartlane")}
+      </button>
+    </div>
   );
 }

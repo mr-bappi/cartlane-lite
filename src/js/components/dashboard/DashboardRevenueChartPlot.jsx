@@ -1,42 +1,40 @@
-import { Area, Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { __ } from '../../lib/i18n.js';
 import {
   CHART_AXIS_TEXT,
   CHART_GRID_STROKE,
   THEME_PRIMARY_200,
   THEME_PRIMARY_500,
-  THEME_PRIMARY_600
+  THEME_PRIMARY_600,
 } from './config.jsx';
-import { formatInt, formatRevenueAxis, formatRevenueTooltip } from './utils.js';
+import { formatInt, formatRevenueAxis, formatRevenueTooltip, replaceCount } from './utils.js';
 
-export function DashboardRevenueChartPlot({ chartSeries, mode = 'revenue' }) {
+export function DashboardRevenueChartPlot({ chartSeries }) {
   const reducedMotion = typeof window !== 'undefined'
     && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-  const ordersMode = mode === 'orders';
+  const barSize = chartSeries.length > 12 ? 10 : 18;
 
   return (
     <>
       <div className="cartlane-dashboard-chart__toolbar" aria-label={__('Chart legend', 'cartlane')}>
         <span className="cartlane-dashboard-chart__legend-item is-revenue cartlane-type-meta-sm">
-          <i aria-hidden="true" />{ordersMode ? __('Current orders', 'cartlane') : __('Current revenue', 'cartlane')}
+          <i aria-hidden="true" />{__('Revenue', 'cartlane')}
         </span>
-        <span className="cartlane-dashboard-chart__legend-item is-previous cartlane-type-meta-sm">
-          <i aria-hidden="true" />{ordersMode ? __('Previous-period orders', 'cartlane') : __('Previous-period revenue', 'cartlane')}
+        <span className="cartlane-dashboard-chart__legend-item is-orders cartlane-type-meta-sm">
+          <i aria-hidden="true" />{__('Orders', 'cartlane')}
         </span>
       </div>
       <div
         className="cartlane-dashboard-chart__plot"
         role="img"
-        aria-label={ordersMode
-          ? __('Order volume chart comparing the current period with the previous equal period. Missing measurements are shown as gaps.', 'cartlane')
-          : __('Store revenue chart comparing the current period with the previous equal period. Missing measurements are shown as gaps.', 'cartlane')}
+        aria-label={__('Revenue line and order bars for the selected period. Missing measurements are not treated as zero.', 'cartlane')}
       >
-        <ResponsiveContainer width="100%" height={260}>
-          <ComposedChart data={chartSeries} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+        <ResponsiveContainer width="100%" height={194}>
+          <ComposedChart data={chartSeries} margin={{ top: 12, right: 2, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="cartlaneDashboardRevenueFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={THEME_PRIMARY_500} stopOpacity={0.2} />
-                <stop offset="60%" stopColor={THEME_PRIMARY_500} stopOpacity={0.08} />
+                <stop offset="5%" stopColor={THEME_PRIMARY_500} stopOpacity={0.18} />
+                <stop offset="60%" stopColor={THEME_PRIMARY_500} stopOpacity={0.06} />
                 <stop offset="95%" stopColor={THEME_PRIMARY_500} stopOpacity={0} />
               </linearGradient>
             </defs>
@@ -50,78 +48,52 @@ export function DashboardRevenueChartPlot({ chartSeries, mode = 'revenue' }) {
               tickMargin={8}
             />
             <YAxis
-              yAxisId="metric"
+              yAxisId="revenue"
               orientation="left"
               tick={{ fontSize: 11, fill: CHART_AXIS_TEXT }}
               axisLine={false}
               tickLine={false}
               width={54}
-              allowDecimals={!ordersMode}
-              tickFormatter={ordersMode ? formatInt : formatRevenueAxis}
+              tickFormatter={formatRevenueAxis}
+            />
+            <YAxis
+              yAxisId="orders"
+              orientation="right"
+              tick={{ fontSize: 11, fill: CHART_AXIS_TEXT }}
+              axisLine={false}
+              tickLine={false}
+              width={30}
+              allowDecimals={false}
+              tickFormatter={formatInt}
             />
             <Tooltip
-              content={<DashboardChartTooltip mode={mode} />}
+              content={<DashboardChartTooltip />}
               cursor={{ stroke: THEME_PRIMARY_200, strokeWidth: 1 }}
             />
-            {ordersMode ? (
-              <>
-                <Bar
-                  yAxisId="metric"
-                  dataKey="orders"
-                  barSize={12}
-                  fill={THEME_PRIMARY_500}
-                  radius={[6, 6, 0, 0]}
-                  isAnimationActive={!reducedMotion}
-                  animationDuration={180}
-                  animationEasing="ease-out"
-                />
-                <Line
-                  yAxisId="metric"
-                  type="linear"
-                  dataKey="previous_orders"
-                  stroke={THEME_PRIMARY_200}
-                  strokeWidth={2}
-                  strokeDasharray="5 5"
-                  dot={false}
-                  activeDot={{ r: 3, strokeWidth: 2 }}
-                  connectNulls={false}
-                  isAnimationActive={!reducedMotion}
-                  animationDuration={180}
-                  animationEasing="ease-out"
-                />
-              </>
-            ) : (
-              <>
-                <Line
-                  yAxisId="metric"
-                  type="linear"
-                  dataKey="previous_store_revenue"
-                  stroke={THEME_PRIMARY_200}
-                  strokeWidth={2}
-                  strokeDasharray="5 5"
-                  dot={false}
-                  activeDot={{ r: 3, strokeWidth: 2 }}
-                  connectNulls={false}
-                  isAnimationActive={!reducedMotion}
-                  animationDuration={180}
-                  animationEasing="ease-out"
-                />
-                <Area
-                  yAxisId="metric"
-                  type="linear"
-                  dataKey="store_revenue"
-                  stroke={THEME_PRIMARY_600}
-                  strokeWidth={2.5}
-                  fill="url(#cartlaneDashboardRevenueFill)"
-                  dot={false}
-                  activeDot={{ r: 4, strokeWidth: 2 }}
-                  connectNulls={false}
-                  isAnimationActive={!reducedMotion}
-                  animationDuration={180}
-                  animationEasing="ease-out"
-                />
-              </>
-            )}
+            <Bar
+              yAxisId="orders"
+              dataKey="orders"
+              barSize={barSize}
+              fill={THEME_PRIMARY_200}
+              radius={[6, 6, 0, 0]}
+              isAnimationActive={!reducedMotion}
+              animationDuration={180}
+              animationEasing="ease-out"
+            />
+            <Area
+              yAxisId="revenue"
+              type="linear"
+              dataKey="store_revenue"
+              stroke={THEME_PRIMARY_600}
+              strokeWidth={2.5}
+              fill="url(#cartlaneDashboardRevenueFill)"
+              dot={{ r: 2.5, strokeWidth: 2, fill: THEME_PRIMARY_500 }}
+              activeDot={{ r: 4, strokeWidth: 2 }}
+              connectNulls={false}
+              isAnimationActive={!reducedMotion}
+              animationDuration={180}
+              animationEasing="ease-out"
+            />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -129,36 +101,31 @@ export function DashboardRevenueChartPlot({ chartSeries, mode = 'revenue' }) {
   );
 }
 
-function DashboardChartTooltip({ active, payload, mode }) {
+function DashboardChartTooltip({ active, payload }) {
   if (!active || !Array.isArray(payload) || payload.length === 0) {
     return null;
   }
 
   const row = payload[0]?.payload || {};
-  const ordersMode = mode === 'orders';
 
   return (
     <div className="cartlane-dashboard-chart__tooltip">
       <strong className="cartlane-dashboard-chart__tooltip-heading cartlane-type-button">{row.label}</strong>
       <TooltipRow
         className="is-revenue"
-        label={ordersMode ? __('Current orders', 'cartlane') : __('Current revenue', 'cartlane')}
-        value={ordersMode ? formatMeasuredOrders(row.orders) : formatMeasuredRevenue(row.store_revenue)}
+        label={__('Revenue', 'cartlane')}
+        value={formatMeasuredRevenue(row.store_revenue)}
       />
       <TooltipRow
-        className="is-previous"
-        label={previousLabel(row.previous_label, ordersMode)}
-        value={ordersMode
-          ? formatMeasuredOrders(row.previous_orders)
-          : formatMeasuredRevenue(row.previous_store_revenue)}
+        className="is-orders"
+        label={__('Orders', 'cartlane')}
+        value={formatMeasuredOrders(row.orders)}
       />
+      <span className="cartlane-dashboard-chart__tooltip-coverage cartlane-type-meta-xs">
+        {coverageLabel(row)}
+      </span>
     </div>
   );
-}
-
-function previousLabel(label, ordersMode) {
-  const prefix = ordersMode ? __('Previous orders', 'cartlane') : __('Previous revenue', 'cartlane');
-  return label ? `${prefix} · ${label}` : prefix;
 }
 
 function TooltipRow({ className, label, value }) {
@@ -169,6 +136,25 @@ function TooltipRow({ className, label, value }) {
       <em className="cartlane-type-number">{value}</em>
     </span>
   );
+}
+
+function coverageLabel(row) {
+  const measured = Number(row?.measured_bucket_count ?? 0);
+  const total = Number(row?.source_bucket_count ?? 0);
+
+  if (row?.current_state === 'missing' || measured === 0) {
+    return __('No verified measurement', 'cartlane');
+  }
+
+  if (row?.current_state === 'partial' && total > 0) {
+    return replaceCount(
+      /* translators: 1: verified days, 2: days represented by the chart bucket. */
+      __('%1$s of %2$s days verified', 'cartlane'),
+      [formatInt(measured), formatInt(total)]
+    );
+  }
+
+  return __('Verified measurement', 'cartlane');
 }
 
 function formatMeasuredRevenue(value) {

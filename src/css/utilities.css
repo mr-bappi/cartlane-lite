@@ -1,6 +1,17 @@
 .cartlane-focus-ring:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(var(--cartlane-primary-500-rgb), 0.22);
+  border-radius: var(--cartlane-focus-radius);
+  box-shadow: var(--cartlane-focus-ring);
+}
+
+.cartlane-admin-theme :where(button, a, input, select, textarea, summary, [tabindex]):focus:not(:focus-visible) {
+  outline: none !important;
+}
+
+.cartlane-admin-theme :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: none !important;
+  border-radius: var(--cartlane-focus-radius);
+  box-shadow: var(--cartlane-focus-ring);
 }
 
 .cartlane-ui-button {
@@ -41,15 +52,19 @@
   padding: 0 18px;
 }
 
-.cartlane-ui-button--primary {
+.cartlane-ui-button--primary,
+a.cartlane-ui-button--primary,
+a.cartlane-ui-button--primary:visited {
   border-color: var(--cartlane-ac-brand-border, var(--cartlane-color-primary-border));
   background-color: var(--cartlane-ac-brand, var(--cartlane-color-primary));
   color: var(--cartlane-color-text-on-primary);
-  box-shadow: 0 10px 22px var(--cartlane-ac-copper-shadow, var(--cartlane-color-primary-shadow));
+  box-shadow: 0 10px 22px var(--cartlane-color-primary-shadow);
 }
 
 .cartlane-ui-button--primary:hover,
-.cartlane-ui-button--primary:focus-visible {
+a.cartlane-ui-button--primary:hover,
+.cartlane-ui-button--primary:focus-visible,
+a.cartlane-ui-button--primary:focus-visible {
   background-color: var(--cartlane-ac-brand-hover, var(--cartlane-color-primary-hover));
   color: var(--cartlane-color-text-on-primary);
   text-decoration: none;
@@ -122,11 +137,15 @@
 
 /* Token-backed overlay and elevation utilities */
 .cartlane-overlay {
-  background: rgba(var(--cartlane-overlay-rgb), 0.42) !important;
+  background: var(--cartlane-color-overlay) !important;
 }
 
 .cartlane-elevated {
-  box-shadow: 0 8px 30px rgba(var(--cartlane-shadow-rgb), 0.05) !important;
+  box-shadow: var(
+    --cartlane-ac-shadow-sm,
+    0 1px 2px rgba(var(--cartlane-shadow-rgb), 0.025),
+    0 8px 22px rgba(var(--cartlane-shadow-rgb), 0.035)
+  ) !important;
 }
 
 .cartlane-select-reset {
@@ -172,12 +191,6 @@
   border-color: rgba(var(--cartlane-primary-200-rgb), 0.9);
   background-color: rgb(var(--cartlane-primary-50-rgb));
   color: rgb(var(--cartlane-primary-700-rgb));
-}
-
-.cartlane-theme-success-alert {
-  border-color: rgba(var(--cartlane-primary-200-rgb), 0.9);
-  background-color: rgb(var(--cartlane-primary-50-rgb));
-  color: rgba(var(--cartlane-primary-700-rgb), 0.95);
 }
 
 .cartlane-theme-chip {
@@ -236,8 +249,50 @@
 }
 
 .cartlane-spinner {
+  width: 28px;
+  height: 28px;
+  border-width: 3px;
+  border-style: solid;
+  border-radius: 999px;
   border-color: rgba(var(--cartlane-primary-200-rgb), 0.9);
   border-top-color: rgb(var(--cartlane-primary-600-rgb));
+  animation: spin 0.78s linear infinite;
+}
+
+.cartlane-loading-screen {
+  box-sizing: border-box;
+  display: flex;
+  min-height: calc(100vh - var(--cartlane-admin-bar-offset, 32px));
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(48px, 10vh, 96px) 24px;
+  color: var(--cartlane-color-text, rgb(var(--cartlane-text-rgb)));
+  background:
+    radial-gradient(
+      680px 320px at 50% -10%,
+      rgba(var(--cartlane-primary-500-rgb), 0.08),
+      transparent 62%
+    ),
+    var(--cartlane-color-bg, rgb(var(--cartlane-bg-rgb)));
+  text-align: center;
+}
+
+.cartlane-loading-screen p {
+  max-width: 280px;
+  margin: 0;
+  color: var(--cartlane-color-text-secondary, #3d3a35);
+  font-family: var(--cartlane-font-button, var(--cartlane-font-body));
+  font-size: var(--cartlane-size-button, 14px);
+  font-weight: var(--cartlane-weight-button, 600);
+  line-height: var(--cartlane-leading-snug, 1.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cartlane-loading-screen .cartlane-spinner {
+    animation-duration: 1.8s;
+  }
 }
 
 .cartlane-preset-card {
@@ -302,99 +357,148 @@
 
 /* Shared CartLane scrollbars */
 .cartlane-admin-theme {
-  --cartlane-scrollbar-size: 8px;
-  --cartlane-scrollbar-size-slim: 6px;
+  --cartlane-scrollbar-slot: 14px;
+  --cartlane-scrollbar-pill: 7px;
   --cartlane-scrollbar-track: transparent;
   --cartlane-scrollbar-thumb: color-mix(
     in srgb,
-    var(--cartlane-ac-ink-4, var(--cartlane-color-text-muted)) 40%,
+    var(--cartlane-color-border-strong, #c6ccc7) 82%,
     transparent
   );
-  --cartlane-scrollbar-thumb-hover: color-mix(
+  --cartlane-scrollbar-thumb-active: color-mix(
     in srgb,
-    var(--cartlane-ac-ink-4, var(--cartlane-color-text-muted)) 70%,
+    var(--cartlane-color-border-strong, #c6ccc7) 82%,
     transparent
   );
 }
 
 html {
   scrollbar-width: thin;
-  scrollbar-color: var(--cartlane-scrollbar-thumb, rgba(92, 83, 72, 0.34)) transparent;
+  scrollbar-color: transparent transparent;
 }
 
-.cartlane-admin-theme * {
-  scrollbar-width: thin;
-  scrollbar-color: var(--cartlane-scrollbar-thumb) var(--cartlane-scrollbar-track);
-}
-
+.cartlane-admin-main,
 .cartlane-scrollbar,
 .cartlane-drawer-scroll,
-.cartlane-sidebar-nav {
-  scrollbar-width: thin;
-  scrollbar-color: var(--cartlane-scrollbar-thumb) var(--cartlane-scrollbar-track);
-}
-
-.cartlane-scrollbar {
+.cartlane-sidebar-nav,
+.cartlane-admin-theme [data-scrollable] {
   scrollbar-gutter: stable;
-}
-
-.cartlane-admin-main {
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cartlane-scrollbar-thumb) transparent;
 }
 
-.cartlane-admin-theme *::-webkit-scrollbar {
-  width: var(--cartlane-scrollbar-size);
-  height: var(--cartlane-scrollbar-size);
+.cartlane-admin-main:hover,
+.cartlane-admin-main:focus-within,
+.cartlane-admin-main:active,
+.cartlane-scrollbar:hover,
+.cartlane-scrollbar:focus-within,
+.cartlane-scrollbar:active,
+.cartlane-drawer-scroll:hover,
+.cartlane-drawer-scroll:focus-within,
+.cartlane-drawer-scroll:active,
+.cartlane-sidebar-nav:hover,
+.cartlane-sidebar-nav:focus-within,
+.cartlane-sidebar-nav:active,
+.cartlane-admin-theme [data-scrollable]:hover,
+.cartlane-admin-theme [data-scrollable]:focus-within,
+.cartlane-admin-theme [data-scrollable]:active {
+  scrollbar-color: var(--cartlane-scrollbar-thumb) transparent;
 }
 
-.cartlane-scrollbar::-webkit-scrollbar,
-.cartlane-drawer-scroll::-webkit-scrollbar,
-.cartlane-sidebar-nav::-webkit-scrollbar {
-  width: var(--cartlane-scrollbar-size);
-  height: var(--cartlane-scrollbar-size);
+body.cartlane-admin-theme *::-webkit-scrollbar,
+body.cartlane-admin-theme ::-webkit-scrollbar {
+  width: var(--cartlane-scrollbar-slot) !important;
+  height: var(--cartlane-scrollbar-slot) !important;
+  background: transparent !important;
 }
 
-.cartlane-scrollbar--slim::-webkit-scrollbar,
-.cartlane-drawer-scroll::-webkit-scrollbar,
-.cartlane-sidebar-nav::-webkit-scrollbar {
-  width: var(--cartlane-scrollbar-size-slim);
-  height: var(--cartlane-scrollbar-size-slim);
+body.cartlane-admin-theme *::-webkit-scrollbar-track,
+body.cartlane-admin-theme ::-webkit-scrollbar-track {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 
-.cartlane-admin-theme *::-webkit-scrollbar-track {
-  background: var(--cartlane-scrollbar-track);
+body.cartlane-admin-theme *::-webkit-scrollbar-thumb,
+body.cartlane-admin-theme ::-webkit-scrollbar-thumb,
+body.cartlane-admin-theme *::-webkit-scrollbar-thumb:vertical,
+body.cartlane-admin-theme ::-webkit-scrollbar-thumb:vertical,
+body.cartlane-admin-theme *::-webkit-scrollbar-thumb:horizontal,
+body.cartlane-admin-theme ::-webkit-scrollbar-thumb:horizontal {
+  border: 0 !important;
+  border-radius: 999px !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  background-clip: content-box !important;
+  -webkit-background-clip: content-box !important;
+  border-left: calc((var(--cartlane-scrollbar-slot) - var(--cartlane-scrollbar-pill)) / 2) solid transparent !important;
+  border-right: calc((var(--cartlane-scrollbar-slot) - var(--cartlane-scrollbar-pill)) / 2) solid transparent !important;
+  border-top: calc((var(--cartlane-scrollbar-slot) - var(--cartlane-scrollbar-pill)) / 2) solid transparent !important;
+  border-bottom: calc((var(--cartlane-scrollbar-slot) - var(--cartlane-scrollbar-pill)) / 2) solid transparent !important;
+  min-height: 40px !important;
+  min-width: 40px !important;
+  box-shadow: none !important;
+  transition: none !important;
+  background-image: linear-gradient(var(--cartlane-scrollbar-thumb), var(--cartlane-scrollbar-thumb)) !important;
 }
 
-.cartlane-scrollbar::-webkit-scrollbar-track,
-.cartlane-drawer-scroll::-webkit-scrollbar-track,
-.cartlane-sidebar-nav::-webkit-scrollbar-track {
-  background: var(--cartlane-scrollbar-track);
+body.cartlane-admin-theme *::-webkit-scrollbar-thumb:hover,
+body.cartlane-admin-theme ::-webkit-scrollbar-thumb:hover,
+body.cartlane-admin-theme *::-webkit-scrollbar-thumb:vertical:hover,
+body.cartlane-admin-theme ::-webkit-scrollbar-thumb:vertical:hover,
+body.cartlane-admin-theme *::-webkit-scrollbar-thumb:horizontal:hover,
+body.cartlane-admin-theme ::-webkit-scrollbar-thumb:horizontal:hover,
+body.cartlane-admin-theme *:hover::-webkit-scrollbar-thumb,
+body.cartlane-admin-theme :hover::-webkit-scrollbar-thumb,
+body.cartlane-admin-theme *:hover::-webkit-scrollbar-thumb:vertical,
+body.cartlane-admin-theme :hover::-webkit-scrollbar-thumb:vertical,
+body.cartlane-admin-theme *:hover::-webkit-scrollbar-thumb:horizontal,
+body.cartlane-admin-theme :hover::-webkit-scrollbar-thumb:horizontal,
+body.cartlane-admin-theme *:focus-within::-webkit-scrollbar-thumb,
+body.cartlane-admin-theme :focus-within::-webkit-scrollbar-thumb {
+  background-color: transparent !important;
+  background-image: linear-gradient(var(--cartlane-scrollbar-thumb), var(--cartlane-scrollbar-thumb)) !important;
+  background-clip: content-box !important;
+  -webkit-background-clip: content-box !important;
+  border-left: calc((var(--cartlane-scrollbar-slot) - var(--cartlane-scrollbar-pill)) / 2) solid transparent !important;
+  border-right: calc((var(--cartlane-scrollbar-slot) - var(--cartlane-scrollbar-pill)) / 2) solid transparent !important;
+  border-top: calc((var(--cartlane-scrollbar-slot) - var(--cartlane-scrollbar-pill)) / 2) solid transparent !important;
+  border-bottom: calc((var(--cartlane-scrollbar-slot) - var(--cartlane-scrollbar-pill)) / 2) solid transparent !important;
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important;
 }
 
-.cartlane-admin-theme *::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 999px;
-  background: var(--cartlane-scrollbar-thumb);
-  background-clip: padding-box;
+body.cartlane-admin-theme *::-webkit-scrollbar-thumb:active,
+body.cartlane-admin-theme ::-webkit-scrollbar-thumb:active,
+body.cartlane-admin-theme *::-webkit-scrollbar-thumb:vertical:active,
+body.cartlane-admin-theme ::-webkit-scrollbar-thumb:vertical:active,
+body.cartlane-admin-theme *::-webkit-scrollbar-thumb:horizontal:active,
+body.cartlane-admin-theme ::-webkit-scrollbar-thumb:horizontal:active,
+body.cartlane-admin-theme *:active::-webkit-scrollbar-thumb,
+body.cartlane-admin-theme :active::-webkit-scrollbar-thumb {
+  background-color: transparent !important;
+  background-image: linear-gradient(var(--cartlane-scrollbar-thumb-active), var(--cartlane-scrollbar-thumb-active)) !important;
+  background-clip: content-box !important;
+  -webkit-background-clip: content-box !important;
+  border-left: calc((var(--cartlane-scrollbar-slot) - var(--cartlane-scrollbar-pill)) / 2) solid transparent !important;
+  border-right: calc((var(--cartlane-scrollbar-slot) - var(--cartlane-scrollbar-pill)) / 2) solid transparent !important;
+  border-top: calc((var(--cartlane-scrollbar-slot) - var(--cartlane-scrollbar-pill)) / 2) solid transparent !important;
+  border-bottom: calc((var(--cartlane-scrollbar-slot) - var(--cartlane-scrollbar-pill)) / 2) solid transparent !important;
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important;
 }
 
-.cartlane-scrollbar::-webkit-scrollbar-thumb,
-.cartlane-drawer-scroll::-webkit-scrollbar-thumb,
-.cartlane-sidebar-nav::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 999px;
-  background: var(--cartlane-scrollbar-thumb);
-  background-clip: padding-box;
-}
-
-.cartlane-admin-theme *::-webkit-scrollbar-thumb:hover {
-  background: var(--cartlane-scrollbar-thumb-hover);
-}
-
-.cartlane-scrollbar::-webkit-scrollbar-thumb:hover,
-.cartlane-drawer-scroll::-webkit-scrollbar-thumb:hover,
-.cartlane-sidebar-nav::-webkit-scrollbar-thumb:hover {
-  background: var(--cartlane-scrollbar-thumb-hover);
+@media (prefers-reduced-motion: reduce) {
+  .cartlane-admin-main,
+  .cartlane-scrollbar,
+  .cartlane-drawer-scroll,
+  .cartlane-sidebar-nav,
+  .cartlane-admin-theme [data-scrollable],
+  body.cartlane-admin-theme *::-webkit-scrollbar-thumb,
+  body.cartlane-admin-theme ::-webkit-scrollbar-thumb {
+    transition: none !important;
+  }
 }
 
 /* FULL NATIVE SELECT STYLE REMOVAL */
@@ -425,14 +529,14 @@ select,
 .wp-core-ui select, 
 textarea {
     box-shadow: 0 0 0 transparent;
-    border-radius: 10px;
+    border-radius: var(--cartlane-ac-radius-sm);
     border: 1px solid var(--cartlane-ac-ink-5);
     background-color: var(--cartlane-ac-surface);
     color: #1e1e1e;
 }
 
 .recharts-tooltip-wrapper .recharts-default-tooltip {
-  border-radius: 10px;
+  border-radius: var(--cartlane-ac-radius-sm);
   border: 1px solid var(--cartlane-ac-ink-5);
   background-color: rgba(var(--cartlane-primary-200-rgb), 0.9);
 }

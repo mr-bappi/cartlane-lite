@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/index.js';
 import { __ } from '../lib/i18n.js';
 import { OrderBumpsListPage } from './order-bumps/OrderBumpsListPage.jsx';
@@ -10,11 +10,18 @@ import '../../css/routes/order-bumps.css';
 
 export default function OrderBumpManager() {
   const navigate = useNavigate();
+  const location = useLocation();
   const params = useParams();
   const [editing, setEditing] = useState(null);
   const [toast, setToast] = useState(null);
   const routeBumpId = Number.parseInt(params.id || '', 10);
   const hasRouteBump = Number.isFinite(routeBumpId) && routeBumpId > 0;
+  const searchParams = new window.URLSearchParams(location.search || '');
+  const returnToFunnelId = searchParams.get('from') === 'funnel'
+    ? Number.parseInt(searchParams.get('funnel') || '', 10)
+    : 0;
+  const hasFunnelReturn = Number.isFinite(returnToFunnelId) && returnToFunnelId > 0;
+  const returnSearch = hasFunnelReturn ? `?from=funnel&funnel=${returnToFunnelId}` : '';
 
   const {
     data: routeBump,
@@ -47,13 +54,13 @@ export default function OrderBumpManager() {
     setEditing(bump);
 
     if (bump?.id) {
-      navigate(`/order-bumps/${bump.id}`);
+      navigate(`/order-bumps/${bump.id}${returnSearch}`);
     }
   };
 
   const closeEditor = () => {
     setEditing(null);
-    navigate('/order-bumps');
+    navigate(`/order-bumps${returnSearch}`);
   };
 
   const activeBump = hasRouteBump ? routeBump : editing;
@@ -85,7 +92,14 @@ export default function OrderBumpManager() {
       />
     );
   } else {
-    pageContent = <OrderBumpsListPage onEdit={openEditor} onNotify={notify} />;
+    pageContent = (
+      <OrderBumpsListPage
+        onEdit={openEditor}
+        onNotify={notify}
+        onReturnToFunnel={hasFunnelReturn ? () => navigate(`/funnels/${returnToFunnelId}`) : undefined}
+        returnToFunnelId={hasFunnelReturn ? returnToFunnelId : 0}
+      />
+    );
   }
 
   return (

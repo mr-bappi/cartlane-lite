@@ -40,13 +40,13 @@ export const EMAIL_MESSAGE_DEFAULTS = {
     cta: __('Complete My Order', 'cartlane')
   },
   2: {
-    subject: __("Still thinking? Here's a little discount for you", 'cartlane'),
-    preheader: __('A saved cart and a small offer are waiting for you.', 'cartlane'),
-    headline: __('Still thinking?', 'cartlane'),
+    subject: __('A reminder about your saved cart', 'cartlane'),
+    preheader: __('Your saved items are ready when you are.', 'cartlane'),
+    headline: __('Still thinking it over?', 'cartlane'),
     body: [
       __('Hi [Customer Name],', 'cartlane'),
       '',
-      __("We noticed you didn't complete your purchase. We want to make it easier with a discount for your cart.", 'cartlane'),
+      __('Your saved items are still available when stock permits. Return to your cart whenever you are ready to continue checkout.', 'cartlane'),
       '',
       '[Cart Items Summary]',
       '',
@@ -56,16 +56,16 @@ export const EMAIL_MESSAGE_DEFAULTS = {
       '',
       __('The [Store Name] Team', 'cartlane')
     ].join('\n'),
-    cta: __('Claim My Discount Now', 'cartlane')
+    cta: __('Return to My Cart', 'cartlane')
   },
   3: {
-    subject: __('Last chance - your cart expires soon!', 'cartlane'),
-    preheader: __('Your saved cart may not be available much longer.', 'cartlane'),
-    headline: __('This is your final reminder.', 'cartlane'),
+    subject: __('A final reminder about your saved cart', 'cartlane'),
+    preheader: __('Your saved items are still available when stock permits.', 'cartlane'),
+    headline: __('Your saved cart is waiting.', 'cartlane'),
     body: [
       __('Hi [Customer Name],', 'cartlane'),
       '',
-      __("Your cart is about to expire. After tonight, we can't guarantee these items will still be available.", 'cartlane'),
+      __('This is a final reminder about the items you saved at [Store Name]. Availability can change, so return to your cart when you are ready.', 'cartlane'),
       '',
       '[Cart Items Summary]',
       '',
@@ -75,7 +75,7 @@ export const EMAIL_MESSAGE_DEFAULTS = {
       '',
       __('The [Store Name] Team', 'cartlane')
     ].join('\n'),
-    cta: __('Complete My Order Now', 'cartlane')
+    cta: __('Return to My Cart', 'cartlane')
   }
 };
 

@@ -1,7 +1,7 @@
 <?php
 namespace CartLane\Modules\Analytics\Dashboard\Attribution;
 
-use CartLane\Modules\Analytics\Analytics_Metric_Change;
+use CartLane\Modules\Analytics\Core\Metric_Change;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -28,7 +28,7 @@ final class Registry {
         $currency  = \CartLane\Core\Currency::code();
         $current   = $this->collect_window( 'current', is_array( $period['current'] ?? null ) ? $period['current'] : [], $providers, $currency );
         $previous  = $this->collect_window( 'previous', is_array( $period['previous'] ?? null ) ? $period['previous'] : [], $providers, $currency );
-        $change    = ( new Analytics_Metric_Change() )->calculate(
+        $change    = ( new Metric_Change() )->calculate(
             $current['total'],
             $previous['total'],
             'percent',

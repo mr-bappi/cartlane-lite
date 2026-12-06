@@ -6,17 +6,19 @@ import { UIButton } from './button.jsx';
 
 export function ProFeatureLock({ title, description, actionLabel, onAction, className }) {
   return (
-    <div className={cn('rounded-2xl border border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface)] px-5 py-6 text-center shadow-sm', className)}>
-      <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-[color:var(--cartlane-color-surface-subtle)] text-[color:var(--cartlane-color-text-secondary)] ring-1 ring-[color:var(--cartlane-color-border)]">
-        <LockKeyhole className="h-5 w-5" aria-hidden="true" />
+    <div className={cn('cartlane-ui-pro-lock', className)}>
+      <div className="cartlane-ui-pro-lock__icon">
+        <LockKeyhole width={20} height={20} aria-hidden="true" />
       </div>
-      <h3 className="cartlane-type-heading-sm text-[color:var(--cartlane-color-text)]">{title || __("Pro feature", "cartlane")}</h3>
-      {description && <p className="cartlane-type-body mt-1 text-[color:var(--cartlane-color-text-muted)]">{description}</p>}
-      {onAction && (
-        <UIButton type="button" className="mt-4" onClick={onAction}>
-          {actionLabel || __("Upgrade to Pro", "cartlane")}
-        </UIButton>
-      )}
+      <h3 className="cartlane-ui-pro-lock__title cartlane-type-heading-sm">{title || __('Pro feature', 'cartlane')}</h3>
+      {description ? <p className="cartlane-ui-pro-lock__description cartlane-type-body">{description}</p> : null}
+      {onAction ? (
+        <div className="cartlane-ui-pro-lock__action">
+          <UIButton type="button" onClick={onAction}>
+            {actionLabel || __('Upgrade to Pro', 'cartlane')}
+          </UIButton>
+        </div>
+      ) : null}
     </div>
   );
 }

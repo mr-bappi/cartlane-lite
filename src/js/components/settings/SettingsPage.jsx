@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Icon, PageShell, Spinner } from '../UI/index.jsx';
+import { Alert, Button, Icon, PageHeader, PageShell, Spinner } from '../UI/index.jsx';
 import { __, sprintf } from '../../lib/i18n.js';
 import { cn } from '../../lib/utils.js';
 import { SettingsNavigation } from './SettingsNavigation.jsx';
@@ -76,13 +76,11 @@ export default function SettingsPage() {
     if (controller.loadError) {
       return (
         <PageShell className="cartlane-settings-page">
-          <header className="cartlane-settings-hero">
-            <div>
-              <h1 className="cartlane-settings-title cartlane-type-heading-xl">{__('Settings', 'cartlane')}</h1>
-              <p className="cartlane-settings-subtitle">{__('Appearance, modules, data, and support controls.', 'cartlane')}</p>
-            </div>
-            <SettingsStatus loadError={controller.loadError} />
-          </header>
+          <PageHeader
+            title={__('Settings', 'cartlane')}
+            description={__('Appearance, modules, data, and support controls.', 'cartlane')}
+            action={<SettingsStatus loadError={controller.loadError} />}
+          />
           <Alert type="error" className="cartlane-settings-load-error">
             <div>
               <strong>{__('CartLane settings could not be loaded.', 'cartlane')}</strong>
@@ -101,24 +99,31 @@ export default function SettingsPage() {
 
   return (
     <PageShell className="cartlane-settings-page">
-      <header className="cartlane-settings-hero">
-        <div>
-          <span className="cartlane-settings-eyebrow">{__('Store configuration', 'cartlane')}</span>
-          <h1 className="cartlane-settings-title cartlane-type-heading-xl">{__('Settings', 'cartlane')}</h1>
-          <p className="cartlane-settings-subtitle">
-            {__('Manage CartLane appearance, core modules, connected workflows, and plugin lifecycle behavior.', 'cartlane')}
-          </p>
-        </div>
-        <SettingsStatus
-          hasChanges={controller.hasChanges}
-          loadError={controller.loadError}
-          saveError={controller.saveError}
-          saving={controller.saving}
-        />
-      </header>
+      <PageHeader
+        title={__('Settings', 'cartlane')}
+        description={__('Manage CartLane appearance, core modules, connected workflows, and plugin lifecycle behavior.', 'cartlane')}
+        action={(
+          <SettingsStatus
+            hasChanges={controller.hasChanges}
+            loadError={controller.loadError}
+            saveError={controller.saveError}
+            saving={controller.saving}
+          />
+        )}
+      />
 
       <section className="cartlane-settings-overview" aria-label={__('Current configuration', 'cartlane')}>
-        <OverviewItem icon="star" label={__('Admin preset', 'cartlane')} value={controller.activePreset.label} tone="brand" />
+        <OverviewItem
+          icon="star"
+          label={__('Appearance', 'cartlane')}
+          value={sprintf(
+            /* translators: 1: admin color preset label, 2: admin font preset label. */
+            __('%1$s · %2$s', 'cartlane'),
+            controller.activePreset.label,
+            controller.activeFontPreset.label
+          )}
+          tone="brand"
+        />
         <OverviewItem
           icon="bolt"
           label={__('Active modules', 'cartlane')}
@@ -148,11 +153,12 @@ export default function SettingsPage() {
           onSectionChange={setActiveSection}
         />
         <SettingsPanels
+          activeFontPreset={controller.activeFontPreset}
           activePreset={controller.activePreset}
           activeSection={activeSection}
           config={controller.config}
+          appearanceChanged={controller.appearanceChanged}
           keepData={controller.keepData}
-          presetChanged={controller.presetChanged}
           setSetting={controller.setSetting}
           settings={controller.settings}
           woocommerceConnected={controller.woocommerceConnected}

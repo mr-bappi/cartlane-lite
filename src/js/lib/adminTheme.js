@@ -1,6 +1,7 @@
 import { __ } from './i18n.js';
 
 export const DEFAULT_ADMIN_COLOR_PRESET = 'emerald';
+export const DEFAULT_ADMIN_FONT_PRESET = 'editorial';
 
 export const ADMIN_COLOR_PRESETS = [
   {
@@ -35,6 +36,33 @@ export const ADMIN_COLOR_PRESETS = [
   },
 ];
 
+export const ADMIN_FONT_PRESETS = [
+  {
+    value: 'editorial',
+    label: __('Editorial', 'cartlane'),
+    description: __('Fraunces headings with Inter interface text and mono data.', 'cartlane'),
+    headingSample: __('Revenue overview', 'cartlane'),
+    bodySample: __('Clear hierarchy with a premium editorial voice.', 'cartlane'),
+    dataSample: __('$48,240', 'cartlane'),
+  },
+  {
+    value: 'modern',
+    label: __('Modern Sans', 'cartlane'),
+    description: __('Inter across headings and interface text with mono data.', 'cartlane'),
+    headingSample: __('Revenue overview', 'cartlane'),
+    bodySample: __('A clean SaaS-style hierarchy for focused admin work.', 'cartlane'),
+    dataSample: __('$48,240', 'cartlane'),
+  },
+  {
+    value: 'system',
+    label: __('System Classic', 'cartlane'),
+    description: __('Native interface fonts with classic serif headings and system mono data.', 'cartlane'),
+    headingSample: __('Revenue overview', 'cartlane'),
+    bodySample: __('Familiar interface text paired with a classic serif heading.', 'cartlane'),
+    dataSample: __('$48,240', 'cartlane'),
+  },
+];
+
 export function normalizeAdminColorPreset(value) {
   return ADMIN_COLOR_PRESETS.some((preset) => preset.value === value)
     ? value
@@ -44,4 +72,15 @@ export function normalizeAdminColorPreset(value) {
 export function getAdminColorPreset(value) {
   const presetValue = normalizeAdminColorPreset(value);
   return ADMIN_COLOR_PRESETS.find((preset) => preset.value === presetValue) || ADMIN_COLOR_PRESETS[0];
+}
+
+export function normalizeAdminFontPreset(value) {
+  return ADMIN_FONT_PRESETS.some((preset) => preset.value === value)
+    ? value
+    : DEFAULT_ADMIN_FONT_PRESET;
+}
+
+export function getAdminFontPreset(value) {
+  const presetValue = normalizeAdminFontPreset(value);
+  return ADMIN_FONT_PRESETS.find((preset) => preset.value === presetValue) || ADMIN_FONT_PRESETS[0];
 }

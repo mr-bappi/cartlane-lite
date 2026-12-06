@@ -2,10 +2,41 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAdminPageActions } from '../../../app/adminActions.jsx';
 import { api } from '../../../api/index.js';
-import { getAdminColorPreset, normalizeAdminColorPreset } from '../../../lib/adminTheme.js';
+import {
+  getAdminColorPreset,
+  getAdminFontPreset,
+  normalizeAdminColorPreset,
+  normalizeAdminFontPreset,
+} from '../../../lib/adminTheme.js';
 
 function getAdminConfig() {
   return window.cartlaneAdmin || {};
+}
+
+function getAdminThemeRoots() {
+  const roots = [
+    document.getElementById('cartlane-admin-app'),
+    document.querySelector('.cartlane-admin-shell'),
+  ].filter(Boolean);
+
+  if (roots.length > 0) {
+    return [...new Set(roots)];
+  }
+
+  const fallback = document.querySelector('.cartlane-admin-theme');
+  return fallback ? [fallback] : [];
+}
+
+function applyAdminAppearance(colorPreset, fontPreset) {
+  const normalizedColorPreset = normalizeAdminColorPreset(colorPreset);
+  const normalizedFontPreset = normalizeAdminFontPreset(fontPreset);
+
+  document.documentElement.dataset.cartlaneFontPreset = normalizedFontPreset;
+
+  getAdminThemeRoots().forEach((themeRoot) => {
+    themeRoot.dataset.cartlanePreset = normalizedColorPreset;
+    themeRoot.dataset.cartlaneFontPreset = normalizedFontPreset;
+  });
 }
 
 export function useSettings() {
@@ -13,7 +44,9 @@ export function useSettings() {
   const queryClient = useQueryClient();
   const [settings, setSettings] = useState(null);
   const [original, setOriginal] = useState(null);
-  const persistedPresetRef = useRef(normalizeAdminColorPreset(getAdminConfig().adminColorPreset));
+  const config = getAdminConfig();
+  const persistedColorPresetRef = useRef(normalizeAdminColorPreset(config.adminColorPreset));
+  const persistedFontPresetRef = useRef(normalizeAdminFontPreset(config.adminFontPreset));
 
   const settingsQuery = useQuery({
     queryKey: ['settings'],
@@ -26,34 +59,40 @@ export function useSettings() {
     if (!settingsQuery.data) return;
 
     const nextSettings = settingsQuery.data;
-    persistedPresetRef.current = normalizeAdminColorPreset(
+    persistedColorPresetRef.current = normalizeAdminColorPreset(
       nextSettings.cartlane_admin_color_preset
+    );
+    persistedFontPresetRef.current = normalizeAdminFontPreset(
+      nextSettings.cartlane_admin_font_preset
     );
     setSettings(nextSettings);
     setOriginal(JSON.stringify(nextSettings));
   }, [settingsQuery.data]);
 
   useEffect(() => {
-    const themeRoot = document.querySelector('.cartlane-admin-theme');
-    if (!themeRoot || !settings) return;
+    if (!settings) return;
 
-    themeRoot.dataset.cartlanePreset = normalizeAdminColorPreset(
-      settings.cartlane_admin_color_preset
+    applyAdminAppearance(
+      settings.cartlane_admin_color_preset,
+      settings.cartlane_admin_font_preset
     );
   }, [settings]);
 
   useEffect(() => () => {
-    const themeRoot = document.querySelector('.cartlane-admin-theme');
-    if (!themeRoot) return;
-
-    themeRoot.dataset.cartlanePreset = persistedPresetRef.current;
+    applyAdminAppearance(
+      persistedColorPresetRef.current,
+      persistedFontPresetRef.current
+    );
   }, []);
 
   const saveMutation = useMutation({
     mutationFn: api.saveSettings,
     onSuccess(_response, savedSettings) {
-      persistedPresetRef.current = normalizeAdminColorPreset(
+      persistedColorPresetRef.current = normalizeAdminColorPreset(
         savedSettings.cartlane_admin_color_preset
+      );
+      persistedFontPresetRef.current = normalizeAdminFontPreset(
+        savedSettings.cartlane_admin_font_preset
       );
       setSettings(savedSettings);
       setOriginal(JSON.stringify(savedSettings));
@@ -95,15 +134,31 @@ export function useSettings() {
     [settings?.cartlane_admin_color_preset]
   );
 
-  const persistedPreset = useMemo(
+  const activeFontPreset = useMemo(
+    () => getAdminFontPreset(settings?.cartlane_admin_font_preset),
+    [settings?.cartlane_admin_font_preset]
+  );
+
+  const persistedColorPreset = useMemo(
     () => normalizeAdminColorPreset(
-      settingsQuery.data?.cartlane_admin_color_preset ?? persistedPresetRef.current
+      settingsQuery.data?.cartlane_admin_color_preset ?? persistedColorPresetRef.current
     ),
     [settingsQuery.data?.cartlane_admin_color_preset]
   );
 
+  const persistedFontPreset = useMemo(
+    () => normalizeAdminFontPreset(
+      settingsQuery.data?.cartlane_admin_font_preset ?? persistedFontPresetRef.current
+    ),
+    [settingsQuery.data?.cartlane_admin_font_preset]
+  );
+
   const presetChanged = Boolean(
-    settings && normalizeAdminColorPreset(settings.cartlane_admin_color_preset) !== persistedPreset
+    settings && normalizeAdminColorPreset(settings.cartlane_admin_color_preset) !== persistedColorPreset
+  );
+
+  const fontPresetChanged = Boolean(
+    settings && normalizeAdminFontPreset(settings.cartlane_admin_font_preset) !== persistedFontPreset
   );
 
   const moduleCount = useMemo(() => [
@@ -114,15 +169,17 @@ export function useSettings() {
     settings?.cartlane_side_cart_enabled,
   ]);
 
-  const config = getAdminConfig();
   const woocommerceConnected = Boolean(
     config.woocommerce?.active ?? config.wc?.active ?? config.wc?.version
   );
 
   return {
+    activeFontPreset,
     activePreset,
+    appearanceChanged: presetChanged || fontPresetChanged,
     config,
     discardChanges,
+    fontPresetChanged,
     hasChanges,
     isLoading: settingsQuery.isLoading,
     keepData: settings?.cartlane_keep_data_on_uninstall === 'yes',

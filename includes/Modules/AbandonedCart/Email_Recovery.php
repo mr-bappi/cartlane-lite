@@ -5,37 +5,45 @@ defined( 'ABSPATH' ) || exit;
 
 class Email_Recovery {
 
+    private Email_Theme $theme;
+    private Email_Renderer $renderer;
+    private Recovery_Coupon_Registry $coupon_registry;
+
+    public function __construct(
+        ?Email_Theme $theme = null,
+        ?Email_Renderer $renderer = null,
+        ?Recovery_Coupon_Registry $coupon_registry = null
+    ) {
+        $this->theme           = $theme ?? new Email_Theme();
+        $this->renderer        = $renderer ?? new Email_Renderer();
+        $this->coupon_registry = $coupon_registry ?? Recovery_Coupon_Registry::instance();
+    }
+
     public function send_email( object $cart, int $email_number ): bool {
         if ( empty( $cart->email ) || ! is_email( $cart->email ) ) {
             return false;
         }
 
-        $subject   = $this->get_subject( $email_number, $cart );
-        $body      = $this->get_body( $cart, $email_number );
-        $from_name = sanitize_text_field( (string) get_option( 'cartlane_abandon_email_from_name', get_bloginfo( 'name' ) ) );
-        if ( '' === $from_name ) {
-            $from_name = sanitize_text_field( (string) get_bloginfo( 'name' ) );
+        $email = $this->build_email( $cart, $email_number );
+        if ( empty( $email ) ) {
+            cartlane_log( 'CartLane: Recovery email coupon resolution failed.', 'error' );
+            return false;
         }
 
-        $from_email = sanitize_email( (string) get_option( 'cartlane_abandon_email_from_email', get_option( 'admin_email' ) ) );
-        if ( ! is_email( $from_email ) ) {
-            $from_email = sanitize_email( (string) get_option( 'admin_email' ) );
-        }
-
-        $headers   = [
+        $theme   = $email['theme'];
+        $headers = [
             'Content-Type: text/html; charset=UTF-8',
-            "From: {$from_name} <{$from_email}>",
+            sprintf( 'From: %s <%s>', $theme['from_name'], $theme['from_email'] ),
         ];
 
-        $reply_to = sanitize_email( (string) get_option( 'cartlane_abandon_reply_to_email', '' ) );
-        if ( is_email( $reply_to ) ) {
-            $headers[] = "Reply-To: {$reply_to}";
+        if ( '' !== $theme['reply_to'] ) {
+            $headers[] = sprintf( 'Reply-To: %s', $theme['reply_to'] );
         }
 
         $sent = wp_mail(
             $cart->email,
-            $subject,
-            $body,
+            $email['subject'],
+            $email['html'],
             $headers
         );
 
@@ -44,7 +52,7 @@ class Email_Recovery {
         }
 
         if ( $sent ) {
-            \CartLane\Modules\Analytics\Analytics_Recorder::record(
+            \CartLane\Modules\Analytics\Core\Recorder::record(
                 'abandon_email_sent',
                 [
                     'cart_id'      => absint( $cart->id ),
@@ -56,135 +64,180 @@ class Email_Recovery {
         return $sent;
     }
 
-    private function get_subject( int $email_number, ?object $cart = null ): string {
-        $defaults = $this->get_email_defaults( $email_number );
-        $subject  = sanitize_text_field(
-            (string) get_option(
-                "cartlane_abandon_email_{$email_number}_subject",
-                $defaults['subject']
-            )
-        );
-        $subject  = $this->replace_text_tokens(
-            '' !== $subject ? $subject : $defaults['subject'],
-            [
-                'customer_name' => $cart ? $this->get_customer_name( $cart ) : cartlane_i18n_text( 'there', 'cartlane' ),
-                'site_name'     => get_bloginfo( 'name' ),
-            ]
-        );
-
-        return apply_filters(
-            "cartlane_abandon_email_{$email_number}_subject",
-            $subject
-        );
+    public function send_test_email( string $email, int $email_number = 1 ): bool {
+        return $this->send_email( $this->build_preview_cart( $email ), $email_number );
     }
 
-    private function get_body( object $cart, int $email_number ): string {
+    public function render_preview( int $email_number = 1 ): array {
+        $email_number = max( 1, min( Recovery_Sequence_Registry::MAX_STEPS, $email_number ) );
+        $email        = $this->build_email( $this->build_preview_cart( 'preview@example.com' ), $email_number );
+
+        return [
+            'email_number' => $email_number,
+            'subject'      => $email['subject'],
+            'html'         => $email['html'],
+            'from_name'    => $email['theme']['from_name'],
+            'diagnostics'  => $this->get_preview_diagnostics( $email_number ),
+        ];
+    }
+
+    public function render_sequence_preview( array $step ): array {
+        $position = max( 1, min( Recovery_Sequence_Registry::MAX_STEPS, absint( $step['position'] ?? 1 ) ) );
+        $cart     = $this->build_preview_cart( 'preview@example.com' );
+        $cart->recovery_sequence_step = $step + [ 'position' => $position ];
+        $email = $this->build_email( $cart, $position );
+
+        return [
+            'email_number' => $position,
+            'subject'      => $email['subject'],
+            'html'         => $email['html'],
+            'from_name'    => $email['theme']['from_name'],
+            'diagnostics'  => $this->get_sequence_diagnostics( $step ),
+        ];
+    }
+
+    private function build_email( object $cart, int $email_number ): array {
+        $email_number = max( 1, min( Recovery_Sequence_Registry::MAX_STEPS, $email_number ) );
+        $step         = is_array( $cart->recovery_sequence_step ?? null ) ? $cart->recovery_sequence_step : [];
+        $theme        = $this->theme->resolve();
+        $subject      = $this->get_subject( $email_number, $cart, $step );
+        $context      = $this->build_render_context( $cart, $email_number, $subject, $theme, $step );
+        if ( is_wp_error( $context ) ) {
+            return [];
+        }
+
+        return [
+            'subject' => $subject,
+            'html'    => $this->renderer->render( $email_number, $context ),
+            'theme'   => $theme,
+        ];
+    }
+
+    private function build_render_context( object $cart, int $email_number, string $subject, array $theme, array $step = [] ): array|\WP_Error {
         $recovery_token    = (string) ( $cart->recovery_url_token ?? $cart->recovery_token ?? '' );
         $unsubscribe_token = (string) ( $cart->unsubscribe_url_token ?? $cart->recovery_token ?? '' );
+        $recovery_args     = [
+            'cartlane_recover' => $recovery_token,
+        ];
+        $recovery_step     = absint( $cart->recovery_url_email_step ?? 0 );
+        $step_signature    = sanitize_text_field( (string) ( $cart->recovery_url_step_signature ?? '' ) );
 
-        $recovery_url = add_query_arg(
-            [
-                'cartlane_recover' => $recovery_token,
-            ],
-            home_url( '/' )
-        );
+        if ( $recovery_step > 0 && '' !== $step_signature ) {
+            $recovery_args['cartlane_recovery_step']     = $recovery_step;
+            $recovery_args['cartlane_recovery_step_sig'] = $step_signature;
+        }
+
         $unsubscribe_url = add_query_arg(
             [
                 'cartlane_unsubscribe' => $unsubscribe_token,
             ],
             home_url( '/' )
         );
-
-        $coupon_html = '';
-        $coupon_code = get_option( "cartlane_abandon_coupon_{$email_number}", '' );
-        if ( $coupon_code ) {
-            $coupon_html = sprintf(
-                '<p class="coupon-block">%s <strong>%s</strong></p>',
-                esc_html__( 'Use coupon code:', 'cartlane' ),
-                esc_html( strtoupper( $coupon_code ) )
+        $coupon      = $this->coupon_registry->resolve( $cart, $step + [ 'position' => $email_number ] );
+        $coupon_code = sanitize_text_field( (string) ( $coupon['code'] ?? '' ) );
+        if ( ! empty( $coupon['required'] ) && '' === $coupon_code ) {
+            return new \WP_Error(
+                sanitize_key( (string) ( $coupon['error'] ?? 'cartlane_recovery_coupon_unavailable' ) ),
+                cartlane_i18n_text( 'A required recovery coupon could not be prepared.', 'cartlane' )
             );
         }
 
-        $cart_items_html = $this->render_cart_items_html( $cart );
-        $site_name       = get_bloginfo( 'name' );
-        $site_url        = esc_url_raw( (string) get_option( 'cartlane_abandon_store_url', home_url( '/' ) ) );
-        if ( '' === $site_url ) {
-            $site_url = home_url( '/' );
-        }
-        $logo_url        = esc_url_raw( (string) get_option( 'cartlane_abandon_logo_url', get_site_icon_url( 64 ) ) );
-        if ( '' === $logo_url ) {
-            $logo_url = get_site_icon_url( 64 );
-        }
-        $defaults        = $this->get_email_defaults( $email_number );
-        $email_preheader = sanitize_text_field(
-            (string) get_option( "cartlane_abandon_email_{$email_number}_preheader", $defaults['preheader'] )
-        );
-        $email_headline  = sanitize_text_field(
-            (string) get_option( "cartlane_abandon_email_{$email_number}_headline", $defaults['headline'] )
-        );
-        $email_cta_text  = sanitize_text_field(
-            (string) get_option( "cartlane_abandon_email_{$email_number}_cta", $defaults['cta'] )
-        );
-        $email_body_text = sanitize_textarea_field(
-            (string) get_option( "cartlane_abandon_email_{$email_number}_body", $defaults['body'] )
-        );
-
-        if ( '' === $email_preheader ) {
-            $email_preheader = $defaults['preheader'];
-        }
-        if ( '' === $email_headline ) {
-            $email_headline = $defaults['headline'];
-        }
-        if ( '' === $email_cta_text ) {
-            $email_cta_text = $defaults['cta'];
-        }
-        if ( '' === $email_body_text ) {
-            $email_body_text = $defaults['body'];
+        if ( '' !== $coupon_code ) {
+            $coupon_email_step = $recovery_step > 0 ? $recovery_step : $email_number;
+            $coupon_signature  = ( new Recovery_Token_Service() )->sign_coupon( $recovery_token, $coupon_email_step, $coupon_code );
+            if ( '' !== $coupon_signature ) {
+                $recovery_args['cartlane_recovery_coupon']     = $coupon_code;
+                $recovery_args['cartlane_recovery_coupon_sig'] = $coupon_signature;
+            }
         }
 
-        $text_token_context = [
-            'customer_name' => $this->get_customer_name( $cart ),
-            'site_name'     => $site_name,
+        $recovery_url = add_query_arg( $recovery_args, home_url( '/' ) );
+        $defaults     = $this->get_email_defaults( $email_number );
+        $preheader   = $this->get_message_value( $email_number, 'preheader', $defaults['preheader'], true, $step );
+        $headline    = $this->get_message_value( $email_number, 'headline', $defaults['headline'], true, $step );
+        $cta_text    = $this->get_message_value( $email_number, 'cta_text', $defaults['cta'], true, $step );
+        $body_text   = $this->get_message_value( $email_number, 'body', $defaults['body'], false, $step );
+        $customer    = $this->get_customer_name( $cart );
+        $tokens      = [
+            'customer_name' => $customer,
+            'site_name'     => $theme['store_name'],
         ];
-        $email_preheader    = $this->replace_text_tokens( $email_preheader, $text_token_context );
-        $email_headline     = $this->replace_text_tokens( $email_headline, $text_token_context );
-        $email_cta_text     = $this->replace_text_tokens( $email_cta_text, $text_token_context );
 
-        $email_body_html = $this->render_email_body_html(
-            $email_body_text,
+        $preheader = $this->replace_text_tokens( $preheader, $tokens );
+        $headline  = $this->replace_text_tokens( $headline, $tokens );
+        $cta_text  = $this->replace_text_tokens( $cta_text, $tokens );
+        $cart_items_html = $this->renderer->render_cart_items( $cart, $theme );
+        $body_html       = $this->renderer->render_message_body(
+            $body_text,
             [
-                'cart'            => $cart,
                 'cart_items_html' => $cart_items_html,
-                'coupon_html'     => $coupon_html,
-                'coupon_code'     => (string) $coupon_code,
-                'customer_name'   => $this->get_customer_name( $cart ),
+                'coupon_code'     => $coupon_code,
+                'customer_name'   => $customer,
                 'recovery_url'    => $recovery_url,
-                'site_name'       => $site_name,
-                'cta_text'        => $email_cta_text,
+                'site_name'       => $theme['store_name'],
+                'cta_text'        => $cta_text,
+                'theme'           => $theme,
             ]
         );
 
-        $template_file = CARTLANE_PATH . "templates/emails/abandoned-cart-{$email_number}.php";
-        if ( ! file_exists( $template_file ) ) {
-            $template_file = CARTLANE_PATH . 'templates/emails/abandoned-cart-1.php';
+        return [
+            'subject'         => $subject,
+            'email_number'    => $email_number,
+            'email_preheader' => $preheader,
+            'email_headline'  => $headline,
+            'email_body_html' => $body_html,
+            'expiry_notice'   => $this->get_expiry_notice( $cart, $coupon_code, (string) ( $coupon['expires_at'] ?? '' ) ),
+            'recovery_url'    => $recovery_url,
+            'unsubscribe_url' => $unsubscribe_url,
+            'site_name'       => $theme['store_name'],
+            'site_url'        => $theme['store_url'],
+            'logo_url'        => $theme['logo_url'],
+            'theme'           => $theme,
+        ];
+    }
+
+    private function get_subject( int $email_number, ?object $cart = null, array $step = [] ): string {
+        $defaults = $this->get_email_defaults( $email_number );
+        $subject  = $this->get_message_value( $email_number, 'subject', $defaults['subject'], true, $step );
+        $subject  = $this->replace_text_tokens(
+            $subject,
+            [
+                'customer_name' => $cart ? $this->get_customer_name( $cart ) : cartlane_i18n_text( 'there', 'cartlane' ),
+                'site_name'     => get_bloginfo( 'name' ),
+            ]
+        );
+
+        return apply_filters( "cartlane_abandon_email_{$email_number}_subject", $subject );
+    }
+
+
+    private function get_message_value(
+        int $email_number,
+        string $field,
+        string $fallback,
+        bool $single_line,
+        array $step
+    ): string {
+        $step_value = (string) ( $step[ $field ] ?? '' );
+        if ( '' !== trim( $step_value ) ) {
+            return $single_line ? sanitize_text_field( $step_value ) : sanitize_textarea_field( $step_value );
         }
 
-        ob_start();
+        $option_field = 'cta_text' === $field ? 'cta' : $field;
+        return $this->get_message_option( $email_number, $option_field, $fallback, $single_line );
+    }
 
-        include $template_file;
+    private function get_message_option( int $email_number, string $field, string $fallback, bool $single_line ): string {
+        $value = (string) get_option( "cartlane_abandon_email_{$email_number}_{$field}", $fallback );
+        $value = $single_line ? sanitize_text_field( $value ) : sanitize_textarea_field( $value );
 
-        return ob_get_clean();
+        return '' !== $value ? $value : $fallback;
     }
 
     private function get_email_defaults( int $email_number ): array {
-        $site_name = get_bloginfo( 'name' );
-        $defaults  = [
+        $defaults = [
             1 => [
-                'subject'   => sprintf(
-                    /* translators: %s: site name */
-                    cartlane_i18n_text( 'You left something behind at %s', 'cartlane' ),
-                    sanitize_text_field( $site_name )
-                ),
+                'subject'   => cartlane_i18n_text( 'You left something behind at [Store Name]', 'cartlane' ),
                 'preheader' => cartlane_i18n_text( 'We saved your items. Complete your order before they sell out.', 'cartlane' ),
                 'headline'  => cartlane_i18n_text( 'You left something behind!', 'cartlane' ),
                 'body'      => implode( "\n", [
@@ -206,13 +259,13 @@ class Email_Recovery {
                 'cta'       => cartlane_i18n_text( 'Complete My Order', 'cartlane' ),
             ],
             2 => [
-                'subject'   => cartlane_i18n_text( "Still thinking? Here's a little discount for you", 'cartlane' ),
-                'preheader' => cartlane_i18n_text( 'A saved cart and a small offer are waiting for you.', 'cartlane' ),
-                'headline'  => cartlane_i18n_text( 'Still thinking?', 'cartlane' ),
+                'subject'   => cartlane_i18n_text( 'A reminder about your saved cart', 'cartlane' ),
+                'preheader' => cartlane_i18n_text( 'Your saved items are ready when you are.', 'cartlane' ),
+                'headline'  => cartlane_i18n_text( 'Still thinking it over?', 'cartlane' ),
                 'body'      => implode( "\n", [
                     cartlane_i18n_text( 'Hi [Customer Name],', 'cartlane' ),
                     '',
-                    cartlane_i18n_text( "We noticed you didn't complete your purchase. We want to make it easier with a discount for your cart.", 'cartlane' ),
+                    cartlane_i18n_text( 'Your saved items are still available when stock permits. Return to your cart whenever you are ready to continue checkout.', 'cartlane' ),
                     '',
                     '[Cart Items Summary]',
                     '',
@@ -222,16 +275,16 @@ class Email_Recovery {
                     '',
                     cartlane_i18n_text( 'The [Store Name] Team', 'cartlane' ),
                 ] ),
-                'cta'       => cartlane_i18n_text( 'Claim My Discount Now', 'cartlane' ),
+                'cta'       => cartlane_i18n_text( 'Return to My Cart', 'cartlane' ),
             ],
             3 => [
-                'subject'   => cartlane_i18n_text( 'Last chance - your cart expires soon!', 'cartlane' ),
-                'preheader' => cartlane_i18n_text( 'Your saved cart may not be available much longer.', 'cartlane' ),
-                'headline'  => cartlane_i18n_text( 'This is your final reminder.', 'cartlane' ),
+                'subject'   => cartlane_i18n_text( 'A final reminder about your saved cart', 'cartlane' ),
+                'preheader' => cartlane_i18n_text( 'Your saved items are still available when stock permits.', 'cartlane' ),
+                'headline'  => cartlane_i18n_text( 'Your saved cart is waiting.', 'cartlane' ),
                 'body'      => implode( "\n", [
                     cartlane_i18n_text( 'Hi [Customer Name],', 'cartlane' ),
                     '',
-                    cartlane_i18n_text( "Your cart is about to expire. After tonight, we can't guarantee these items will still be available.", 'cartlane' ),
+                    cartlane_i18n_text( 'This is a final reminder about the items you saved at [Store Name]. Availability can change, so return to your cart when you are ready.', 'cartlane' ),
                     '',
                     '[Cart Items Summary]',
                     '',
@@ -241,47 +294,94 @@ class Email_Recovery {
                     '',
                     cartlane_i18n_text( 'The [Store Name] Team', 'cartlane' ),
                 ] ),
-                'cta'       => cartlane_i18n_text( 'Complete My Order Now', 'cartlane' ),
+                'cta'       => cartlane_i18n_text( 'Return to My Cart', 'cartlane' ),
             ],
         ];
 
         return $defaults[ $email_number ] ?? $defaults[1];
     }
 
-    private function render_email_body_html( string $body, array $context ): string {
-        $site_name     = (string) ( $context['site_name'] ?? get_bloginfo( 'name' ) );
-        $customer_name = (string) ( $context['customer_name'] ?? cartlane_i18n_text( 'there', 'cartlane' ) );
-        $coupon_code   = trim( (string) ( $context['coupon_code'] ?? '' ) );
-        $cta_text      = (string) ( $context['cta_text'] ?? cartlane_i18n_text( 'Return to checkout', 'cartlane' ) );
-        $recovery_url  = (string) ( $context['recovery_url'] ?? home_url( '/' ) );
-
-        $body = str_replace(
-            [ '[Customer Name]', '[Store Name]' ],
-            [ $customer_name, $site_name ],
-            $body
-        );
-
-        $escaped = nl2br( esc_html( $body ) );
-
-        $button_html = sprintf(
-            '<div class="cta-section"><a href="%s" class="cta-btn">%s</a></div>',
-            esc_url( $recovery_url ),
-            esc_html( $cta_text )
-        );
-        $coupon_html = $coupon_code
-            ? (string) ( $context['coupon_html'] ?? '' )
-            : sprintf(
-                '<p class="coupon-block">%s</p>',
-                esc_html__( 'Complete your order today and save.', 'cartlane' )
+    private function get_expiry_notice( object $cart, string $coupon_code, string $provided_expiry = '' ): string {
+        $coupon_expiry = $this->parse_timestamp( $provided_expiry );
+        if ( $coupon_expiry <= 0 ) {
+            $coupon_expiry = $this->get_coupon_expiry_timestamp( $coupon_code );
+        }
+        if ( $coupon_expiry > time() ) {
+            return sprintf(
+                /* translators: %s: coupon expiry date. */
+                cartlane_i18n_text( 'This coupon is available until %s.', 'cartlane' ),
+                wp_date( (string) get_option( 'date_format', 'F j, Y' ), $coupon_expiry )
             );
+        }
 
-        $replacements = [
-            esc_html( '[Cart Items Summary]' )        => (string) ( $context['cart_items_html'] ?? '' ),
-            esc_html( '[Coupon Code]' )               => $coupon_html,
-            esc_html( '[Button: Return to checkout]' ) => $button_html,
-        ];
+        $cart_expiry = $this->parse_timestamp( (string) ( $cart->expires_at ?? '' ) );
+        if ( $cart_expiry > time() ) {
+            return sprintf(
+                /* translators: %s: saved cart expiry date. */
+                cartlane_i18n_text( 'Your saved cart is available until %s.', 'cartlane' ),
+                wp_date( (string) get_option( 'date_format', 'F j, Y' ), $cart_expiry )
+            );
+        }
 
-        return strtr( $escaped, $replacements );
+        return '';
+    }
+
+    private function get_coupon_expiry_timestamp( string $coupon_code ): int {
+        if ( '' === $coupon_code || ! class_exists( '\\WC_Coupon' ) ) {
+            return 0;
+        }
+
+        try {
+            $coupon = new \WC_Coupon( $coupon_code );
+            $expiry = $coupon->get_date_expires();
+
+            return $expiry ? absint( $expiry->getTimestamp() ) : 0;
+        } catch ( \Throwable ) {
+            return 0;
+        }
+    }
+
+    private function parse_timestamp( string $value ): int {
+        if ( '' === trim( $value ) ) {
+            return 0;
+        }
+
+        $timestamp = strtotime( $value );
+
+        return false === $timestamp ? 0 : $timestamp;
+    }
+
+    private function get_preview_diagnostics( int $email_number ): array {
+        $fields = [ 'subject', 'preheader', 'headline', 'body' ];
+        foreach ( $fields as $field ) {
+            $value = (string) get_option( "cartlane_abandon_email_{$email_number}_{$field}", '' );
+            if ( '' !== $value && preg_match( '/\b(tonight|expires?|expiring|cleared|\d+\s*(hours?|days?))\b/i', $value ) ) {
+                return [
+                    [
+                        'code'    => 'unsupported_time_claim',
+                        'message' => cartlane_i18n_text( 'Review time-based claims. CartLane only confirms an expiry when the cart or coupon has a real expiry date.', 'cartlane' ),
+                    ],
+                ];
+            }
+        }
+
+        return [];
+    }
+
+    private function get_sequence_diagnostics( array $step ): array {
+        foreach ( [ 'subject', 'preheader', 'headline', 'body' ] as $field ) {
+            $value = (string) ( $step[ $field ] ?? '' );
+            if ( '' !== $value && preg_match( '/\b(tonight|expires?|expiring|cleared|\d+\s*(hours?|days?))\b/i', $value ) ) {
+                return [
+                    [
+                        'code'    => 'unsupported_time_claim',
+                        'message' => cartlane_i18n_text( 'Review time-based claims. CartLane only confirms an expiry when the cart or coupon has a real expiry date.', 'cartlane' ),
+                    ],
+                ];
+            }
+        }
+
+        return [];
     }
 
     private function replace_text_tokens( string $text, array $context ): string {
@@ -310,74 +410,15 @@ class Email_Recovery {
         return cartlane_i18n_text( 'there', 'cartlane' );
     }
 
-    private function render_cart_items_html( object $cart ): string {
-        $items = json_decode( $cart->cart_contents, true );
-        if ( ! is_array( $items ) ) {
-            return '';
-        }
-
-        $html = '<table class="cart-items" cellpadding="0" cellspacing="0">';
-        foreach ( $items as $item ) {
-            $product = wc_get_product( $item['product_id'] ?? 0 );
-            if ( ! $product ) {
-                continue;
-            }
-
-            $image_id  = $product->get_image_id();
-            $image_url = $image_id
-                ? wp_get_attachment_image_url( $image_id, 'thumbnail' )
-                : wc_placeholder_img_src( 'thumbnail' );
-
-            $html .= sprintf(
-                '<tr>
-                    <td class="item-img"><img src="%s" width="64" height="64" alt="%s"></td>
-                    <td class="item-name">%s<br><small>%s</small></td>
-                    <td class="item-price">%s</td>
-                </tr>',
-                esc_url( $image_url ),
-                esc_attr( $product->get_name() ),
-                esc_html( $product->get_name() ),
-                esc_html(
-                    sprintf(
-                        /* translators: %d: cart item quantity. */
-                        cartlane_i18n_text( 'Qty: %d', 'cartlane' ),
-                        absint( $item['quantity'] ?? 1 )
-                    )
-                ),
-                wp_kses_post( wc_price( (float) $product->get_price() * ( $item['quantity'] ?? 1 ) ) )
-            );
-        }
-        $html .= '</table>';
-
-        return $html;
-    }
-
-    public function send_test_email( string $email, int $email_number = 1 ): bool {
-        $cart        = $this->build_preview_cart( $email );
-
-        return $this->send_email( $cart, $email_number );
-    }
-
-    public function render_preview( int $email_number = 1 ): array {
-        $email_number = max( 1, min( 3, $email_number ) );
-        $cart         = $this->build_preview_cart( 'preview@example.com' );
-
-        return [
-            'email_number' => $email_number,
-            'subject'      => $this->get_subject( $email_number, $cart ),
-            'html'         => $this->get_body( $cart, $email_number ),
-        ];
-    }
-
     private function build_preview_cart( string $email ): \stdClass {
-        $cart                 = new \stdClass();
-        $cart->id             = 0;
-        $cart->email          = sanitize_email( $email );
-        $cart->cart_total     = 99.00;
-        $cart->recovery_token = 'preview_token';
-        $cart->recovery_url_token = 'preview_recovery_token';
-        $cart->unsubscribe_url_token = 'preview_unsubscribe_token';
-        $cart->cart_contents  = wp_json_encode( [] );
+        $cart                         = new \stdClass();
+        $cart->id                     = 0;
+        $cart->email                  = sanitize_email( $email );
+        $cart->cart_total             = 99.00;
+        $cart->recovery_token         = 'preview_token';
+        $cart->recovery_url_token     = 'preview_recovery_token';
+        $cart->unsubscribe_url_token  = 'preview_unsubscribe_token';
+        $cart->cart_contents          = wp_json_encode( [] );
 
         return $cart;
     }

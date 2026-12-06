@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Search, X } from 'lucide-react';
 import { cn } from '../lib/utils.js';
 import { __, sprintf } from '../lib/i18n.js';
@@ -46,17 +46,21 @@ function EntitySearchPicker({
     gcTime: 5 * 60_000
   });
 
-  const { data: searchData, isLoading } = useQuery({
+  const { data: searchData, error: searchError, isError, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ['entity-search', type, debouncedQuery],
-    queryFn: () => queryFn({ q: debouncedQuery }),
-    enabled: Boolean(queryFn) && isOpen && trimmedQuery.length >= 1,
+    queryFn: ({ pageParam }) => queryFn({ q: debouncedQuery, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => lastPage?.hasMore ? (Number(lastPage.page) || 1) + 1 : undefined,
+    enabled: Boolean(queryFn) && isOpen && (type === 'product' || trimmedQuery.length >= 1),
     staleTime: 10_000,
     gcTime: 2 * 60_000
   });
 
   const selectedItem = useMemo(() => selectionData?.items?.[0] || null, [selectionData?.items]);
-  const items = useMemo(() => searchData?.items || [], [searchData?.items]);
-  const showResults = isOpen && trimmedQuery.length >= 1;
+  const items = useMemo(() => Array.from(
+    new Map((searchData?.pages || []).flatMap((page) => page?.items || []).map((item) => [String(item.id), item])).values()
+  ), [searchData?.pages]);
+  const showResults = isOpen && (type === 'product' || trimmedQuery.length >= 1);
   const inputPlaceholder = selectedItem && !query
     ? sprintf(
       /* translators: %s is an entity type such as product or page. */
@@ -68,8 +72,23 @@ function EntitySearchPicker({
   let searchResults;
   if (isLoading) {
     searchResults = <div className="cartlane-entity-search__message cartlane-type-body">{__('Searching...', 'cartlane')}</div>;
+  } else if (isError) {
+    searchResults = (
+      <div className="cartlane-entity-search__message cartlane-type-body" role="alert">
+        {searchError?.message || __('Search is temporarily unavailable.', 'cartlane')}
+      </div>
+    );
   } else if (items.length === 0) {
-    searchResults = <div className="cartlane-entity-search__message cartlane-type-body">{__('No results found.', 'cartlane')}</div>;
+    searchResults = (
+      <div className="cartlane-entity-search__message cartlane-type-body">
+        {hasNextPage ? __('No visible results on this page.', 'cartlane') : __('No results found.', 'cartlane')}
+        {hasNextPage && (
+          <button type="button" className="cartlane-entity-search__more cartlane-type-button" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+            {isFetchingNextPage ? __('Loading more products...', 'cartlane') : __('Load more products', 'cartlane')}
+          </button>
+        )}
+      </div>
+    );
   } else {
     searchResults = (
       <div className="cartlane-entity-search__list">
@@ -102,6 +121,16 @@ function EntitySearchPicker({
             </Badge>
           </button>
         ))}
+        {hasNextPage && (
+          <button
+            type="button"
+            className="cartlane-entity-search__more cartlane-type-button"
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+          >
+            {isFetchingNextPage ? __('Loading more products...', 'cartlane') : __('Load more products', 'cartlane')}
+          </button>
+        )}
       </div>
     );
   }

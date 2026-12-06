@@ -69,6 +69,10 @@ class Assets {
                     'nonce'            => wp_create_nonce( 'cartlane_cart_nonce' ),
                     'restUrl'          => esc_url_raw( rest_url( 'cartlane/v1' ) ),
                     'cartToken'        => $this->cart_token(),
+                    'onboardingTest'   => [
+                        'active'    => Onboarding_Test_Session::is_current_request_active(),
+                        'sessionId' => Onboarding_Test_Session::current_request_id(),
+                    ],
                     'currency'         => Currency::meta(),
                     'freeShippingGoal' => get_option( 'cartlane_side_cart_free_shipping', '' ),
                     'openMode'         => get_option( 'cartlane_side_cart_open_mode', 'always' ),
@@ -118,6 +122,7 @@ class Assets {
 
         // Checkout/cart recovery assets
         if ( is_checkout() || is_cart() ) {
+            $is_checkout_block_page = $this->is_checkout_block_page();
             $checkout_path = CARTLANE_PATH . 'assets/js/checkout.js';
             if ( file_exists( $checkout_path ) ) {
                 wp_enqueue_script(
@@ -136,7 +141,7 @@ class Assets {
                     'nonce'         => wp_create_nonce( 'cartlane_checkout_nonce' ),
                     'countdownMins'      => (int) get_option( 'cartlane_checkout_countdown_mins', 15 ),
                     'source'             => is_cart() ? 'cart' : 'checkout',
-                    'trackCheckoutView'  => is_checkout() && $this->is_checkout_block_page(),
+                    'trackCheckoutView'  => is_checkout() && $is_checkout_block_page,
                     'customerEmail'      => $this->customer_email(),
                     'marketingConsentFieldNames' => $this->marketing_consent_field_names(),
                     'i18n'          => [
@@ -145,6 +150,35 @@ class Assets {
                         'onlyLeft'     => cartlane_i18n_text( 'Only %d left in stock!', 'cartlane' ),
                     ],
                 ] );
+            }
+
+            if ( $is_checkout_block_page ) {
+                $blocks_path = CARTLANE_PATH . 'assets/js/checkout-blocks.js';
+                if ( file_exists( $blocks_path ) ) {
+                    wp_enqueue_script(
+                        'cartlane-checkout-blocks',
+                        CARTLANE_URL . 'assets/js/checkout-blocks.js',
+                        [
+                            'wp-element',
+                            'wp-i18n',
+                            'wp-plugins',
+                            'wp-data',
+                            'wc-blocks-checkout',
+                            'wc-blocks-data-store',
+                        ],
+                        $this->asset_version( 'assets/js/checkout-blocks.js' ),
+                        true
+                    );
+                    wp_set_script_translations( 'cartlane-checkout-blocks', 'cartlane', CARTLANE_PATH . 'languages' );
+                }
+
+                if ( wp_script_is( 'cartlane-checkout-blocks', 'enqueued' ) ) {
+                    wp_localize_script(
+                        'cartlane-checkout-blocks',
+                        'cartlaneCheckoutBlocks',
+                        \CartLane\Modules\Checkout\Blocks_Integration::instance()->data()
+                    );
+                }
             }
         }
     }
@@ -249,14 +283,17 @@ class Assets {
         wp_localize_script( 'cartlane-admin-app', 'cartlaneAdmin', [
             'apiUrl'      => rest_url( 'cartlane/v1' ),
             'nonce'       => wp_create_nonce( 'wp_rest' ),
-            'isProInstalled' => defined( 'CARTLANE_PRO_VERSION' ),
+            'isProInstalled' => cartlane_is_pro_installed(),
+            'proLicenseUrl'  => cartlane_pro_license_url(),
             'isPro'       => cartlane_is_pro(),
             'plan'        => cartlane_is_pro() ? 'pro' : 'free',
             'features'    => cartlane_feature_access_map(),
             'upgradeUrl'  => Feature_Access::upgrade_url(),
+            'codecanyonUrl' => Feature_Access::codecanyon_url(),
             'pluginUrl'   => CARTLANE_URL,
             'version'     => CARTLANE_VERSION,
             'adminColorPreset' => $this->get_admin_color_preset(),
+            'adminFontPreset'  => $this->get_admin_font_preset(),
             'currency'    => Currency::meta(),
             'woocommerce' => [
                 'active'  => class_exists( 'WooCommerce' ),
@@ -284,8 +321,18 @@ class Assets {
         return in_array( $preset, $allowed, true ) ? $preset : 'emerald';
     }
 
+    private function get_admin_font_preset(): string {
+        $preset  = sanitize_key( (string) get_option( 'cartlane_admin_font_preset', 'editorial' ) );
+        $allowed = [ 'editorial', 'modern', 'system' ];
+
+        return in_array( $preset, $allowed, true ) ? $preset : 'editorial';
+    }
+
     private function should_load_frontend_assets( bool $is_upsell_offer ): bool {
-        if ( $is_upsell_offer || is_cart() || is_checkout() || is_product() ) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.NonceVerification.Missing -- Signed recovery token presence only controls public asset loading.
+        $is_recovery_route = isset( $_GET['cartlane_recover'] ) || isset( $_POST['cartlane_recover'] );
+
+        if ( $is_upsell_offer || $is_recovery_route || is_cart() || is_checkout() || is_product() ) {
             return true;
         }
 

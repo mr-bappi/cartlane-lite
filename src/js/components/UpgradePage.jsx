@@ -1,69 +1,86 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { PageShell } from './UI/index.jsx';
 import { __, sprintf } from '../lib/i18n.js';
 import {
   UpgradeBeforeFaqSection,
   UpgradeCompareSection,
-  UpgradeFeatureSection,
   UpgradeHeroSection,
   UpgradeOutcomesSection,
-  UpgradeStickyCta,
+  UpgradePurchaseSection,
 } from './upgrade/UpgradeSections.jsx';
+import { resolveUpgradeContext } from './upgrade/context.js';
 import '../../css/routes/upgrade.css';
-
 
 export default function UpgradePage() {
   const cfg = window.cartlaneAdmin || {};
-  const upgradeUrl = cfg.upgradeUrl || 'https://cartlane.tophivetheme.com/';
-  const proPrice = cfg.proPrice || '$59';
-  const [activeFeature, setActiveFeature] = useState('funnels');
-  const [openFaq, setOpenFaq] = useState(0);
-
-  const proPriceLabel = sprintf(
-    /* translators: %s is the CartLane Pro price label. */
-    __('%s one-time license', 'cartlane'),
-    proPrice
+  const [searchParams] = useSearchParams();
+  const upgradeUrl = cfg.upgradeUrl || 'https://cartlane.tophive.dev/';
+  const codecanyonUrl = cfg.codecanyonUrl || 'https://codecanyon.net/item/cartlane-woocommerce-upsells-order-bumps-funnels-cart-recovery/64398873';
+  const proPrice = cfg.proPrice || '$39';
+  const isPro = Boolean(cfg.isPro);
+  const isProInstalled = Boolean(cfg.isProInstalled);
+  const context = useMemo(
+    () => resolveUpgradeContext(searchParams.get('feature'), searchParams.get('from')),
+    [searchParams]
   );
 
-  const handleExploreFeatures = () => {
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const action = useMemo(() => {
+    if (isPro) {
+      return {
+        to: context.returnPath,
+        label: __('Open workspace', 'cartlane'),
+        ariaLabel: sprintf(
+          /* translators: %s is the CartLane workspace name. */
+          __('Open %s', 'cartlane'),
+          context.sourceLabel
+        ),
+      };
+    }
 
-    document.getElementById('cartlane-upgrade-features')?.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'start',
-    });
-  };
+    if (isProInstalled) {
+      return {
+        href: cfg.proLicenseUrl,
+        label: __('Activate Pro', 'cartlane'),
+        ariaLabel: __('Activate CartLane Pro', 'cartlane'),
+        openInNewTab: false,
+      };
+    }
+
+    return {
+      href: upgradeUrl,
+      label: __('Upgrade to Pro', 'cartlane'),
+      ariaLabel: context.actionLabel,
+    };
+  }, [context, isPro, isProInstalled, upgradeUrl, cfg.proLicenseUrl]);
 
   return (
     <PageShell>
-      <div className="cartlane-upgrade-page" data-cl-page="upgrade">
+      <div className="cartlane-upgrade-page" data-cl-page="upgrade" data-upgrade-feature={context.feature}>
         <UpgradeHeroSection
-          onExploreFeatures={handleExploreFeatures}
+          action={action}
+          context={context}
+          isPro={isPro}
+          isProInstalled={isProInstalled}
           proPrice={proPrice}
-          upgradeUrl={upgradeUrl}
-        />
-
-        <UpgradeStickyCta
-          proPrice={proPrice}
-          proPriceLabel={proPriceLabel}
-          upgradeUrl={upgradeUrl}
         />
 
         <UpgradeOutcomesSection />
 
-        <UpgradeFeatureSection
-          activeFeature={activeFeature}
-          setActiveFeature={setActiveFeature}
-        />
-
         <UpgradeCompareSection
+          action={action}
+          context={context}
+          isPro={isPro}
+          isProInstalled={isProInstalled}
           proPrice={proPrice}
-          upgradeUrl={upgradeUrl}
         />
 
-        <UpgradeBeforeFaqSection
-          openFaq={openFaq}
-          setOpenFaq={setOpenFaq}
+        <UpgradeBeforeFaqSection />
+
+        <UpgradePurchaseSection
+          codecanyonUrl={codecanyonUrl}
+          isPro={isPro}
+          liveSiteUrl={upgradeUrl}
         />
       </div>
     </PageShell>

@@ -1,11 +1,9 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
-$cartlane_allowed_display_order = [ 'headline', 'product_summary', 'timer', 'description', 'cta_button' ];
-$cartlane_requested_order       = isset( $cartlane_settings['display_order'] ) && is_array( $cartlane_settings['display_order'] )
-    ? array_values( array_intersect( array_map( 'sanitize_key', $cartlane_settings['display_order'] ), $cartlane_allowed_display_order ) )
-    : [];
-$cartlane_display_order         = array_values( array_unique( array_merge( $cartlane_requested_order, $cartlane_allowed_display_order ) ) );
+if ( ! isset( $cartlane_display_order ) || ! is_array( $cartlane_display_order ) ) {
+    $cartlane_display_order = [ 'headline', 'product_summary', 'timer', 'description', 'cta_button' ];
+}
 
 foreach ( $cartlane_display_order as $cartlane_display_item ) :
     switch ( $cartlane_display_item ) :

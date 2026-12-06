@@ -13,11 +13,15 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ 41594);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
-/* harmony import */ var _UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./UI/index.jsx */ 57692);
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../lib/i18n.js */ 13758);
-/* harmony import */ var _upgrade_UpgradeSections_jsx__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./upgrade/UpgradeSections.jsx */ 94874);
-/* harmony import */ var _css_routes_upgrade_css__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../../css/routes/upgrade.css */ 31810);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+/* harmony import */ var react_router_dom__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react-router-dom */ 84976);
+/* harmony import */ var _UI_index_jsx__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./UI/index.jsx */ 57692);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../lib/i18n.js */ 13758);
+/* harmony import */ var _upgrade_UpgradeSections_jsx__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./upgrade/UpgradeSections.jsx */ 94874);
+/* harmony import */ var _upgrade_context_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./upgrade/context.js */ 31929);
+/* harmony import */ var _css_routes_upgrade_css__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ../../css/routes/upgrade.css */ 31810);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
+
 
 
 
@@ -26,40 +30,57 @@ __webpack_require__.r(__webpack_exports__);
 
 function UpgradePage() {
   const cfg = window.cartlaneAdmin || {};
-  const upgradeUrl = cfg.upgradeUrl || 'https://cartlane.tophivetheme.com/';
-  const proPrice = cfg.proPrice || '$59';
-  const [activeFeature, setActiveFeature] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)('funnels');
-  const [openFaq, setOpenFaq] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(0);
-  const proPriceLabel = (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.sprintf)(/* translators: %s is the CartLane Pro price label. */
-  (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('%s one-time license', 'cartlane'), proPrice);
-  const handleExploreFeatures = () => {
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    document.getElementById('cartlane-upgrade-features')?.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'start'
-    });
-  };
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.PageShell, {
-    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("div", {
+  const [searchParams] = (0,react_router_dom__WEBPACK_IMPORTED_MODULE_1__.useSearchParams)();
+  const upgradeUrl = cfg.upgradeUrl || 'https://cartlane.tophive.dev/';
+  const codecanyonUrl = cfg.codecanyonUrl || 'https://codecanyon.net/item/cartlane-woocommerce-upsells-order-bumps-funnels-cart-recovery/64398873';
+  const proPrice = cfg.proPrice || '$39';
+  const isPro = Boolean(cfg.isPro);
+  const isProInstalled = Boolean(cfg.isProInstalled);
+  const context = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => (0,_upgrade_context_js__WEBPACK_IMPORTED_MODULE_5__.resolveUpgradeContext)(searchParams.get('feature'), searchParams.get('from')), [searchParams]);
+  const action = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+    if (isPro) {
+      return {
+        to: context.returnPath,
+        label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Open workspace', 'cartlane'),
+        ariaLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.sprintf)(/* translators: %s is the CartLane workspace name. */
+        (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Open %s', 'cartlane'), context.sourceLabel)
+      };
+    }
+    if (isProInstalled) {
+      return {
+        href: cfg.proLicenseUrl,
+        label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Activate Pro', 'cartlane'),
+        ariaLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Activate CartLane Pro', 'cartlane'),
+        openInNewTab: false
+      };
+    }
+    return {
+      href: upgradeUrl,
+      label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Upgrade to Pro', 'cartlane'),
+      ariaLabel: context.actionLabel
+    };
+  }, [context, isPro, isProInstalled, upgradeUrl, cfg.proLicenseUrl]);
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_2__.PageShell, {
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
       className: "cartlane-upgrade-page",
       "data-cl-page": "upgrade",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_upgrade_UpgradeSections_jsx__WEBPACK_IMPORTED_MODULE_3__.UpgradeHeroSection, {
-        onExploreFeatures: handleExploreFeatures,
-        proPrice: proPrice,
-        upgradeUrl: upgradeUrl
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_upgrade_UpgradeSections_jsx__WEBPACK_IMPORTED_MODULE_3__.UpgradeStickyCta, {
-        proPrice: proPrice,
-        proPriceLabel: proPriceLabel,
-        upgradeUrl: upgradeUrl
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_upgrade_UpgradeSections_jsx__WEBPACK_IMPORTED_MODULE_3__.UpgradeOutcomesSection, {}), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_upgrade_UpgradeSections_jsx__WEBPACK_IMPORTED_MODULE_3__.UpgradeFeatureSection, {
-        activeFeature: activeFeature,
-        setActiveFeature: setActiveFeature
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_upgrade_UpgradeSections_jsx__WEBPACK_IMPORTED_MODULE_3__.UpgradeCompareSection, {
-        proPrice: proPrice,
-        upgradeUrl: upgradeUrl
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_upgrade_UpgradeSections_jsx__WEBPACK_IMPORTED_MODULE_3__.UpgradeBeforeFaqSection, {
-        openFaq: openFaq,
-        setOpenFaq: setOpenFaq
+      "data-upgrade-feature": context.feature,
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(_upgrade_UpgradeSections_jsx__WEBPACK_IMPORTED_MODULE_4__.UpgradeHeroSection, {
+        action: action,
+        context: context,
+        isPro: isPro,
+        isProInstalled: isProInstalled,
+        proPrice: proPrice
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(_upgrade_UpgradeSections_jsx__WEBPACK_IMPORTED_MODULE_4__.UpgradeOutcomesSection, {}), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(_upgrade_UpgradeSections_jsx__WEBPACK_IMPORTED_MODULE_4__.UpgradeCompareSection, {
+        action: action,
+        context: context,
+        isPro: isPro,
+        isProInstalled: isProInstalled,
+        proPrice: proPrice
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(_upgrade_UpgradeSections_jsx__WEBPACK_IMPORTED_MODULE_4__.UpgradeBeforeFaqSection, {}), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(_upgrade_UpgradeSections_jsx__WEBPACK_IMPORTED_MODULE_4__.UpgradePurchaseSection, {
+        codecanyonUrl: codecanyonUrl,
+        isPro: isPro,
+        liveSiteUrl: upgradeUrl
       })]
     })
   });
@@ -77,92 +98,38 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   UpgradeBeforeFaqSection: () => (/* binding */ UpgradeBeforeFaqSection)
 /* harmony export */ });
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! lucide-react */ 53729);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! lucide-react */ 16749);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! lucide-react */ 22819);
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
-/* harmony import */ var _config_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./config.js */ 40582);
-/* harmony import */ var _UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./UpgradePrimitives.jsx */ 90292);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
+/* harmony import */ var _config_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./config.js */ 40582);
+/* harmony import */ var _UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./UpgradePrimitives.jsx */ 90292);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
 
 
 
 
-
-function UpgradeBeforeFaqSection({
-  openFaq,
-  setOpenFaq
-}) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("section", {
+function UpgradeBeforeFaqSection() {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("section", {
     className: "cartlane-upgrade-section",
     "aria-labelledby": "cartlane-upgrade-before-title",
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_5__.UpgradeSectionHeader, {
-      eyebrow: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Before upgrading', 'cartlane'),
-      title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Your setup stays under control.', 'cartlane'),
-      description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Pro extends the current CartLane installation instead of replacing the workflows you already configured.', 'cartlane'),
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_2__.UpgradeSectionHeader, {
+      eyebrow: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('FAQ', 'cartlane'),
+      title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Questions before upgrading.', 'cartlane'),
+      description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Short answers about activation, billing, and what happens to your existing setup.', 'cartlane'),
       id: "cartlane-upgrade-before-title"
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
-      className: "cartlane-upgrade-assurance-grid",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("aside", {
-        className: "cartlane-upgrade-assurance-card",
-        "aria-labelledby": "cartlane-upgrade-assurance-title",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("div", {
-          className: "cartlane-upgrade-assurance-card__icon",
-          "aria-hidden": "true",
-          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_2__["default"], {})
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("p", {
-          className: "cartlane-upgrade-assurance-card__eyebrow",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Safe upgrade path', 'cartlane')
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("h3", {
-          id: "cartlane-upgrade-assurance-title",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Activate Pro without disrupting CartLane Free.', 'cartlane')
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("p", {
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Install the Pro extension, activate the license, and unlock advanced workflows while preserving the current configuration.', 'cartlane')
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("ul", {
-          children: _config_js__WEBPACK_IMPORTED_MODULE_4__.ASSURANCES.map(item => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("li", {
-            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_0__["default"], {
-              "aria-hidden": "true"
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
-              children: item
-            })]
-          }, item))
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+      className: "cartlane-upgrade-faq-list",
+      children: _config_js__WEBPACK_IMPORTED_MODULE_1__.FAQS.map((faq, index) => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("article", {
+        className: "cartlane-upgrade-faq",
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("span", {
+          className: "cartlane-upgrade-faq__number",
+          children: String(index + 1).padStart(2, '0')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("h3", {
+            children: faq.question
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("p", {
+            children: faq.answer
+          })]
         })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("div", {
-        className: "cartlane-upgrade-faq-list",
-        children: _config_js__WEBPACK_IMPORTED_MODULE_4__.FAQS.map((faq, index) => {
-          const isOpen = openFaq === index;
-          const triggerId = `cartlane-upgrade-faq-trigger-${index}`;
-          const panelId = `cartlane-upgrade-faq-panel-${index}`;
-          return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("article", {
-            className: `cartlane-upgrade-faq ${isOpen ? 'is-open' : ''}`,
-            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("h3", {
-              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("button", {
-                type: "button",
-                id: triggerId,
-                "aria-expanded": isOpen,
-                "aria-controls": panelId,
-                onClick: () => setOpenFaq(isOpen ? -1 : index),
-                children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
-                  className: "cartlane-upgrade-faq__number",
-                  children: String(index + 1).padStart(2, '0')
-                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
-                  children: faq.question
-                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_1__["default"], {
-                  "aria-hidden": "true"
-                })]
-              })
-            }), isOpen && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("div", {
-              className: "cartlane-upgrade-faq__panel",
-              id: panelId,
-              role: "region",
-              "aria-labelledby": triggerId,
-              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("p", {
-                children: faq.answer
-              })
-            })]
-          }, faq.question);
-        })
-      })]
+      }, faq.question))
     })]
   });
 }
@@ -206,379 +173,85 @@ function ComparisonValue({
   });
 }
 function UpgradeCompareSection({
-  proPrice,
-  upgradeUrl
+  action,
+  context,
+  isPro = false,
+  isProInstalled = false,
+  proPrice
 }) {
+  const freePlanLabel = isPro || isProInstalled ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Included foundation', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Current plan · $0', 'cartlane');
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("section", {
     className: "cartlane-upgrade-section",
     "aria-labelledby": "cartlane-upgrade-compare-title",
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_4__.UpgradeSectionHeader, {
       eyebrow: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Free vs Pro', 'cartlane'),
-      title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Compare the workflows that matter.', 'cartlane'),
-      description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Keep the essential cart experience free. Upgrade when you need advanced funnels, testing, automation, and reporting.', 'cartlane'),
+      title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Keep Free lean. Add Pro where revenue work gets deeper.', 'cartlane'),
+      description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('A shorter comparison focused on the workflows that change after activation.', 'cartlane'),
       id: "cartlane-upgrade-compare-title"
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("div", {
-      className: "cartlane-upgrade-comparison-card",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("div", {
-        className: "cartlane-upgrade-comparison-scroll",
-        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("table", {
-          className: "cartlane-upgrade-comparison-table",
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("thead", {
-            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("tr", {
-              children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("th", {
-                scope: "col",
-                children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Capability', 'cartlane')
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("th", {
-                scope: "col",
-                children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("span", {
-                  children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('CartLane Free', 'cartlane')
-                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("small", {
-                  children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Current plan · $0', 'cartlane')
-                })]
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("th", {
-                className: "is-pro",
-                scope: "col",
-                children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("span", {
-                  children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('CartLane Pro', 'cartlane')
-                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("small", {
-                  children: [proPrice, " \xB7 ", (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('one-time', 'cartlane')]
-                })]
-              })]
-            })
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("tbody", {
-            children: _config_js__WEBPACK_IMPORTED_MODULE_3__.COMPARISON_ROWS.map(row => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("tr", {
-              children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("th", {
-                scope: "row",
+      className: "cartlane-upgrade-compare",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("div", {
+        className: "cartlane-upgrade-compare__plans",
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("article", {
+          className: "cartlane-upgrade-plan",
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("div", {
+            className: "cartlane-upgrade-plan__header",
+            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("p", {
+              children: freePlanLabel
+            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("h3", {
+              children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('CartLane Free', 'cartlane')
+            })]
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("ul", {
+            children: _config_js__WEBPACK_IMPORTED_MODULE_3__.COMPARISON_ROWS.map(row => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("li", {
+              children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("span", {
                 children: row.capability
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("td", {
-                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(ComparisonValue, {
-                  included: row.freeIncluded,
-                  children: row.free
-                })
-              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("td", {
-                className: "is-pro",
-                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(ComparisonValue, {
-                  emphasized: true,
-                  included: row.proIncluded,
-                  children: row.pro
-                })
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(ComparisonValue, {
+                included: row.freeIncluded,
+                children: row.free
               })]
             }, row.capability))
           })]
-        })
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("article", {
+          className: "cartlane-upgrade-plan is-pro",
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("div", {
+            className: "cartlane-upgrade-plan__header",
+            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("p", {
+              children: isPro ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Active on this site', 'cartlane') : `${proPrice} · ${(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('one-time', 'cartlane')}`
+            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("h3", {
+              children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('CartLane Pro', 'cartlane')
+            })]
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("ul", {
+            children: _config_js__WEBPACK_IMPORTED_MODULE_3__.COMPARISON_ROWS.map(row => {
+              const focused = row.capability === context.comparisonCapability;
+              return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("li", {
+                className: focused ? 'is-context' : undefined,
+                children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("span", {
+                  children: [row.capability, focused ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("small", {
+                    children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Current focus', 'cartlane')
+                  }) : null]
+                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(ComparisonValue, {
+                  emphasized: true,
+                  included: row.proIncluded,
+                  children: row.pro
+                })]
+              }, row.capability);
+            })
+          })]
+        })]
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("footer", {
-        className: "cartlane-upgrade-comparison-footer",
+        className: "cartlane-upgrade-compare__footer",
         children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("div", {
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("strong", {
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Upgrade without rebuilding your setup.', 'cartlane')
+            children: isPro ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('CartLane Pro is ready for this workflow.', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Upgrade without rebuilding your setup.', 'cartlane')
           }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("span", {
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Your current CartLane configuration remains available after Pro activation.', 'cartlane')
+            children: isPro ? context.description : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Your current CartLane configuration remains available after Pro activation.', 'cartlane')
           })]
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_4__.UpgradeLinkButton, {
           compact: true,
-          upgradeUrl: upgradeUrl,
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Upgrade to Pro', 'cartlane')
+          action: action,
+          children: action.label
         })]
       })]
-    })]
-  });
-}
-
-/***/ },
-
-/***/ 64173
-/*!**************************************************************!*\
-  !*** ./src/js/components/upgrade/UpgradeFeatureShowcase.jsx ***!
-  \**************************************************************/
-(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
-
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   UpgradeFeatureSection: () => (/* binding */ UpgradeFeatureSection)
-/* harmony export */ });
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! lucide-react */ 53729);
-/* harmony import */ var _UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../UI/index.jsx */ 57692);
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
-/* harmony import */ var _config_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./config.js */ 40582);
-/* harmony import */ var _UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./UpgradePrimitives.jsx */ 90292);
-/* harmony import */ var _UpgradeFeatureVisuals_jsx__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./UpgradeFeatureVisuals.jsx */ 59827);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
-
-
-
-
-
-
-
-function FeaturePanel({
-  feature
-}) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
-    className: "cartlane-upgrade-feature-panel",
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
-      className: "cartlane-upgrade-feature-panel__content",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
-        className: "cartlane-upgrade-feature-panel__badge",
-        children: feature.badge
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("h3", {
-        children: feature.title
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("p", {
-        children: feature.description
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("div", {
-        className: "cartlane-upgrade-feature-meta",
-        "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Feature highlights', 'cartlane'),
-        children: feature.meta.map(item => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
-          children: item
-        }, item))
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("ul", {
-        className: "cartlane-upgrade-feature-points",
-        children: feature.points.map(item => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("li", {
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
-            "aria-hidden": "true",
-            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_0__["default"], {})
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
-            children: item
-          })]
-        }, item))
-      })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_UpgradeFeatureVisuals_jsx__WEBPACK_IMPORTED_MODULE_5__.UpgradeFeatureVisual, {
-      feature: feature
-    })]
-  });
-}
-function UpgradeFeatureSection({
-  activeFeature,
-  setActiveFeature
-}) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("section", {
-    className: "cartlane-upgrade-section",
-    id: "cartlane-upgrade-features",
-    "aria-labelledby": "cartlane-upgrade-features-title",
-    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
-      className: "cartlane-upgrade-feature-shell",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_4__.UpgradeSectionHeader, {
-        eyebrow: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Pro capabilities', 'cartlane'),
-        title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('See how Pro works.', 'cartlane'),
-        description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Explore the advanced workflows CartLane Pro adds through focused, realistic product previews.', 'cartlane'),
-        id: "cartlane-upgrade-features-title"
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.UITabs, {
-        value: activeFeature,
-        onValueChange: setActiveFeature,
-        activationMode: "automatic",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.UITabsList, {
-          className: "cartlane-upgrade-feature-tabs",
-          "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Pro capability previews', 'cartlane'),
-          children: _config_js__WEBPACK_IMPORTED_MODULE_3__.FEATURE_KEYS.map(key => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.UITabsTrigger, {
-            className: "cartlane-upgrade-feature-tab",
-            value: key,
-            children: _config_js__WEBPACK_IMPORTED_MODULE_3__.FEATURES[key].label
-          }, key))
-        }), _config_js__WEBPACK_IMPORTED_MODULE_3__.FEATURE_KEYS.map(key => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.UITabsContent, {
-          className: "cartlane-upgrade-feature-content",
-          value: key,
-          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(FeaturePanel, {
-            feature: _config_js__WEBPACK_IMPORTED_MODULE_3__.FEATURES[key]
-          })
-        }, key))]
-      })]
-    })
-  });
-}
-
-/***/ },
-
-/***/ 59827
-/*!*************************************************************!*\
-  !*** ./src/js/components/upgrade/UpgradeFeatureVisuals.jsx ***!
-  \*************************************************************/
-(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
-
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   UpgradeFeatureVisual: () => (/* binding */ UpgradeFeatureVisual)
-/* harmony export */ });
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
-
-
-function PreviewCard({
-  eyebrow,
-  title,
-  copy,
-  tone = 'brand'
-}) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
-    className: `cartlane-upgrade-preview-card is-${tone}`,
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-      children: eyebrow
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("strong", {
-      children: title
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("small", {
-      children: copy
-    })]
-  });
-}
-function FunnelPreview() {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
-    className: "cartlane-upgrade-preview-flow",
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
-      className: "cartlane-upgrade-preview-flow__column",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)(PreviewCard, {
-        eyebrow: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Primary offer', 'cartlane'),
-        title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Premium warranty', 'cartlane'),
-        copy: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Shown after checkout', 'cartlane')
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-        className: "cartlane-upgrade-preview-connector",
-        "aria-hidden": "true"
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)(PreviewCard, {
-        eyebrow: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Accepted path', 'cartlane'),
-        title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Care bundle', 'cartlane'),
-        copy: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Add a second relevant offer', 'cartlane'),
-        tone: "success"
-      })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
-      className: "cartlane-upgrade-preview-flow__column",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)(PreviewCard, {
-        eyebrow: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Declined path', 'cartlane'),
-        title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Lite protection', 'cartlane'),
-        copy: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('A lower-friction fallback', 'cartlane'),
-        tone: "warning"
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-        className: "cartlane-upgrade-preview-connector",
-        "aria-hidden": "true"
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)(PreviewCard, {
-        eyebrow: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Complete', 'cartlane'),
-        title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Order updated', 'cartlane'),
-        copy: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Keep WooCommerce connected', 'cartlane'),
-        tone: "success"
-      })]
-    })]
-  });
-}
-function TestingPreview() {
-  const variants = [{
-    name: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Variant A', 'cartlane'),
-    label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Baseline offer', 'cartlane'),
-    score: '6.4%',
-    bars: ['is-42', 'is-54', 'is-48', 'is-60']
-  }, {
-    name: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Variant B', 'cartlane'),
-    label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Focused offer', 'cartlane'),
-    score: '8.9%',
-    bars: ['is-52', 'is-68', 'is-74', 'is-86'],
-    active: true
-  }];
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
-    className: "cartlane-upgrade-preview-variants",
-    children: variants.map(variant => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("article", {
-      className: `cartlane-upgrade-preview-variant ${variant.active ? 'is-active' : ''}`,
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-          children: variant.name
-        }), variant.active && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("em", {
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Leading', 'cartlane')
-        })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("strong", {
-        children: variant.label
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("p", {
-        children: [variant.score, " ", /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('acceptance', 'cartlane')
-        })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
-        className: "cartlane-upgrade-preview-bars",
-        "aria-hidden": "true",
-        children: variant.bars.map(height => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("i", {
-          className: height
-        }, `${variant.name}-${height}`))
-      })]
-    }, variant.name))
-  });
-}
-function RecoveryPreview() {
-  const steps = [{
-    index: '01',
-    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Reminder', 'cartlane'),
-    copy: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('After checkout abandonment', 'cartlane'),
-    tag: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Email', 'cartlane')
-  }, {
-    index: '02',
-    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Value check', 'cartlane'),
-    copy: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Prioritize higher-value carts', 'cartlane'),
-    tag: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Rule', 'cartlane')
-  }, {
-    index: '03',
-    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Final follow-up', 'cartlane'),
-    copy: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Return shoppers to the saved cart', 'cartlane'),
-    tag: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Restore', 'cartlane')
-  }];
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
-    className: "cartlane-upgrade-preview-sequence",
-    children: steps.map(step => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("article", {
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-        children: step.index
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("strong", {
-          children: step.title
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("small", {
-          children: step.copy
-        })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("em", {
-        children: step.tag
-      })]
-    }, step.index))
-  });
-}
-function AnalyticsPreview() {
-  const metrics = [{
-    label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Funnels', 'cartlane'),
-    value: '$12.4k'
-  }, {
-    label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Recovery', 'cartlane'),
-    value: '$7.9k'
-  }, {
-    label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Tests won', 'cartlane'),
-    value: '6'
-  }];
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
-    className: "cartlane-upgrade-preview-analytics",
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
-      className: "cartlane-upgrade-preview-metrics",
-      children: metrics.map(metric => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("article", {
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-          children: metric.label
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("strong", {
-          children: metric.value
-        })]
-      }, metric.label))
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
-      className: "cartlane-upgrade-preview-chart",
-      "aria-hidden": "true",
-      children: ['is-38', 'is-52', 'is-46', 'is-66', 'is-78', 'is-90'].map(height => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("i", {
-        className: height
-      }, height))
-    })]
-  });
-}
-function UpgradeFeatureVisual({
-  feature
-}) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
-    className: "cartlane-upgrade-feature-visual",
-    "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Illustrative product preview', 'cartlane'),
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
-      className: "cartlane-upgrade-feature-visual__header",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
-          children: feature.visualTitle
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("small", {
-          children: feature.path
-        })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("em", {
-        children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Illustrative preview', 'cartlane')
-      })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
-      className: "cartlane-upgrade-feature-visual__canvas",
-      children: [feature.visual === 'funnel' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)(FunnelPreview, {}), feature.visual === 'testing' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)(TestingPreview, {}), feature.visual === 'recovery' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)(RecoveryPreview, {}), feature.visual === 'analytics' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)(AnalyticsPreview, {})]
     })]
   });
 }
@@ -595,103 +268,141 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   UpgradeHeroSection: () => (/* binding */ UpgradeHeroSection)
 /* harmony export */ });
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! lucide-react */ 53729);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! lucide-react */ 22819);
-/* harmony import */ var _UI_index_jsx__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../UI/index.jsx */ 57692);
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
-/* harmony import */ var _config_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./config.js */ 40582);
-/* harmony import */ var _UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./UpgradePrimitives.jsx */ 90292);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! lucide-react */ 26005);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! lucide-react */ 53729);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! lucide-react */ 19663);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! lucide-react */ 22819);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
+/* harmony import */ var _config_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./config.js */ 40582);
+/* harmony import */ var _UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./UpgradePrimitives.jsx */ 90292);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
 
 
 
 
 
-
-function UpgradeHeroSection({
-  onExploreFeatures,
-  proPrice,
-  upgradeUrl
+function PlanState({
+  isPro,
+  isProInstalled
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("section", {
+  if (isPro) {
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
+      className: "cartlane-upgrade-plan-state is-active",
+      role: "status",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_0__["default"], {
+        "aria-hidden": "true"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("strong", {
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('CartLane Pro is active', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("span", {
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Premium workflows are available on this site.', 'cartlane')
+        })]
+      })]
+    });
+  }
+  if (isProInstalled) {
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
+      className: "cartlane-upgrade-plan-state is-installed",
+      role: "status",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_2__["default"], {
+        "aria-hidden": "true"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("strong", {
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('CartLane Pro is installed', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("span", {
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Activate the license to unlock premium workflows.', 'cartlane')
+        })]
+      })]
+    });
+  }
+  return null;
+}
+function UpgradeHeroSection({
+  action,
+  context,
+  isPro = false,
+  isProInstalled = false,
+  proPrice
+}) {
+  const priceLabel = isPro ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Active on this site', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('one-time license', 'cartlane');
+  const buttonLabel = action?.label || context.actionLabel;
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("section", {
     className: "cartlane-upgrade-hero",
     "aria-labelledby": "cartlane-upgrade-hero-title",
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
       className: "cartlane-upgrade-hero__content",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("p", {
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("p", {
         className: "cartlane-upgrade-hero__eyebrow",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_1__["default"], {
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_3__["default"], {
           "aria-hidden": "true"
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('CartLane Pro', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("span", {
+          children: context.sourceLabel
         })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("h1", {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("h1", {
         className: "cartlane-upgrade-hero__title",
         id: "cartlane-upgrade-hero-title",
-        children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Unlock the complete revenue workflow.', 'cartlane')
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("p", {
+        children: context.title
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("p", {
         className: "cartlane-upgrade-hero__copy",
-        children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Build post-purchase funnels, test offers, recover abandoned carts, and understand what converts without replacing your current CartLane setup.', 'cartlane')
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
+        children: context.description
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(PlanState, {
+        isPro: isPro,
+        isProInstalled: isProInstalled
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("div", {
         className: "cartlane-upgrade-hero__actions",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_5__.UpgradeLinkButton, {
-          upgradeUrl: upgradeUrl,
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Upgrade to CartLane Pro', 'cartlane')
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_2__.UIButton, {
-          variant: "secondary",
-          size: "lg",
-          onClick: onExploreFeatures,
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Explore Pro features', 'cartlane')
-        })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("ul", {
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(_UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_6__.UpgradeLinkButton, {
+          action: action,
+          children: buttonLabel
+        })
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("ul", {
         className: "cartlane-upgrade-hero__proof",
-        "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Upgrade assurances', 'cartlane'),
-        children: _config_js__WEBPACK_IMPORTED_MODULE_4__.HERO_PROOF.map(item => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("li", {
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_0__["default"], {
+        "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Upgrade assurances', 'cartlane'),
+        children: _config_js__WEBPACK_IMPORTED_MODULE_5__.HERO_PROOF.map(item => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("li", {
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_1__["default"], {
             "aria-hidden": "true"
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("span", {
             children: item
           })]
         }, item))
       })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("aside", {
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("aside", {
       className: "cartlane-upgrade-price-card",
-      "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('CartLane Pro pricing summary', 'cartlane'),
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
+      "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('CartLane Pro pricing summary', 'cartlane'),
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
         className: "cartlane-upgrade-price-card__header",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("p", {
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Single-site license', 'cartlane')
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("h2", {
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('CartLane Pro', 'cartlane')
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("p", {
+            children: isProInstalled ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Installed extension', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Single-site license', 'cartlane')
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("h2", {
+            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('CartLane Pro', 'cartlane')
           })]
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Pro', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("span", {
+          children: isPro ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Active', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Pro', 'cartlane')
         })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
         className: "cartlane-upgrade-price-card__price",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("strong", {
-          children: proPrice
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('one-time license', 'cartlane')
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("strong", {
+          children: isPro ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Ready', 'cartlane') : proPrice
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("span", {
+          children: priceLabel
         })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("ul", {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("ul", {
         className: "cartlane-upgrade-price-card__features",
-        children: _config_js__WEBPACK_IMPORTED_MODULE_4__.PRICE_ITEMS.map(item => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("li", {
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_0__["default"], {
+        children: _config_js__WEBPACK_IMPORTED_MODULE_5__.PRICE_ITEMS.map(item => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("li", {
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_1__["default"], {
             "aria-hidden": "true"
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("span", {
             children: item
           })]
         }, item))
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_5__.UpgradeLinkButton, {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(_UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_6__.UpgradeLinkButton, {
         className: "cartlane-upgrade-price-card__button",
         compact: true,
-        upgradeUrl: upgradeUrl,
-        children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Upgrade now', 'cartlane')
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("p", {
+        action: action,
+        children: buttonLabel
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("p", {
         className: "cartlane-upgrade-price-card__note",
-        children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('CartLane Free remains installed and your current setup stays available.', 'cartlane')
+        children: isPro ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Return to the requested workspace and continue with Pro enabled.', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('CartLane Free remains installed and your current setup stays available.', 'cartlane')
       })]
     })]
   });
@@ -718,16 +429,27 @@ __webpack_require__.r(__webpack_exports__);
 
 
 function OutcomeItem({
-  outcome
+  index,
+  outcome,
+  total
 }) {
   const Icon = outcome.Icon;
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("article", {
+  const step = String(index + 1).padStart(2, '0');
+  const isLast = index === total - 1;
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("li", {
     className: "cartlane-upgrade-outcome",
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
-      className: "cartlane-upgrade-outcome__icon",
-      "aria-hidden": "true",
-      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Icon, {})
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+      className: "cartlane-upgrade-outcome__node",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("span", {
+        className: "cartlane-upgrade-outcome__step",
+        children: step
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("span", {
+        className: "cartlane-upgrade-outcome__icon",
+        "aria-hidden": "true",
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Icon, {})
+      })]
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+      className: "cartlane-upgrade-outcome__copy",
       children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("p", {
         className: "cartlane-upgrade-outcome__label",
         children: outcome.label
@@ -736,7 +458,10 @@ function OutcomeItem({
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("p", {
         children: outcome.description
       })]
-    })]
+    }), !isLast ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("span", {
+      className: "cartlane-upgrade-outcome__connector",
+      "aria-hidden": "true"
+    }) : null]
   });
 }
 function UpgradeOutcomesSection() {
@@ -749,10 +474,12 @@ function UpgradeOutcomesSection() {
       description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Pro expands CartLane where advanced revenue strategy needs more control, testing, automation, and reporting.', 'cartlane'),
       id: "cartlane-upgrade-outcomes-title",
       compact: true
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("ol", {
       className: "cartlane-upgrade-outcomes",
-      children: _config_js__WEBPACK_IMPORTED_MODULE_1__.OUTCOMES.map(outcome => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(OutcomeItem, {
-        outcome: outcome
+      children: _config_js__WEBPACK_IMPORTED_MODULE_1__.OUTCOMES.map((outcome, index) => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(OutcomeItem, {
+        index: index,
+        outcome: outcome,
+        total: _config_js__WEBPACK_IMPORTED_MODULE_1__.OUTCOMES.length
       }, outcome.id))
     })]
   });
@@ -772,9 +499,11 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   UpgradeSectionHeader: () => (/* binding */ UpgradeSectionHeader)
 /* harmony export */ });
 /* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! lucide-react */ 25279);
-/* harmony import */ var _UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../UI/index.jsx */ 57692);
-/* harmony import */ var _lib_utils_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../../lib/utils.js */ 29629);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+/* harmony import */ var react_router_dom__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react-router-dom */ 84976);
+/* harmony import */ var _UI_index_jsx__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../UI/index.jsx */ 57692);
+/* harmony import */ var _lib_utils_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../../lib/utils.js */ 29629);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
 
 
 
@@ -782,22 +511,39 @@ __webpack_require__.r(__webpack_exports__);
 function UpgradeLinkButton({
   children,
   className = '',
-  upgradeUrl,
+  action,
   compact = false
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("a", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)((0,_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.buttonVariants)({
+  const accessibleLabel = action?.ariaLabel && action.ariaLabel !== children ? action.ariaLabel : undefined;
+  const sharedProps = {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_3__.cn)((0,_UI_index_jsx__WEBPACK_IMPORTED_MODULE_2__.buttonVariants)({
       variant: 'primary',
       size: compact ? 'md' : 'lg'
     }), 'cartlane-upgrade-link-button', className),
-    href: upgradeUrl,
-    target: "_blank",
-    rel: "noopener noreferrer",
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("span", {
+    'aria-label': accessibleLabel,
+    title: accessibleLabel
+  };
+  const content = /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.Fragment, {
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
       children: children
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_0__["default"], {
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_0__["default"], {
       "aria-hidden": "true"
     })]
+  });
+  if (action?.to) {
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Link, {
+      ...sharedProps,
+      to: action.to,
+      children: content
+    });
+  }
+  const openInNewTab = action?.openInNewTab !== false;
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("a", {
+    ...sharedProps,
+    href: action?.href || '#',
+    rel: openInNewTab ? 'noopener noreferrer' : undefined,
+    target: openInNewTab ? '_blank' : undefined,
+    children: content
   });
 }
 function UpgradeSectionHeader({
@@ -807,18 +553,100 @@ function UpgradeSectionHeader({
   id,
   compact = false
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("header", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-upgrade-section-header', compact && 'is-compact'),
-    children: [eyebrow && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("p", {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_3__.cn)('cartlane-upgrade-section-header', compact && 'is-compact'),
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("p", {
       className: "cartlane-upgrade-eyebrow",
       children: eyebrow
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("h2", {
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("h2", {
       className: "cartlane-upgrade-section-title",
       id: id,
       children: title
-    }), description && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("p", {
+    }), description ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("p", {
       className: "cartlane-upgrade-section-description",
       children: description
+    }) : null]
+  });
+}
+
+/***/ },
+
+/***/ 6559
+/*!*******************************************************!*\
+  !*** ./src/js/components/upgrade/UpgradePurchase.jsx ***!
+  \*******************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   UpgradePurchaseSection: () => (/* binding */ UpgradePurchaseSection)
+/* harmony export */ });
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! lucide-react */ 58945);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! lucide-react */ 53729);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! lucide-react */ 8623);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! lucide-react */ 9294);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
+/* harmony import */ var _config_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./config.js */ 40582);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
+
+
+
+function UpgradePurchaseSection({
+  codecanyonUrl,
+  isPro = false,
+  liveSiteUrl
+}) {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("section", {
+    className: "cartlane-upgrade-purchase",
+    "aria-labelledby": "cartlane-upgrade-purchase-title",
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("div", {
+      className: "cartlane-upgrade-purchase__icon",
+      "aria-hidden": "true",
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_3__["default"], {})
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
+      className: "cartlane-upgrade-purchase__copy",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("p", {
+        className: "cartlane-upgrade-eyebrow",
+        children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Buy and download', 'cartlane')
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("h2", {
+        id: "cartlane-upgrade-purchase-title",
+        children: isPro ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('CartLane Pro is active on this store.', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Get CartLane Pro from the source you prefer.', 'cartlane')
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("p", {
+        children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Use the live site for product details or CodeCanyon for marketplace purchase and downloads.', 'cartlane')
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("ul", {
+        "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Purchase steps', 'cartlane'),
+        children: _config_js__WEBPACK_IMPORTED_MODULE_5__.PURCHASE_STEPS.map(step => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("li", {
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_1__["default"], {
+            "aria-hidden": "true"
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
+            children: step
+          })]
+        }, step))
+      })]
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
+      className: "cartlane-upgrade-purchase__action",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("a", {
+        className: "cartlane-upgrade-purchase__button is-primary cartlane-type-button cartlane-focus-ring",
+        href: liveSiteUrl,
+        rel: "noopener noreferrer",
+        target: "_blank",
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_0__["default"], {
+          "aria-hidden": "true"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Live site', 'cartlane')
+        })]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("a", {
+        className: "cartlane-upgrade-purchase__button is-secondary cartlane-type-button cartlane-focus-ring",
+        href: codecanyonUrl,
+        rel: "noopener noreferrer",
+        target: "_blank",
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_2__["default"], {
+          "aria-hidden": "true"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('CodeCanyon', 'cartlane')
+        })]
+      })]
     })]
   });
 }
@@ -833,81 +661,22 @@ function UpgradeSectionHeader({
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   UpgradeBeforeFaqSection: () => (/* reexport safe */ _UpgradeAssuranceFaq_jsx__WEBPACK_IMPORTED_MODULE_4__.UpgradeBeforeFaqSection),
-/* harmony export */   UpgradeCompareSection: () => (/* reexport safe */ _UpgradeComparison_jsx__WEBPACK_IMPORTED_MODULE_3__.UpgradeCompareSection),
-/* harmony export */   UpgradeFeatureSection: () => (/* reexport safe */ _UpgradeFeatureShowcase_jsx__WEBPACK_IMPORTED_MODULE_2__.UpgradeFeatureSection),
+/* harmony export */   UpgradeBeforeFaqSection: () => (/* reexport safe */ _UpgradeAssuranceFaq_jsx__WEBPACK_IMPORTED_MODULE_3__.UpgradeBeforeFaqSection),
+/* harmony export */   UpgradeCompareSection: () => (/* reexport safe */ _UpgradeComparison_jsx__WEBPACK_IMPORTED_MODULE_2__.UpgradeCompareSection),
 /* harmony export */   UpgradeHeroSection: () => (/* reexport safe */ _UpgradeHero_jsx__WEBPACK_IMPORTED_MODULE_0__.UpgradeHeroSection),
 /* harmony export */   UpgradeOutcomesSection: () => (/* reexport safe */ _UpgradeOutcomes_jsx__WEBPACK_IMPORTED_MODULE_1__.UpgradeOutcomesSection),
-/* harmony export */   UpgradeStickyCta: () => (/* reexport safe */ _UpgradeStickyCta_jsx__WEBPACK_IMPORTED_MODULE_5__.UpgradeStickyCta)
+/* harmony export */   UpgradePurchaseSection: () => (/* reexport safe */ _UpgradePurchase_jsx__WEBPACK_IMPORTED_MODULE_4__.UpgradePurchaseSection)
 /* harmony export */ });
 /* harmony import */ var _UpgradeHero_jsx__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./UpgradeHero.jsx */ 22022);
 /* harmony import */ var _UpgradeOutcomes_jsx__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./UpgradeOutcomes.jsx */ 50141);
-/* harmony import */ var _UpgradeFeatureShowcase_jsx__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./UpgradeFeatureShowcase.jsx */ 64173);
-/* harmony import */ var _UpgradeComparison_jsx__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./UpgradeComparison.jsx */ 22497);
-/* harmony import */ var _UpgradeAssuranceFaq_jsx__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./UpgradeAssuranceFaq.jsx */ 11875);
-/* harmony import */ var _UpgradeStickyCta_jsx__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./UpgradeStickyCta.jsx */ 10665);
+/* harmony import */ var _UpgradeComparison_jsx__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./UpgradeComparison.jsx */ 22497);
+/* harmony import */ var _UpgradeAssuranceFaq_jsx__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./UpgradeAssuranceFaq.jsx */ 11875);
+/* harmony import */ var _UpgradePurchase_jsx__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./UpgradePurchase.jsx */ 6559);
 
 
 
 
 
-
-
-/***/ },
-
-/***/ 10665
-/*!********************************************************!*\
-  !*** ./src/js/components/upgrade/UpgradeStickyCta.jsx ***!
-  \********************************************************/
-(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
-
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   UpgradeStickyCta: () => (/* binding */ UpgradeStickyCta)
-/* harmony export */ });
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! lucide-react */ 65654);
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
-/* harmony import */ var _UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./UpgradePrimitives.jsx */ 90292);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
-
-
-
-
-function UpgradeStickyCta({
-  proPrice,
-  proPriceLabel,
-  upgradeUrl
-}) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("aside", {
-    className: "cartlane-upgrade-sticky",
-    "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_1__.__)('Upgrade call to action', 'cartlane'),
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
-      className: "cartlane-upgrade-sticky__icon",
-      "aria-hidden": "true",
-      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_0__["default"], {})
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
-      className: "cartlane-upgrade-sticky__copy",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("strong", {
-        children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_1__.__)('Unlock funnels, testing, recovery, and analytics.', 'cartlane')
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("span", {
-        children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_1__.__)('Keep every current CartLane Free setting.', 'cartlane')
-      })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
-      className: "cartlane-upgrade-sticky__price",
-      "aria-label": proPriceLabel,
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("strong", {
-        children: proPrice
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("span", {
-        children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_1__.__)('one-time', 'cartlane')
-      })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_UpgradePrimitives_jsx__WEBPACK_IMPORTED_MODULE_2__.UpgradeLinkButton, {
-      className: "cartlane-upgrade-sticky__button",
-      compact: true,
-      upgradeUrl: upgradeUrl,
-      children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_1__.__)('Upgrade to Pro', 'cartlane')
-    })]
-  });
-}
 
 /***/ },
 
@@ -919,14 +688,12 @@ function UpgradeStickyCta({
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   ASSURANCES: () => (/* binding */ ASSURANCES),
 /* harmony export */   COMPARISON_ROWS: () => (/* binding */ COMPARISON_ROWS),
 /* harmony export */   FAQS: () => (/* binding */ FAQS),
-/* harmony export */   FEATURES: () => (/* binding */ FEATURES),
-/* harmony export */   FEATURE_KEYS: () => (/* binding */ FEATURE_KEYS),
 /* harmony export */   HERO_PROOF: () => (/* binding */ HERO_PROOF),
 /* harmony export */   OUTCOMES: () => (/* binding */ OUTCOMES),
-/* harmony export */   PRICE_ITEMS: () => (/* binding */ PRICE_ITEMS)
+/* harmony export */   PRICE_ITEMS: () => (/* binding */ PRICE_ITEMS),
+/* harmony export */   PURCHASE_STEPS: () => (/* binding */ PURCHASE_STEPS)
 /* harmony export */ });
 /* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! lucide-react */ 50168);
 /* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! lucide-react */ 9548);
@@ -935,94 +702,53 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
 
 
-const HERO_PROOF = [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Existing settings stay intact', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Activate only the workflows you need', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Modular storefront loading', 'cartlane')];
+const HERO_PROOF = [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Settings stay safe', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Choose only what you need', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Light storefront loading', 'cartlane')];
 const PRICE_ITEMS = [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('All CartLane Pro workflows', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Existing configuration preserved', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Updates and support per license terms', 'cartlane')];
 const OUTCOMES = [{
   id: 'build',
   label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Build', 'cartlane'),
   title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Funnels and post-purchase offers', 'cartlane'),
-  description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Connect checkout, upsell, and downsell steps into focused revenue journeys.', 'cartlane'),
+  description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Build connected post-purchase paths without replacing WooCommerce checkout.', 'cartlane'),
   Icon: lucide_react__WEBPACK_IMPORTED_MODULE_3__["default"]
 }, {
   id: 'test',
   label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Test', 'cartlane'),
   title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Controlled A/B experiments', 'cartlane'),
-  description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Compare offers, pricing, and layouts with clear performance signals.', 'cartlane'),
+  description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Compare offers, copy, pricing, and layouts with cleaner winner visibility.', 'cartlane'),
   Icon: lucide_react__WEBPACK_IMPORTED_MODULE_1__["default"]
 }, {
   id: 'recover',
   label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Recover', 'cartlane'),
   title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Automated cart recovery', 'cartlane'),
-  description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Run sequenced follow-ups and bring high-intent shoppers back to checkout.', 'cartlane'),
+  description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Run sequenced follow-ups for shoppers who leave before checkout completes.', 'cartlane'),
   Icon: lucide_react__WEBPACK_IMPORTED_MODULE_2__["default"]
 }, {
   id: 'measure',
   label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Measure', 'cartlane'),
   title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Extended revenue analytics', 'cartlane'),
-  description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Understand which offers, workflows, and campaigns create measurable value.', 'cartlane'),
+  description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Track which offers, workflows, and campaigns contribute revenue.', 'cartlane'),
   Icon: lucide_react__WEBPACK_IMPORTED_MODULE_0__["default"]
 }];
-const FEATURES = {
-  funnels: {
-    label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Funnels', 'cartlane'),
-    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Build post-purchase journeys visually.', 'cartlane'),
-    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Connect accepted and declined offer paths, apply targeting rules, and keep the complete workflow inside CartLane.', 'cartlane'),
-    badge: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Visual builder', 'cartlane'),
-    visualTitle: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Post-purchase funnel', 'cartlane'),
-    path: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('cartlane / funnels / premium-warranty', 'cartlane'),
-    meta: [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Branching paths', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Targeting rules', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('One-click offers', 'cartlane')],
-    points: [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Sequence primary offers, accepted paths, and decline fallbacks.', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Target journeys by product, order value, or customer context.', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Keep the original WooCommerce order workflow connected.', 'cartlane')],
-    visual: 'funnel'
-  },
-  testing: {
-    label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('A/B Tests', 'cartlane'),
-    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Test offers with clear winner visibility.', 'cartlane'),
-    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Compare offer layouts, messages, products, and pricing before making permanent campaign decisions.', 'cartlane'),
-    badge: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Experiment view', 'cartlane'),
-    visualTitle: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Offer experiment', 'cartlane'),
-    path: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('cartlane / tests / upsell-layout', 'cartlane'),
-    meta: [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Variant testing', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Conversion signals', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Winner rollout', 'cartlane')],
-    points: [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Split traffic between controlled offer variations.', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Review acceptance and attributed revenue by variant.', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Promote the stronger experience when the signal is clear.', 'cartlane')],
-    visual: 'testing'
-  },
-  recovery: {
-    label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Recovery', 'cartlane'),
-    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Recover carts with structured follow-up flows.', 'cartlane'),
-    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Create sequenced recovery campaigns with timing, incentives, and customer-value rules from one workflow.', 'cartlane'),
-    badge: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Automation flow', 'cartlane'),
-    visualTitle: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Recovery sequence', 'cartlane'),
-    path: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('cartlane / recovery / campaign-04', 'cartlane'),
-    meta: [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Multi-step sequence', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Value rules', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Recovery attribution', 'cartlane')],
-    points: [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Send reminder, incentive, and final follow-up messages in sequence.', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Prioritize recovery paths by cart value and customer context.', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('See which step returns the shopper to checkout.', 'cartlane')],
-    visual: 'recovery'
-  },
-  analytics: {
-    label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Analytics', 'cartlane'),
-    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('See where Pro contributes revenue.', 'cartlane'),
-    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Review module-level performance, campaign trends, and the workflows that create measurable outcomes.', 'cartlane'),
-    badge: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Revenue view', 'cartlane'),
-    visualTitle: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Revenue analytics', 'cartlane'),
-    path: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('cartlane / analytics / revenue', 'cartlane'),
-    meta: [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Attribution', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Trend analysis', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Module breakdown', 'cartlane')],
-    points: [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Separate bump, funnel, upsell, and recovery contribution.', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Identify the campaigns creating the strongest results.', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Use extended reporting ranges for better decisions.', 'cartlane')],
-    visual: 'analytics'
-  }
-};
-const FEATURE_KEYS = Object.keys(FEATURES);
 const COMPARISON_ROWS = [{
-  capability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Side cart and checkout tools', 'cartlane'),
+  capability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Side cart and checkout', 'cartlane'),
   free: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Included', 'cartlane'),
   pro: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Included', 'cartlane'),
   freeIncluded: true,
   proIncluded: true
 }, {
-  capability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Active order bumps', 'cartlane'),
-  free: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('1 campaign', 'cartlane'),
+  capability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Order bumps', 'cartlane'),
+  free: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Starter campaign', 'cartlane'),
   pro: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Unlimited', 'cartlane'),
   freeIncluded: true,
   proIncluded: true
 }, {
   capability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Post-purchase funnels', 'cartlane'),
+  free: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Not included', 'cartlane'),
+  pro: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Included', 'cartlane'),
+  freeIncluded: false,
+  proIncluded: true
+}, {
+  capability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Smart offers and pricing', 'cartlane'),
   free: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Not included', 'cartlane'),
   pro: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Included', 'cartlane'),
   freeIncluded: false,
@@ -1034,38 +760,50 @@ const COMPARISON_ROWS = [{
   freeIncluded: false,
   proIncluded: true
 }, {
-  capability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Recovery workflows', 'cartlane'),
+  capability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Cart recovery automation', 'cartlane'),
   free: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Essential', 'cartlane'),
-  pro: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Advanced', 'cartlane'),
+  pro: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Advanced campaigns', 'cartlane'),
   freeIncluded: true,
   proIncluded: true
 }, {
-  capability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Analytics range', 'cartlane'),
-  free: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Core', 'cartlane'),
-  pro: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Extended', 'cartlane'),
+  capability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Analytics history and export', 'cartlane'),
+  free: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Bounded preview', 'cartlane'),
+  pro: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Complete history', 'cartlane'),
   freeIncluded: true,
   proIncluded: true
 }, {
-  capability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Priority support', 'cartlane'),
-  free: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Not included', 'cartlane'),
-  pro: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Per license terms', 'cartlane'),
-  freeIncluded: false,
+  capability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Customer and event intelligence', 'cartlane'),
+  free: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Latest activity', 'cartlane'),
+  pro: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Complete workspace', 'cartlane'),
+  freeIncluded: true,
+  proIncluded: true
+}, {
+  capability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Payment integrations', 'cartlane'),
+  free: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Read-only overview', 'cartlane'),
+  pro: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Protected setup', 'cartlane'),
+  freeIncluded: true,
+  proIncluded: true
+}, {
+  capability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Updates and support', 'cartlane'),
+  free: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Free updates', 'cartlane'),
+  pro: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('License terms', 'cartlane'),
+  freeIncluded: true,
   proIncluded: true
 }];
-const ASSURANCES = [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Current CartLane settings remain in place', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Free modules continue working', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Pro workflows unlock after activation', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Shared data is not removed by deactivation', 'cartlane')];
 const FAQS = [{
   question: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Will my existing settings remain?', 'cartlane'),
-  answer: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Yes. CartLane Pro extends the Free plugin, so your current side cart, checkout, offer, and campaign configuration remains available after activation.', 'cartlane')
+  answer: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Yes. CartLane Pro extends your current setup, so side cart, checkout, offers, and recovery settings remain available after activation.', 'cartlane')
 }, {
   question: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Is this a recurring subscription?', 'cartlane'),
-  answer: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('This page presents a one-time, single-site license. Final update and support terms follow the terms shown on the purchase page.', 'cartlane')
+  answer: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('No. This page presents a one-time, single-site license. Update and support terms follow the purchase page.', 'cartlane')
+}, {
+  question: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Where do I buy and download Pro?', 'cartlane'),
+  answer: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Use the CodeCanyon purchase link, then download CartLane Pro from your Envato account and activate it on this store.', 'cartlane')
 }, {
   question: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('What happens if Pro is deactivated?', 'cartlane'),
-  answer: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('CartLane Free continues working and shared data remains stored. Pro-only execution and editing pause until Pro is activated again.', 'cartlane')
-}, {
-  question: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Will upgrading slow down the storefront?', 'cartlane'),
-  answer: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('CartLane uses modular loading patterns so feature assets can be limited to the storefront surfaces where they are required.', 'cartlane')
+  answer: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('CartLane Free keeps running and shared data stays stored. Pro-only workflows pause until the license is active again.', 'cartlane')
 }];
+const PURCHASE_STEPS = [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Buy the one-time license', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Download CartLane Pro', 'cartlane'), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Activate it on this store', 'cartlane')];
 
 /***/ },
 

@@ -1,5 +1,6 @@
-import { ArrowRight } from 'lucide-react';
-import { __ } from '../../lib/i18n.js';
+import { AlertTriangle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { SegmentedControl } from '../UI/index.jsx';
+import { __, sprintf } from '../../lib/i18n.js';
 import { cn } from '../../lib/utils.js';
 
 export default function RecoveryOverview({
@@ -7,22 +8,19 @@ export default function RecoveryOverview({
   bestSendTimeLabel,
   currencyCode,
   currencySymbol,
-  currentViewLabel,
-  emailsBarWidthClass,
-  emailsPerCart,
   emailsSentTotal,
   formatMoney,
   formatNumber,
   formatPercent,
   hasRecoveryEmailStats,
   idleRevenue,
+  onConfigure,
   onRangeChange,
-  pipelineAnimated,
-  recoveredBarWidthClass,
+  recoveryEnabled,
   recoveryRate,
   revenuePerSend,
   revenueRecovered,
-  topRecoveringEmailLabel,
+  scheduler = {},
   totalAbandoned,
   totalRecovered,
   viewRange,
@@ -30,94 +28,126 @@ export default function RecoveryOverview({
 }) {
   return (
     <>
-      <header className="cartlane-page-header">
-        <div>
-          <h1 className="cartlane-page-title cartlane-type-heading-lg">
-            {__("Abandoned cart recovery", "cartlane")}
-          </h1>
-          <p className="cartlane-page-subtitle cartlane-type-meta-md">
-            {__("Track lost carts, recovery emails, and restored revenue.", "cartlane")}
-          </p>
-        </div>
-        <div className="cartlane-ac-view-tabs" aria-label={__("Recovery date range", "cartlane")}>
-          {viewRanges.map((range) => (
-            <button
-              key={range.value}
-              type="button"
-              className={cn('cartlane-ac-view-tab cartlane-type-label', viewRange === range.value && 'is-active')}
-              onClick={() => onRangeChange(range.value)}
-            >
-              {range.label}
-            </button>
-          ))}
-        </div>
+      <header className="cartlane-page-header cartlane-ac-page-header">
+        <h1 className="cartlane-page-title cartlane-type-heading-lg">
+          {__('Abandoned Cart Recovery', 'cartlane')}
+        </h1>
+        <SegmentedControl
+          ariaLabel={__('Recovery date range', 'cartlane')}
+          className="cartlane-ac-view-tabs"
+          onChange={onRangeChange}
+          options={viewRanges}
+          value={viewRange}
+        />
       </header>
 
-      <section className={cn('cartlane-ac-card cartlane-ac-pipeline', pipelineAnimated && 'is-animated')}>
-        <div className="cartlane-ac-pipeline__header">
-          <div className="cartlane-ac-pipeline__title cartlane-type-heading-md">{__("The recovery pipeline", "cartlane")}</div>
-          <div className="cartlane-ac-pipeline__period cartlane-type-label">{currentViewLabel}</div>
-        </div>
-        <div className="cartlane-ac-pipeline__grid">
-          <div className="cartlane-ac-pipeline__stage">
-            <div className="cartlane-ac-pipeline__value cartlane-type-data-xl">{formatNumber(totalAbandoned)}</div>
-            <div className="cartlane-ac-pipeline__label cartlane-ac-pipeline__label--copper cartlane-type-label">{__("Carts abandoned", "cartlane")}</div>
-            <div className="cartlane-ac-pipeline__bar-wrap">
-              <div className="cartlane-ac-pipeline__bar cartlane-ac-pipeline__bar--copper w-full" />
+      <section className="cartlane-ac-card cartlane-ac-overview-card" aria-label={__('Recovery overview', 'cartlane')}>
+        <div className="cartlane-ac-overview-layout">
+          <div className="cartlane-ac-overview-main">
+            <div className="cartlane-ac-overview-flow">
+              <FlowMetric
+                label={__('Abandoned', 'cartlane')}
+                value={formatNumber(totalAbandoned)}
+                meta={formatMoney(idleRevenue, currencyCode, currencySymbol)}
+              />
+              <ArrowRight className="cartlane-ac-overview-flow__arrow h-4 w-4" aria-hidden="true" />
+              <FlowMetric
+                label={__('Emails sent', 'cartlane')}
+                value={formatNumber(emailsSentTotal)}
+                meta={totalAbandoned > 0 ? `${(emailsSentTotal / totalAbandoned).toFixed(1)} ${__('per cart', 'cartlane')}` : __('No sends yet', 'cartlane')}
+              />
+              <ArrowRight className="cartlane-ac-overview-flow__arrow h-4 w-4" aria-hidden="true" />
+              <FlowMetric
+                label={__('Recovered', 'cartlane')}
+                value={formatNumber(totalRecovered)}
+                meta={`${formatPercent(recoveryRate)} · ${formatMoney(revenueRecovered, currencyCode, currencySymbol)}`}
+                success
+              />
             </div>
-            <div className="cartlane-ac-pipeline__sub cartlane-type-meta-sm">
-              <span className="cartlane-type-number">{formatMoney(idleRevenue, currencyCode, currencySymbol)}</span> {__("sitting idle", "cartlane")}
-            </div>
-          </div>
-          <div className="cartlane-ac-pipeline__arrow">
-            <ArrowRight className="h-[18px] w-[18px]" />
-          </div>
-          <div className="cartlane-ac-pipeline__stage">
-            <div className="cartlane-ac-pipeline__value cartlane-type-data-xl">{formatNumber(emailsSentTotal)}</div>
-            <div className="cartlane-ac-pipeline__label cartlane-ac-pipeline__label--muted cartlane-type-label">{__("Emails sent", "cartlane")}</div>
-            <div className="cartlane-ac-pipeline__bar-wrap">
-              <div className={cn('cartlane-ac-pipeline__bar cartlane-ac-pipeline__bar--muted', emailsBarWidthClass)} />
-            </div>
-            <div className="cartlane-ac-pipeline__sub cartlane-type-meta-sm">
-              <span className="cartlane-type-number">{emailsPerCart.toFixed(1)}</span> {__("sends per cart, avg.", "cartlane")}
-            </div>
-          </div>
-          <div className="cartlane-ac-pipeline__arrow">
-            <ArrowRight className="h-[18px] w-[18px]" />
-          </div>
-          <div className="cartlane-ac-pipeline__stage">
-            <div className="cartlane-ac-pipeline__value cartlane-ac-pipeline__value--moss cartlane-type-data-xl">
-              {formatNumber(totalRecovered)}
-              <span className="cartlane-ac-pipeline__pct cartlane-type-button cartlane-type-number">{formatPercent(recoveryRate)}</span>
-            </div>
-            <div className="cartlane-ac-pipeline__label cartlane-ac-pipeline__label--moss cartlane-type-label">{__("Carts recovered", "cartlane")}</div>
-            <div className="cartlane-ac-pipeline__bar-wrap">
-              <div className={cn('cartlane-ac-pipeline__bar cartlane-ac-pipeline__bar--moss', recoveredBarWidthClass)} />
-            </div>
-            <div className="cartlane-ac-pipeline__sub cartlane-type-meta-sm">
-              <span className="cartlane-type-number">{formatMoney(revenueRecovered, currencyCode, currencySymbol)}</span> {__("back in revenue", "cartlane")}
-            </div>
-          </div>
-        </div>
-      </section>
 
-      <section className="cartlane-ac-stat-strip">
-        <MetricCard label={__("Avg. cart value", "cartlane")} value={formatMoney(avgCartValue, currencyCode, currencySymbol)} />
-        <MetricCard label={__("Best send time", "cartlane")} value={bestSendTimeLabel} empty={!hasRecoveryEmailStats} />
-        <MetricCard label={__("Top recovering email", "cartlane")} value={topRecoveringEmailLabel} serif empty={!hasRecoveryEmailStats} />
-        <MetricCard label={__("Revenue per send", "cartlane")} value={formatMoney(revenuePerSend, currencyCode, currencySymbol)} moss />
+            <div className="cartlane-ac-overview-meta" role="list" aria-label={__('Recovery highlights', 'cartlane')}>
+              <MetaMetric label={__('Avg. cart', 'cartlane')} value={formatMoney(avgCartValue, currencyCode, currencySymbol)} />
+              {hasRecoveryEmailStats ? (
+                <MetaMetric label={__('Best send', 'cartlane')} value={bestSendTimeLabel} />
+              ) : null}
+              {emailsSentTotal > 0 ? (
+                <MetaMetric label={__('Revenue / send', 'cartlane')} value={formatMoney(revenuePerSend, currencyCode, currencySymbol)} success />
+              ) : null}
+              <RecoveryHealth
+                onConfigure={onConfigure}
+                recoveryEnabled={recoveryEnabled}
+                scheduler={scheduler}
+              />
+            </div>
+          </div>
+        </div>
       </section>
     </>
   );
 }
 
-function MetricCard({ label, value, serif = false, moss = false, empty = false }) {
+function RecoveryHealth({ onConfigure, recoveryEnabled, scheduler }) {
+  const pendingActions = Math.max(0, Number(scheduler?.pending_actions || 0));
+  const failedActions = Math.max(0, Number(scheduler?.failed_actions || 0));
+  const needsAttention = !recoveryEnabled || failedActions > 0;
+  const Icon = needsAttention ? AlertTriangle : CheckCircle2;
+  const title = !recoveryEnabled
+    ? __('Recovery paused', 'cartlane')
+    : failedActions > 0
+      ? __('Needs attention', 'cartlane')
+      : __('Recovery active', 'cartlane');
+
   return (
-    <article className="cartlane-ac-card cartlane-ac-stat">
-      <div className="cartlane-ac-stat__label cartlane-type-label">{label}</div>
-      <div className={cn('cartlane-ac-stat__value', empty ? 'cartlane-ac-stat__empty cartlane-type-meta-md' : 'cartlane-type-data-lg', serif && !empty && 'cartlane-ac-stat__value--serif', moss && 'cartlane-ac-stat__value--moss')}>
-        {value}
-      </div>
-    </article>
+    <div
+      className={cn('cartlane-ac-overview-health', needsAttention ? 'is-attention' : 'is-ready')}
+      role="listitem"
+      aria-label={__('Recovery health', 'cartlane')}
+    >
+      <span className="cartlane-ac-overview-health__icon" aria-hidden="true">
+        <Icon className="h-3.5 w-3.5" />
+      </span>
+      <strong className="cartlane-ac-overview-health__title cartlane-type-button">{title}</strong>
+      <span className="cartlane-ac-overview-health__metric cartlane-type-meta-sm">
+        {sprintf(__('%d queued', 'cartlane'), pendingActions)}
+      </span>
+      <span className="cartlane-ac-overview-health__metric cartlane-type-meta-sm">
+        {sprintf(__('%d failed', 'cartlane'), failedActions)}
+      </span>
+      <span className="cartlane-ac-overview-health__next cartlane-type-meta-sm">
+        <span>{__('Next send:', 'cartlane')}</span>
+        <strong>{formatScheduledSend(scheduler?.next_scheduled_at)}</strong>
+      </span>
+      {needsAttention ? (
+        <button type="button" className="cartlane-ac-overview-health__action cartlane-type-button" onClick={onConfigure}>
+          {__('Review setup', 'cartlane')}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function formatScheduledSend(value) {
+  if (!value) return __('Not scheduled', 'cartlane');
+  const parsed = new Date(String(value).replace(' ', 'T'));
+  if (Number.isNaN(parsed.getTime())) return String(value);
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(parsed);
+}
+
+function FlowMetric({ label, value, meta, success = false }) {
+  return (
+    <div className={cn('cartlane-ac-overview-flow__metric', success && 'is-success')}>
+      <div className="cartlane-ac-overview-flow__value cartlane-type-data-xl">{value}</div>
+      <div className="cartlane-ac-overview-flow__label cartlane-type-label">{label}</div>
+      <div className="cartlane-ac-overview-flow__meta cartlane-type-meta-sm">{meta}</div>
+    </div>
+  );
+}
+
+function MetaMetric({ label, value, success = false }) {
+  return (
+    <div className="cartlane-ac-overview-meta__item" role="listitem">
+      <span className="cartlane-ac-overview-meta__label cartlane-type-label">{label}</span>
+      <span className={cn('cartlane-ac-overview-meta__value cartlane-type-data-sm', success && 'is-success')}>{value}</span>
+    </div>
   );
 }

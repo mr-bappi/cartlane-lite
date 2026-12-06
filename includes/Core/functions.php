@@ -42,6 +42,32 @@ function cartlane_is_pro(): bool {
     return apply_filters( 'cartlane_is_pro', false );
 }
 
+/**
+ * Determine whether CartLane Pro is active without requiring its runtime to boot.
+ */
+function cartlane_is_pro_installed(): bool {
+    $plugin = 'cartlane-pro/cartlane-pro.php';
+    $active = (array) get_option( 'active_plugins', [] );
+
+    if ( in_array( $plugin, $active, true ) ) {
+        return true;
+    }
+
+    if ( is_multisite() ) {
+        $network_active = (array) get_site_option( 'active_sitewide_plugins', [] );
+        return isset( $network_active[ $plugin ] );
+    }
+
+    return false;
+}
+
+/**
+ * Return the injected CartLane Pro license page URL.
+ */
+function cartlane_pro_license_url(): string {
+    return add_query_arg( 'page', 'cartlane-pro-license', admin_url( 'admin.php' ) );
+}
+
 
 /**
  * Get feature access metadata for Free/Pro boundary checks.
@@ -55,6 +81,36 @@ function cartlane_feature_access( string $feature ): array {
  */
 function cartlane_feature_available( string $feature ): bool {
     return \CartLane\Core\Feature_Access::is_available( $feature );
+}
+
+/**
+ * Get the effective Free/limited/Pro mode for a CartLane feature.
+ */
+function cartlane_feature_mode( string $feature ): string {
+    return \CartLane\Core\Feature_Access::mode( $feature );
+}
+
+/**
+ * Get an active-record limit for a limited CartLane feature.
+ *
+ * Null means the feature does not use an active-record quota. Zero means unlimited.
+ */
+function cartlane_feature_active_limit( string $feature ): ?int {
+    return \CartLane\Core\Feature_Access::active_limit( $feature );
+}
+
+/**
+ * Determine whether a named advanced capability is allowed for a feature.
+ */
+function cartlane_feature_capability( string $feature, string $capability ): bool {
+    return \CartLane\Core\Feature_Access::capability( $feature, $capability );
+}
+
+/**
+ * Get structured quota metadata for a CartLane feature.
+ */
+function cartlane_feature_quota( string $feature, array $usage = [] ): array {
+    return \CartLane\Core\Feature_Access::quota( $feature, $usage );
 }
 
 /**
@@ -160,9 +216,9 @@ function cartlane_hash_token( string $token ): string {
 }
 
 function cartlane_bump_limit(): int {
-    $default_limit = cartlane_is_pro() ? 0 : 1;
-    $limit = (int) apply_filters( 'cartlane_order_bump_max_active', $default_limit );
-    return max( 0, $limit );
+    $limit = cartlane_feature_active_limit( 'order_bumps' );
+
+    return null === $limit ? 0 : $limit;
 }
 
 /**

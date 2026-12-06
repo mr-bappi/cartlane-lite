@@ -1,0 +1,149 @@
+@media (max-width: 1080px) {
+  .cartlane-upgrade-hero {
+    grid-template-columns: minmax(0, 1fr) 292px;
+    gap: 22px;
+    padding: 24px;
+  }
+
+  .cartlane-upgrade-faq-list {
+    grid-template-columns: 1fr;
+  }
+
+  .cartlane-upgrade-outcomes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .cartlane-upgrade-outcomes::before,
+  .cartlane-upgrade-outcomes::after {
+    display: none;
+  }
+
+  .cartlane-upgrade-outcome {
+    border: 1px solid var(--upgrade-border-light);
+    border-radius: var(--cartlane-ac-radius-md, 10px);
+    padding: 14px;
+  }
+
+  .cartlane-upgrade-outcome__node {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 860px) {
+  .cartlane-upgrade-hero,
+  .cartlane-upgrade-compare__plans,
+  .cartlane-upgrade-purchase {
+    grid-template-columns: 1fr;
+  }
+
+  .cartlane-upgrade-purchase__action {
+    align-items: flex-start;
+    justify-content: flex-start;
+    justify-self: stretch;
+  }
+
+  .cartlane-upgrade-plan + .cartlane-upgrade-plan {
+    border-top: 1px solid var(--upgrade-border-light);
+    border-left: 0;
+  }
+
+  .cartlane-upgrade-compare__footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cartlane-upgrade-compare__footer .cartlane-upgrade-link-button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 680px) {
+  .cartlane-upgrade-page {
+    padding-top: 8px;
+    padding-bottom: 56px;
+  }
+
+  .cartlane-upgrade-hero {
+    padding: 20px;
+  }
+
+  .cartlane-upgrade-hero__title {
+    font-size: 36px;
+  }
+
+  .cartlane-upgrade-hero__actions,
+  .cartlane-upgrade-hero__actions > *,
+  .cartlane-upgrade-price-card__button,
+  .cartlane-upgrade-purchase__button {
+    width: 100%;
+  }
+
+  .cartlane-upgrade-hero__proof li {
+    white-space: normal;
+  }
+
+  .cartlane-upgrade-section {
+    margin-top: 34px;
+  }
+
+  .cartlane-upgrade-outcomes {
+    grid-template-columns: 1fr;
+    padding: 14px;
+  }
+
+  .cartlane-upgrade-outcome,
+  .cartlane-upgrade-outcome:first-child,
+  .cartlane-upgrade-outcome:last-child {
+    padding: 14px;
+  }
+
+  .cartlane-upgrade-outcome + .cartlane-upgrade-outcome {
+    border-top: 1px solid var(--upgrade-border-light);
+  }
+
+  .cartlane-upgrade-plan li {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    align-items: start;
+    padding: 11px 0;
+  }
+}
+
+@media (max-width: 460px) {
+  .cartlane-upgrade-hero {
+    padding: 18px;
+  }
+
+  .cartlane-upgrade-hero__title {
+    font-size: 32px;
+  }
+
+  .cartlane-upgrade-price-card,
+  .cartlane-upgrade-plan,
+  .cartlane-upgrade-faq,
+  .cartlane-upgrade-purchase {
+    padding: 16px;
+  }
+
+  .cartlane-upgrade-faq {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+
+  .cartlane-upgrade-faq > svg {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cartlane-upgrade-page *,
+  .cartlane-upgrade-page *::before,
+  .cartlane-upgrade-page *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+
+  .cartlane-upgrade-purchase__button:hover {
+    transform: none;
+  }
+}

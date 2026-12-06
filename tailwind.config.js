@@ -27,7 +27,7 @@ module.exports = {
       },
       colors: {
         cartlane: {
-          primary: 'rgb(var(--cartlane-primary-rgb) / <alpha-value>)',
+          primary: 'rgb(var(--cartlane-primary-600-rgb) / <alpha-value>)',
           bg: '#f0f0f1',
           text: '#111827',
           muted: '#6b7280',

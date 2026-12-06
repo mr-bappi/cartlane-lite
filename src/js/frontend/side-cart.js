@@ -31,7 +31,7 @@ import { __ } from '../lib/i18n.js';
   const shippingFill = document.querySelector('.cartlane-shipping-bar__fill');
   const shippingText = document.querySelector('.cartlane-shipping-bar__text');
   const shippingPill = document.querySelector('.cartlane-shipping-bar__pill');
-  const openMode = config?.openMode === 'smart' ? 'smart' : 'always';
+  const openMode = ['smart', 'manual'].includes(config?.openMode) ? config.openMode : 'always';
   const smartStateKey = 'cartlane_side_cart_auto_open_suppressed';
   const focusableSelector = [
     'a[href]',
@@ -42,11 +42,24 @@ import { __ } from '../lib/i18n.js';
     '[tabindex]:not([tabindex="-1"])',
   ].join(',');
   let lastFocusedElement = null;
+  let wooCommerceEvents = null;
   const trackedRecommendationImpressions = new Set();
+  let onboardingSideCartOpenTracked = false;
+  let liveSideCartOpenTracked = false;
+  let hideCartTimer = null;
 
   if (!overlay || !drawer || !trigger || !cartItemsWrapper) {
     return;
   }
+
+  if (typeof window.cartlaneSideCartTeardown === 'function') {
+    window.cartlaneSideCartTeardown();
+  }
+
+  const eventController = typeof window.AbortController === 'function'
+    ? new window.AbortController()
+    : null;
+  const managedEventOptions = eventController ? { signal: eventController.signal } : undefined;
 
   const decodeHtmlEntities = (value) => {
     const raw = String(value ?? '');
@@ -60,6 +73,29 @@ import { __ } from '../lib/i18n.js';
     el.innerHTML = raw;
 
     return String(el.value || raw).replace(/\u00a0/g, ' ').trim();
+  };
+
+  const resolveAjaxErrorMessage = (result, fallbackMessage) => {
+    const fallback = decodeHtmlEntities(fallbackMessage || __('Something went wrong.', 'cartlane'));
+    const data = result && typeof result === 'object' ? result.data : null;
+
+    if (typeof data === 'string' && data.trim() !== '') {
+      return decodeHtmlEntities(data);
+    }
+
+    if (data && typeof data === 'object') {
+      for (const candidate of [data.message, data.error, data.detail]) {
+        if (typeof candidate === 'string' && candidate.trim() !== '') {
+          return decodeHtmlEntities(candidate);
+        }
+      }
+    }
+
+    if (result && typeof result === 'object' && typeof result.message === 'string' && result.message.trim() !== '') {
+      return decodeHtmlEntities(result.message);
+    }
+
+    return fallback;
   };
 
   const resolveCurrency = () => {
@@ -256,6 +292,11 @@ import { __ } from '../lib/i18n.js';
       lastFocusedElement = document.activeElement instanceof window.HTMLElement ? document.activeElement : trigger;
     }
 
+    if (hideCartTimer) {
+      window.clearTimeout(hideCartTimer);
+      hideCartTimer = null;
+    }
+
     overlay.hidden = false;
     drawer.hidden = false;
     overlay.classList.add('is-open');
@@ -265,6 +306,7 @@ import { __ } from '../lib/i18n.js';
     trigger.setAttribute('aria-expanded', 'true');
     setBodyLock(true);
     focusDrawer();
+    trackSideCartOpen();
 
     if (source === 'manual') {
       writeSmartSuppressed(false);
@@ -278,9 +320,16 @@ import { __ } from '../lib/i18n.js';
     drawer.setAttribute('aria-hidden', 'true');
     trigger.setAttribute('aria-expanded', 'false');
     setBodyLock(false);
-    overlay.hidden = true;
-    drawer.hidden = true;
     restoreFocus();
+
+    hideCartTimer = window.setTimeout(() => {
+      if (!isCartOpen()) {
+        overlay.hidden = true;
+        drawer.hidden = true;
+      }
+
+      hideCartTimer = null;
+    }, 300);
 
     if (source === 'manual') {
       writeSmartSuppressed(true);
@@ -387,6 +436,80 @@ import { __ } from '../lib/i18n.js';
     });
 
     return response.json();
+  };
+
+  const trackSideCartOpen = () => {
+    if (config?.onboardingTest?.active) {
+      trackOnboardingSideCartOpen();
+      return;
+    }
+
+    if (liveSideCartOpenTracked) {
+      return;
+    }
+
+    const storageKey = 'cartlaneLiveSideCartOpen';
+    try {
+      if (window.sessionStorage?.getItem(storageKey) === '1') {
+        liveSideCartOpenTracked = true;
+        return;
+      }
+    } catch {
+      // Storage can be unavailable in privacy-restricted browsers.
+    }
+
+    liveSideCartOpenTracked = true;
+    postAjax('cartlane_track_side_cart_open')
+      .then((result) => {
+        if (!result?.success) {
+          liveSideCartOpenTracked = false;
+          return;
+        }
+
+        try {
+          window.sessionStorage?.setItem(storageKey, '1');
+        } catch {
+          // WooCommerce session deduplication remains authoritative.
+        }
+      })
+      .catch(() => {
+        liveSideCartOpenTracked = false;
+      });
+  };
+
+  const trackOnboardingSideCartOpen = () => {
+    const session = config?.onboardingTest;
+    if (!session?.active || !session?.sessionId || onboardingSideCartOpenTracked) {
+      return;
+    }
+
+    const storageKey = `cartlaneOnboardingSideCartOpen:${session.sessionId}`;
+    try {
+      if (window.sessionStorage?.getItem(storageKey) === '1') {
+        onboardingSideCartOpenTracked = true;
+        return;
+      }
+    } catch {
+      // Storage can be unavailable in privacy-restricted browsers.
+    }
+
+    onboardingSideCartOpenTracked = true;
+    postAjax('cartlane_track_onboarding_test_event', { event: 'side_cart_open' })
+      .then((result) => {
+        if (!result?.success) {
+          onboardingSideCartOpenTracked = false;
+          return;
+        }
+
+        try {
+          window.sessionStorage?.setItem(storageKey, '1');
+        } catch {
+          // The server-side session remains authoritative.
+        }
+      })
+      .catch(() => {
+        onboardingSideCartOpenTracked = false;
+      });
   };
 
   const trackRecommendationEvent = (eventName, item) => {
@@ -672,40 +795,79 @@ import { __ } from '../lib/i18n.js';
     }
   };
 
+  let cartRefreshRequest = 0;
+  let cartRefreshTimer = null;
+
+  const renderCartData = (data) => {
+    const normalized = data && typeof data === 'object' ? data : {};
+
+    renderItems(normalized.items || []);
+    renderCounters(normalized);
+    renderRecommendations(normalized.recommendations || []);
+  };
+
   const refreshCartData = async () => {
+    const requestId = ++cartRefreshRequest;
     const result = await postAjax('cartlane_get_cart');
 
     if (!result?.success) {
-      throw new Error(__('Could not refresh cart.', 'cartlane'));
+      throw new Error(resolveAjaxErrorMessage(result, __('Could not refresh cart.', 'cartlane')));
+    }
+
+    if (requestId !== cartRefreshRequest) {
+      return null;
     }
 
     const data = result.data || {};
-    renderItems(data.items || []);
-    renderCounters(data);
-    renderRecommendations(data.recommendations || []);
+    renderCartData(data);
+
+    return data;
   };
 
-  let addToCartTimer = null;
-  const queueOpenAfterAddToCart = () => {
-    if (addToCartTimer) {
-      window.clearTimeout(addToCartTimer);
+  const applyMutationData = (data) => {
+    cartRefreshRequest += 1;
+    renderCartData(data || {});
+  };
+
+  const requestWooCommerceFragmentRefresh = () => {
+    if (typeof window.jQuery !== 'function') {
+      return;
     }
 
-    addToCartTimer = window.setTimeout(() => {
+    const body = window.jQuery(document.body);
+    if (body && typeof body.trigger === 'function') {
+      body.trigger('wc_fragment_refresh');
+    }
+  };
+
+  const queueCartRefresh = ({ openAfter = false, delay = 80 } = {}) => {
+    if (cartRefreshTimer) {
+      window.clearTimeout(cartRefreshTimer);
+    }
+
+    cartRefreshTimer = window.setTimeout(() => {
+      cartRefreshTimer = null;
+
       refreshCartData()
         .then(() => {
-          if (openMode === 'smart' && readSmartSuppressed()) {
+          if (!openAfter || openMode === 'manual' || (openMode === 'smart' && readSmartSuppressed())) {
             return;
           }
+
           openCart('auto');
         })
         .catch(() => {
-          if (openMode === 'smart' && readSmartSuppressed()) {
+          if (!openAfter || openMode === 'manual' || (openMode === 'smart' && readSmartSuppressed())) {
             return;
           }
+
           openCart('auto');
         });
-    }, 450);
+    }, Math.max(0, Number(delay) || 0));
+  };
+
+  const queueOpenAfterAddToCart = (delay = 450) => {
+    queueCartRefresh({ openAfter: true, delay });
   };
 
   const updateQuantity = async (key, quantity) => {
@@ -715,13 +877,12 @@ import { __ } from '../lib/i18n.js';
     });
 
     if (!result?.success) {
-      throw new Error(result?.data || __('Could not update cart item.', 'cartlane'));
+      throw new Error(resolveAjaxErrorMessage(result, __('Could not update cart item.', 'cartlane')));
     }
 
-    renderItems(result.data?.items || []);
-    renderCounters(result.data || {});
-    renderRecommendations(result.data?.recommendations || []);
+    applyMutationData(result.data || {});
     announceCartUpdate(result.data || {});
+    requestWooCommerceFragmentRefresh();
   };
 
   const removeItem = async (key) => {
@@ -730,13 +891,12 @@ import { __ } from '../lib/i18n.js';
     });
 
     if (!result?.success) {
-      throw new Error(result?.data || __('Could not remove cart item.', 'cartlane'));
+      throw new Error(resolveAjaxErrorMessage(result, __('Could not remove cart item.', 'cartlane')));
     }
 
-    renderItems(result.data?.items || []);
-    renderCounters(result.data || {});
-    renderRecommendations(result.data?.recommendations || []);
+    applyMutationData(result.data || {});
     announceCartUpdate(result.data || {}, config.i18n?.itemRemoved || __('Item removed.', 'cartlane'));
+    requestWooCommerceFragmentRefresh();
   };
 
   const applyCoupon = async (couponCode) => {
@@ -745,14 +905,13 @@ import { __ } from '../lib/i18n.js';
     });
 
     if (!result?.success) {
-      throw new Error(result?.data || config.i18n?.couponError || __('Invalid coupon code.', 'cartlane'));
+      throw new Error(resolveAjaxErrorMessage(result, config.i18n?.couponError || __('Invalid coupon code.', 'cartlane')));
     }
 
-    renderItems(result.data?.items || []);
-    renderCounters(result.data || {});
-    renderRecommendations(result.data?.recommendations || []);
+    applyMutationData(result.data || {});
     announceCartUpdate(result.data || {}, result.data?.message || config.i18n?.couponApplied || __('Coupon applied!', 'cartlane'));
     setCouponMessage(result.data?.message || config.i18n?.couponApplied || __('Coupon applied!', 'cartlane'), 'success');
+    requestWooCommerceFragmentRefresh();
   };
 
   const removeCoupon = async (couponCode) => {
@@ -761,14 +920,13 @@ import { __ } from '../lib/i18n.js';
     });
 
     if (!result?.success) {
-      throw new Error(result?.data || __('Could not remove coupon.', 'cartlane'));
+      throw new Error(resolveAjaxErrorMessage(result, __('Could not remove coupon.', 'cartlane')));
     }
 
-    renderItems(result.data?.items || []);
-    renderCounters(result.data || {});
-    renderRecommendations(result.data?.recommendations || []);
+    applyMutationData(result.data || {});
     announceCartUpdate(result.data || {});
     setCouponMessage('', null);
+    requestWooCommerceFragmentRefresh();
   };
 
 
@@ -779,22 +937,21 @@ import { __ } from '../lib/i18n.js';
     });
 
     if (!result?.success) {
-      throw new Error(result?.data || config.i18n?.recommendationError || __('Could not add recommended product.', 'cartlane'));
+      throw new Error(resolveAjaxErrorMessage(result, config.i18n?.recommendationError || __('Could not add recommended product.', 'cartlane')));
     }
 
-    renderItems(result.data?.items || []);
-    renderCounters(result.data || {});
-    renderRecommendations(result.data?.recommendations || []);
+    applyMutationData(result.data || {});
     announceCartUpdate(result.data || {}, result.data?.message || config.i18n?.recommendationAdded || __('Recommended product added to cart.', 'cartlane'));
     setCouponMessage(result.data?.message || config.i18n?.recommendationAdded || __('Recommended product added to cart.', 'cartlane'), 'success');
+    requestWooCommerceFragmentRefresh();
   };
 
   trigger.addEventListener('click', (event) => {
     event.preventDefault();
     openCart('manual');
-  });
+  }, managedEventOptions);
 
-  overlay.addEventListener('click', () => closeCart('manual'));
+  overlay.addEventListener('click', () => closeCart('manual'), managedEventOptions);
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && isCartOpen()) {
@@ -803,7 +960,7 @@ import { __ } from '../lib/i18n.js';
     }
 
     trapFocus(event);
-  });
+  }, managedEventOptions);
 
   document.addEventListener('click', async (event) => {
     const addToCartButton = event.target.closest('.add_to_cart_button, .single_add_to_cart_button');
@@ -992,16 +1149,28 @@ import { __ } from '../lib/i18n.js';
         setBusyState(control, false);
       }
     }
-  });
+  }, managedEventOptions);
 
   document.addEventListener('submit', (event) => {
     const cartForm = event.target.closest('form.cart');
     if (cartForm) {
       queueOpenAfterAddToCart();
     }
-  });
+  }, managedEventOptions);
 
-  window.addEventListener('cartlane:open-cart', () => openCart('manual'));
+  window.addEventListener('cartlane:open-cart', () => openCart('manual'), managedEventOptions);
+
+  if (typeof window.jQuery === 'function') {
+    wooCommerceEvents = window.jQuery(document.body);
+
+    if (wooCommerceEvents && typeof wooCommerceEvents.on === 'function') {
+      wooCommerceEvents.on('added_to_cart.cartlane', () => queueOpenAfterAddToCart(0));
+      wooCommerceEvents.on(
+        'removed_from_cart.cartlane wc_fragments_refreshed.cartlane updated_wc_div.cartlane updated_cart_totals.cartlane',
+        () => queueCartRefresh()
+      );
+    }
+  }
 
   const addButtonObserver = new window.MutationObserver((mutations) => {
     for (const mutation of mutations) {
@@ -1030,6 +1199,27 @@ import { __ } from '../lib/i18n.js';
     const initialProgress = Number(shippingFill.getAttribute('data-progress') || '0');
     shippingFill.style.width = `${Math.max(0, Math.min(100, initialProgress))}%`;
   }
+
+  window.cartlaneSideCartTeardown = () => {
+    eventController?.abort();
+    addButtonObserver.disconnect();
+
+    if (wooCommerceEvents && typeof wooCommerceEvents.off === 'function') {
+      wooCommerceEvents.off(
+        'added_to_cart.cartlane removed_from_cart.cartlane wc_fragments_refreshed.cartlane updated_wc_div.cartlane updated_cart_totals.cartlane'
+      );
+    }
+
+    if (cartRefreshTimer) {
+      window.clearTimeout(cartRefreshTimer);
+      cartRefreshTimer = null;
+    }
+
+    if (hideCartTimer) {
+      window.clearTimeout(hideCartTimer);
+      hideCartTimer = null;
+    }
+  };
 
   refreshCartData().catch(() => {
     // Keep server-rendered state if refresh fails.

@@ -5,7 +5,6 @@ import { api } from '../api/index.js';
 import { __ } from '../lib/i18n.js';
 import { IntegrationsGatewayWorkspace } from './integrations/IntegrationsGatewayWorkspace.jsx';
 import { IntegrationsOverview } from './integrations/IntegrationsOverview.jsx';
-import { IntegrationsProviders } from './integrations/IntegrationsProviders.jsx';
 import { getIntegrationSummary } from './integrations/integrationsUtils.js';
 import '../../css/routes/integrations.css';
 
@@ -68,14 +67,11 @@ function FreeIntegrations() {
         ) : null}
 
         {data ? (
-          <>
-            <IntegrationsProviders providers={summary.providers} gatewaySettingsUrl={gatewaySettingsUrl} />
-            <IntegrationsGatewayWorkspace
-              gateways={gateways}
-              realAdapters={data.realAdapters || {}}
-              gatewaySettingsUrl={gatewaySettingsUrl}
-            />
-          </>
+          <IntegrationsGatewayWorkspace
+            gateways={gateways}
+            realAdapters={data.realAdapters || {}}
+            gatewaySettingsUrl={gatewaySettingsUrl}
+          />
         ) : null}
       </div>
     </PageShell>

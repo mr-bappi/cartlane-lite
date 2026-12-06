@@ -1,6 +1,8 @@
 import { lazy, useMemo, useSyncExternalStore } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { PageHeader, PageShell, ProFeatureLock } from '../components/UI/index.jsx';
 import { __ } from '../lib/i18n.js';
+import { buildUpgradePath } from '../components/upgrade/context.js';
 
 const REGISTRY_EVENT = 'cartlane-pro-admin-registered';
 const lazyComponentCache = new WeakMap();
@@ -50,6 +52,8 @@ export function useProAdminComponent(collection, key) {
 
 export function ProAdminRoute({ routeKey, feature, title, description }) {
   const Component = useProAdminComponent('routes', routeKey);
+  const navigate = useNavigate();
+  const location = useLocation();
   const cfg = window.cartlaneAdmin || {};
 
   if (Component) {
@@ -58,13 +62,12 @@ export function ProAdminRoute({ routeKey, feature, title, description }) {
 
   const installed = Boolean(cfg.isProInstalled);
   const lockDescription = installed
-    ? __('CartLane Pro is active, but its admin route bundle is unavailable. Rebuild or reactivate CartLane Pro.', 'cartlane')
+    ? __('CartLane Pro access needs attention. Manage Pro access to continue.', 'cartlane')
     : description;
 
   return (
     <PageShell className="cartlane-pro-route-placeholder">
       <PageHeader
-        eyebrow={__('CartLane Pro', 'cartlane')}
         title={title}
         description={description}
       />
@@ -74,6 +77,15 @@ export function ProAdminRoute({ routeKey, feature, title, description }) {
           ? __('CartLane Pro admin assets are unavailable.', 'cartlane')
           : __('This workspace requires CartLane Pro.', 'cartlane')}
         description={lockDescription}
+        actionLabel={installed ? __('Open license activation', 'cartlane') : __('Explore CartLane Pro', 'cartlane')}
+        onAction={() => {
+          if (installed && cfg.proLicenseUrl) {
+            window.location.assign(cfg.proLicenseUrl);
+            return;
+          }
+
+          navigate(buildUpgradePath(feature, `${location.pathname}${location.search}`));
+        }}
       />
     </PageShell>
   );

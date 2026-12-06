@@ -17,7 +17,11 @@ class Order_Bump {
     /** @var array<int, bool> */
     private array $tracked_impressions = [];
 
-    public function __construct() {
+    public function __construct( bool $register_hooks = true ) {
+        if ( ! $register_hooks ) {
+            return;
+        }
+
         // Render bump on checkout
         add_action( 'woocommerce_review_order_before_submit', [ $this, 'render_bump' ], 10 );
 
@@ -32,11 +36,10 @@ class Order_Bump {
         // Track bump acceptance on order create
         add_action( 'woocommerce_checkout_create_order_line_item', [ $this, 'mark_bump_item' ], 10, 4 );
 
-        // Track conversion event (classic + blocks + payment callbacks).
-        add_action( 'woocommerce_checkout_order_created', [ $this, 'track_bump_conversion' ], 10, 1 );
-        add_action( 'woocommerce_checkout_order_processed', [ $this, 'track_bump_conversion_by_order_id' ], 10, 3 );
-        add_action( 'woocommerce_store_api_checkout_order_processed', [ $this, 'track_bump_conversion' ], 10, 1 );
+        // Record conversions only from authoritative paid lifecycle hooks.
         add_action( 'woocommerce_payment_complete', [ $this, 'track_bump_conversion_by_order_id' ], 10, 1 );
+        add_action( 'woocommerce_order_status_processing', [ $this, 'track_bump_conversion_by_order_id' ], 10, 1 );
+        add_action( 'woocommerce_order_status_completed', [ $this, 'track_bump_conversion_by_order_id' ], 10, 1 );
     }
 
     public function render_bump(): void {
@@ -81,57 +84,12 @@ class Order_Bump {
         $bump_id    = absint( wp_unslash( $_POST['bump_id'] ?? 0 ) );
         $product_id = absint( wp_unslash( $_POST['product_id'] ?? 0 ) );
 
-        if ( ! $bump_id || ! $product_id ) {
-            wp_send_json_error( cartlane_i18n_text( 'Invalid request.', 'cartlane' ), 400 );
-        }
-
-        $bump = $this->get_bump( $bump_id );
-        if ( ! $bump || 1 !== (int) $bump->status ) {
-            wp_send_json_error( cartlane_i18n_text( 'Invalid offer.', 'cartlane' ), 400 );
-        }
-
-        $cart_product = $this->resolve_bump_cart_product( $bump );
-        if ( null === $cart_product || $product_id !== (int) $cart_product['product_id'] ) {
-            wp_send_json_error( cartlane_i18n_text( 'Product not available.', 'cartlane' ), 400 );
-        }
-
-        if ( ! $this->check_condition( $bump ) || $this->is_already_in_cart( (int) $cart_product['product_id'] ) ) {
-            wp_send_json_error( cartlane_i18n_text( 'This offer is no longer available for your cart.', 'cartlane' ), 403 );
-        }
-
-        $cart_item_data = [
-            'cartlane_bump_id' => $bump_id,
-        ];
-
-        // Add to cart with bump flag
-        try {
-            $cart_item_key = WC()->cart->add_to_cart(
-                (int) $cart_product['product_id'],
-                1,
-                (int) $cart_product['variation_id'],
-                $cart_product['variation'],
-                $cart_item_data
+        $result = $this->add_bump_to_cart( $bump_id, $product_id );
+        if ( is_wp_error( $result ) ) {
+            wp_send_json_error(
+                $result->get_error_message(),
+                (int) ( $result->get_error_data()['status'] ?? 400 )
             );
-
-            if ( ! $cart_item_key ) {
-                // Check if there are any notices from WooCommerce
-                $notices = wc_get_notices( 'error' );
-                $message = ! empty( $notices ) ? wp_strip_all_tags( (string) ( $notices[0]['notice'] ?? '' ) ) : cartlane_i18n_text( 'Could not add product to cart. It might require selection of options.', 'cartlane' );
-                wc_clear_notices();
-                wp_send_json_error( $message, 400 );
-            }
-        } catch ( \Exception $e ) {
-            wp_send_json_error( cartlane_i18n_text( 'Could not add product to cart.', 'cartlane' ), 500 );
-        }
-
-        $this->track_event( 'bump_accepted', $bump_id );
-
-        // Important: Force calculation and session save
-        WC()->cart->calculate_totals();
-        WC()->cart->maybe_set_cart_cookies();
-        
-        if ( is_object( WC()->session ) ) {
-            WC()->session->set( 'cart', WC()->cart->get_cart_for_session() );
         }
 
         // Return updated totals and fragments for the frontend
@@ -147,6 +105,85 @@ class Order_Bump {
             'fragments'  => $fragments,
             'message'    => cartlane_i18n_text( 'Added to your order!', 'cartlane' ),
         ] );
+    }
+
+    public function add_bump_to_cart( int $bump_id, int $expected_product_id = 0 ): array|\WP_Error {
+        if ( ! function_exists( 'WC' ) || ! WC() || ! WC()->cart ) {
+            return new \WP_Error(
+                'cartlane_cart_unavailable',
+                cartlane_i18n_text( 'Cart is not available.', 'cartlane' ),
+                [ 'status' => 400 ]
+            );
+        }
+
+        if ( ! $bump_id ) {
+            return new \WP_Error(
+                'cartlane_invalid_request',
+                cartlane_i18n_text( 'Invalid request.', 'cartlane' ),
+                [ 'status' => 400 ]
+            );
+        }
+
+        $bump = $this->get_bump( $bump_id );
+        if ( ! $bump || 1 !== (int) $bump->status ) {
+            return new \WP_Error(
+                'cartlane_invalid_offer',
+                cartlane_i18n_text( 'Invalid offer.', 'cartlane' ),
+                [ 'status' => 400 ]
+            );
+        }
+
+        $cart_product = $this->resolve_bump_cart_product( $bump );
+        if ( null === $cart_product || ( $expected_product_id > 0 && $expected_product_id !== (int) $cart_product['product_id'] ) ) {
+            return new \WP_Error(
+                'cartlane_product_unavailable',
+                cartlane_i18n_text( 'Product not available.', 'cartlane' ),
+                [ 'status' => 400 ]
+            );
+        }
+
+        if ( ! $this->can_add_bump_to_cart( $bump ) ) {
+            return new \WP_Error(
+                'cartlane_offer_unavailable',
+                cartlane_i18n_text( 'This offer is no longer available for your cart.', 'cartlane' ),
+                [ 'status' => 403 ]
+            );
+        }
+
+        try {
+            $cart_item_key = WC()->cart->add_to_cart(
+                (int) $cart_product['product_id'],
+                1,
+                (int) $cart_product['variation_id'],
+                $cart_product['variation'],
+                [ 'cartlane_bump_id' => $bump_id ]
+            );
+
+            if ( ! $cart_item_key ) {
+                $notices = function_exists( 'wc_get_notices' ) ? wc_get_notices( 'error' ) : [];
+                $message = ! empty( $notices ) ? wp_strip_all_tags( (string) ( $notices[0]['notice'] ?? '' ) ) : cartlane_i18n_text( 'Could not add product to cart. It might require selection of options.', 'cartlane' );
+                if ( function_exists( 'wc_clear_notices' ) ) {
+                    wc_clear_notices();
+                }
+
+                return new \WP_Error( 'cartlane_cart_add_failed', $message, [ 'status' => 400 ] );
+            }
+        } catch ( \Exception $e ) {
+            return new \WP_Error(
+                'cartlane_cart_add_failed',
+                cartlane_i18n_text( 'Could not add product to cart.', 'cartlane' ),
+                [ 'status' => 500 ]
+            );
+        }
+
+        $this->track_event( 'bump_accepted', $bump_id );
+        $this->persist_cart();
+
+        return [
+            'cart_item_key' => (string) $cart_item_key,
+            'bump_id'       => $bump_id,
+            'product_id'    => (int) $cart_product['product_id'],
+        ];
     }
 
     /**
@@ -274,20 +311,15 @@ class Order_Bump {
     public function ajax_remove_bump(): void {
         check_ajax_referer( 'cartlane_checkout_nonce', 'nonce' );
 
+        $bump_id    = absint( wp_unslash( $_POST['bump_id'] ?? 0 ) );
         $product_id = absint( wp_unslash( $_POST['product_id'] ?? 0 ) );
+        $result     = $this->remove_bump_from_cart( $bump_id, $product_id );
 
-        foreach ( WC()->cart->get_cart() as $key => $item ) {
-            if ( (int) $item['product_id'] === $product_id && isset( $item['cartlane_bump_id'] ) ) {
-                WC()->cart->remove_cart_item( $key );
-                break;
-            }
-        }
-
-        WC()->cart->calculate_totals();
-        WC()->cart->maybe_set_cart_cookies();
-
-        if ( is_object( WC()->session ) ) {
-            WC()->session->set( 'cart', WC()->cart->get_cart_for_session() );
+        if ( is_wp_error( $result ) ) {
+            wp_send_json_error(
+                $result->get_error_message(),
+                (int) ( $result->get_error_data()['status'] ?? 400 )
+            );
         }
 
         $fragments = [];
@@ -301,6 +333,68 @@ class Order_Bump {
             'cart_total' => WC()->cart->get_total(),
             'fragments'  => $fragments,
         ] );
+    }
+
+    public function remove_bump_from_cart( int $bump_id = 0, int $product_id = 0 ): array|\WP_Error {
+        if ( ! function_exists( 'WC' ) || ! WC() || ! WC()->cart ) {
+            return new \WP_Error(
+                'cartlane_cart_unavailable',
+                cartlane_i18n_text( 'Cart is not available.', 'cartlane' ),
+                [ 'status' => 400 ]
+            );
+        }
+
+        if ( $bump_id <= 0 && $product_id <= 0 ) {
+            return new \WP_Error(
+                'cartlane_invalid_request',
+                cartlane_i18n_text( 'Invalid request.', 'cartlane' ),
+                [ 'status' => 400 ]
+            );
+        }
+
+        $removed = false;
+        foreach ( WC()->cart->get_cart() as $key => $item ) {
+            $item_bump_id = absint( $item['cartlane_bump_id'] ?? 0 );
+            $item_product = absint( $item['product_id'] ?? 0 );
+
+            if ( $item_bump_id <= 0 ) {
+                continue;
+            }
+            if ( $bump_id > 0 && $item_bump_id !== $bump_id ) {
+                continue;
+            }
+            if ( $product_id > 0 && $item_product !== $product_id ) {
+                continue;
+            }
+
+            WC()->cart->remove_cart_item( $key );
+            $removed = true;
+            break;
+        }
+
+        if ( ! $removed ) {
+            return new \WP_Error(
+                'cartlane_offer_not_in_cart',
+                cartlane_i18n_text( 'Offer is not in the cart.', 'cartlane' ),
+                [ 'status' => 404 ]
+            );
+        }
+
+        $this->persist_cart();
+
+        return [
+            'bump_id'    => $bump_id,
+            'product_id' => $product_id,
+        ];
+    }
+
+    private function persist_cart(): void {
+        WC()->cart->calculate_totals();
+        WC()->cart->maybe_set_cart_cookies();
+
+        if ( is_object( WC()->session ) ) {
+            WC()->session->set( 'cart', WC()->cart->get_cart_for_session() );
+        }
     }
 
     // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- The trailing order argument is required by the WooCommerce hook contract.
@@ -322,7 +416,7 @@ class Order_Bump {
         }
 
         $order_id = (int) $order->get_id();
-        if ( isset( $this->tracked_conversion_orders[ $order_id ] ) ) {
+        if ( ! $this->is_authoritative_paid_order( $order ) || isset( $this->tracked_conversion_orders[ $order_id ] ) ) {
             return;
         }
         $this->tracked_conversion_orders[ $order_id ] = true;
@@ -339,7 +433,11 @@ class Order_Bump {
                 $bump_id,
                 $order_id,
                 max( 0, $revenue ),
-                [ 'order_item_id' => (int) $item->get_id() ]
+                [
+                    'order_item_id' => (int) $item->get_id(),
+                    'currency'      => \CartLane\Core\Currency::order_currency( $order ),
+                    'event_key'     => 'order:' . $order_id . '|bump_id:' . $bump_id,
+                ]
             );
         }
     }
@@ -368,17 +466,7 @@ class Order_Bump {
      * @return array<int, object>
      */
     public function get_active_bumps_for_cart(): array {
-        global $wpdb;
-
-        // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared -- SELECT_COLUMNS is a fixed internal column allowlist; status remains prepared.
-        $bumps = $wpdb->get_results(
-            $wpdb->prepare(
-                "SELECT " . self::SELECT_COLUMNS . " FROM {$wpdb->prefix}wcf_order_bumps WHERE status = %d ORDER BY priority ASC",
-                1
-            )
-        );
-        // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared
-
+        $bumps = $this->get_effective_active_bumps();
         if ( empty( $bumps ) ) {
             return [];
         }
@@ -391,6 +479,74 @@ class Order_Bump {
         }
 
         return $matched;
+    }
+
+    /**
+     * Return deterministic active records that are eligible to execute under
+     * the current plan. Stored active records above a Free quota remain intact.
+     *
+     * @return array<int, object>
+     */
+    private function get_effective_active_bumps(): array {
+        global $wpdb;
+
+        $limit = cartlane_feature_active_limit( 'order_bumps' );
+
+        // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared -- SELECT_COLUMNS is a fixed internal column allowlist; status and limit remain prepared.
+        if ( null !== $limit && $limit > 0 ) {
+            $bumps = $wpdb->get_results(
+                $wpdb->prepare(
+                    "SELECT " . self::SELECT_COLUMNS . " FROM {$wpdb->prefix}wcf_order_bumps WHERE status = %d ORDER BY priority ASC, id ASC LIMIT %d",
+                    1,
+                    $limit
+                )
+            );
+        } else {
+            $bumps = $wpdb->get_results(
+                $wpdb->prepare(
+                    "SELECT " . self::SELECT_COLUMNS . " FROM {$wpdb->prefix}wcf_order_bumps WHERE status = %d ORDER BY priority ASC, id ASC",
+                    1
+                )
+            );
+        }
+        // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared
+
+        return is_array( $bumps ) ? $bumps : [];
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function get_effective_active_ids(): array {
+        return array_values( array_map( static fn ( object $bump ): int => (int) $bump->id, $this->get_effective_active_bumps() ) );
+    }
+
+    public function is_effectively_active( int $bump_id ): bool {
+        if ( $bump_id <= 0 ) {
+            return false;
+        }
+
+        $limit = cartlane_feature_active_limit( 'order_bumps' );
+        if ( null === $limit || 0 === $limit ) {
+            $bump = $this->get_bump( $bump_id );
+            return null !== $bump && 1 === (int) $bump->status;
+        }
+
+        return in_array( $bump_id, $this->get_effective_active_ids(), true );
+    }
+
+    public function can_add_bump_to_cart( object $bump ): bool {
+        if ( ! $this->is_effectively_active( (int) ( $bump->id ?? 0 ) ) ) {
+            return false;
+        }
+
+        $cart_product = $this->resolve_bump_cart_product( $bump );
+        if ( null === $cart_product ) {
+            return false;
+        }
+
+        return $this->check_condition( $bump )
+            && ! $this->is_already_in_cart( (int) $cart_product['product_id'] );
     }
 
     private function check_condition( object $bump ): bool {
@@ -447,21 +603,31 @@ class Order_Bump {
         }
 
         global $wpdb;
-        $like = '%' . $wpdb->esc_like( '"bump_id":' . $bump_id ) . '%';
+        $event_key = hash( 'sha256', 'bump_converted|order:' . $order_id . '|bump_id:' . $bump_id );
 
         return (bool) $wpdb->get_var(
             $wpdb->prepare(
                 "SELECT id
                  FROM {$wpdb->prefix}wcf_analytics
                  WHERE event_type = %s
-                   AND order_id = %d
-                   AND meta LIKE %s
+                   AND event_key = %s
                  LIMIT 1",
                 'bump_converted',
-                $order_id,
-                $like
+                $event_key
             )
         );
+    }
+
+    private function is_authoritative_paid_order( \WC_Order $order ): bool {
+        $status = method_exists( $order, 'get_status' )
+            ? sanitize_key( (string) $order->get_status() )
+            : '';
+
+        if ( in_array( $status, [ 'processing', 'completed' ], true ) ) {
+            return true;
+        }
+
+        return method_exists( $order, 'is_paid' ) && $order->is_paid();
     }
 
     private function track_bump_impression_once( int $bump_id ): void {
@@ -493,7 +659,7 @@ class Order_Bump {
             $meta
         );
 
-        return \CartLane\Modules\Analytics\Analytics_Recorder::record( $event_type, $event_meta );
+        return \CartLane\Modules\Analytics\Core\Recorder::record( $event_type, $event_meta );
     }
 
     // Public getter for REST API / Admin
@@ -502,7 +668,7 @@ class Order_Bump {
         // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared -- SELECT_COLUMNS is a fixed internal column allowlist; limits remain prepared.
         $bumps = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT " . self::SELECT_COLUMNS . " FROM {$wpdb->prefix}wcf_order_bumps ORDER BY priority ASC LIMIT %d OFFSET %d",
+                "SELECT " . self::SELECT_COLUMNS . " FROM {$wpdb->prefix}wcf_order_bumps ORDER BY priority ASC, id ASC LIMIT %d OFFSET %d",
                 $limit,
                 $offset
             )
@@ -603,7 +769,7 @@ class Order_Bump {
             return 'classic';
         }
 
-        if ( cartlane_is_pro() || in_array( $template, self::FREE_TEMPLATES, true ) ) {
+        if ( cartlane_feature_capability( 'order_bumps', 'highlight_template' ) || in_array( $template, self::FREE_TEMPLATES, true ) ) {
             return $template;
         }
 
@@ -643,11 +809,14 @@ class Order_Bump {
             $clean['display_order'] = array_values( array_unique( array_merge( $clean_order, self::DEFAULT_DISPLAY_ORDER ) ) );
         }
 
-        if ( ! cartlane_is_pro() ) {
+        if ( ! cartlane_feature_capability( 'order_bumps', 'countdown_timer' ) ) {
             $clean['timer_enabled'] = false;
             $clean['timer_mode'] = 'off';
             $clean['timer_minutes'] = 10;
             $clean['timer_expiry_behavior'] = 'hide';
+        }
+
+        if ( ! cartlane_feature_capability( 'order_bumps', 'custom_display_order' ) ) {
             $clean['display_order'] = self::DEFAULT_DISPLAY_ORDER;
         }
 

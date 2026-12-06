@@ -1,52 +1,83 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/index.js';
-import { __, _x } from "../lib/i18n.js";
-import { AnalyticsHeader } from './analytics/AnalyticsHeader.jsx';
-import { AnalyticsModules } from './analytics/AnalyticsModules.jsx';
-import { AnalyticsNav } from './analytics/AnalyticsNav.jsx';
-import { AnalyticsSidebar } from './analytics/AnalyticsSidebar.jsx';
-import { AnalyticsSummary } from './analytics/AnalyticsSummary.jsx';
-import { AnalyticsTrendChart } from './analytics/AnalyticsTrendChart.jsx';
-import { RevenueIntelligencePanel } from './analytics/RevenueIntelligencePanel.jsx';
-import { OfferPerformancePanel } from './analytics/OfferPerformancePanel.jsx';
-import { StoreTimelinePanel } from './analytics/StoreTimelinePanel.jsx';
-import { CustomerSegmentsPanel } from './analytics/CustomerSegmentsPanel.jsx';
-import { EventDrawer, RecentEventsPanel } from './analytics/AnalyticsEvents.jsx';
-import { normalizeAnalyticsDays, normalizeCustomerSegment } from './analytics/config.js';
+import { useProAdminComponent } from '../app/proExtensions.jsx';
+import { useProAccess } from '../lib/proAccess.js';
+import { __, _x } from '../lib/i18n.js';
+import { AnalyticsAccessGate } from './analytics/core/AccessGate.jsx';
+import { AnalyticsHeader } from './analytics/core/Header.jsx';
+import { AnalyticsNav } from './analytics/core/Nav.jsx';
+import { AnalyticsFreeSectionPreview, AnalyticsOverview, AnalyticsRevenueWorkspace } from './analytics/core/Overview.jsx';
+import { EventDrawer } from './analytics/events/Events.jsx';
+import { ActivationPrompt } from './activation/ActivationPrompt.jsx';
+import { PageIntro, PageShell } from './UI/index.jsx';
+import { normalizeAnalyticsDays, normalizeAnalyticsSection } from './analytics/core/config.js';
 import {
-  clamp,
   checkoutCohortPresentation,
   formatInt,
   formatMoney,
   formatNumber,
   formatPercent,
   ratio,
-  sprintfSafe
-} from './analytics/utils.js';
+  sprintfSafe,
+} from './analytics/shared/utils.js';
 import '../../css/routes/analytics.css';
+import '../../css/routes/analytics/overview.css';
+import '../../css/routes/analytics/events.css';
 
+function ExtensionFallback() {
+  return <div className="cartlane-analytics-loading is-panel" aria-live="polite">{__('Loading CartLane Pro analytics…', 'cartlane')}</div>;
+}
 
-const RevenueForecastSimulator = lazy(() => import(
-  /* webpackChunkName: "analytics-forecast-simulator" */
-  './analytics/RevenueForecastSimulator.jsx'
-));
+function sectionGate(section, { compact = false, className = '' } = {}) {
+  const content = {
+    revenue: {
+      title: __('Unlock revenue intelligence', 'cartlane'),
+      description: __('Prioritize verified opportunities and model evidence-backed revenue scenarios.', 'cartlane'),
+      items: [__('Ranked opportunities', 'cartlane'), __('Health dimension evidence', 'cartlane'), __('Revenue forecasting', 'cartlane')],
+      feature: 'analytics_intelligence',
+      returnTo: '/analytics?section=revenue',
+    },
+    offers: {
+      title: __('Unlock offer intelligence', 'cartlane'),
+      description: __('Compare offer performance and revenue attribution across CartLane growth modules.', 'cartlane'),
+      items: [__('Offer-level attribution', 'cartlane'), __('Performance comparison', 'cartlane'), __('Needs-attention ranking', 'cartlane')],
+      feature: 'analytics_offer_intelligence',
+      returnTo: '/analytics?section=offers',
+    },
+    customers: {
+      title: __('Unlock customer segments', 'cartlane'),
+      description: __('Compare privacy-safe cohorts and use segment evidence across Analytics.', 'cartlane'),
+      items: [__('Complete segment definitions', 'cartlane'), __('Cross-period movement', 'cartlane'), __('Segment event filtering', 'cartlane')],
+      feature: 'analytics_segments',
+      returnTo: '/analytics?section=customers',
+    },
+    activity: {
+      title: __('Unlock complete store activity', 'cartlane'),
+      description: __('Review retained operational history, categories, and correlated configuration evidence.', 'cartlane'),
+      items: [__('Complete timeline', 'cartlane'), __('Category filtering', 'cartlane'), __('Correlation evidence', 'cartlane')],
+      feature: 'analytics_timeline',
+      returnTo: '/analytics?section=activity',
+    },
+  }[section];
 
-function RevenueForecastFallback() {
-  return (
-    <section className="cartlane-revenue-forecast cartlane-revenue-forecast--fallback" aria-live="polite">
-      <strong>{__('Loading revenue forecast…', 'cartlane')}</strong>
-      <p>{__('The simulator is loading independently so the rest of Analytics stays responsive.', 'cartlane')}</p>
-    </section>
-  );
+  return content ? <AnalyticsAccessGate {...content} compact={compact} className={className} /> : null;
 }
 
 export default function Analytics() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedEvent, setSelectedEvent] = useState(null);
-  const days = normalizeAnalyticsDays(searchParams.get('days'), 7);
-  const selectedSegment = normalizeCustomerSegment(searchParams.get('segment'));
+  const { isPro } = useProAccess('analytics_intelligence');
+  const ProAnalyticsWorkspace = useProAdminComponent('extensions', 'analyticsWorkspace');
+  const ProAnalyticsEventDrawer = useProAdminComponent('extensions', 'analyticsEventDrawer');
+  const days = normalizeAnalyticsDays(searchParams.get('days'), 7, isPro);
+  const section = normalizeAnalyticsSection(searchParams.get('section'));
+  const selectedSegment = isPro ? String(searchParams.get('segment') || '').replace(/[^a-z0-9_]/g, '') : '';
+  const isOverview = section === 'overview';
+  const needsOverviewPreview = !isPro && ['offers', 'customers'].includes(section);
+  const needsRevenueData = section === 'revenue';
+  const needsTimelinePreview = !isPro && section === 'activity';
 
   const updateAnalyticsState = (updates) => {
     const next = new window.URLSearchParams(searchParams);
@@ -55,7 +86,6 @@ export default function Analytics() {
 
     if (nextDays === 7) next.delete('days');
     else next.set('days', String(nextDays));
-
     if (nextSegment) next.set('segment', nextSegment);
     else next.delete('segment');
 
@@ -65,81 +95,47 @@ export default function Analytics() {
   const { data: overview, isLoading: loadingOverview } = useQuery({
     queryKey: ['analytics', 'overview', days],
     queryFn: () => api.getOverview(days),
+    enabled: isOverview || needsOverviewPreview,
     staleTime: 2 * 60_000,
-    gcTime: 15 * 60_000
+    gcTime: 15 * 60_000,
   });
-
+  const { data: revenueComparison, isLoading: loadingRevenueComparison } = useQuery({
+    queryKey: ['analytics', 'overview-comparison', days],
+    queryFn: () => api.getOverviewComparison(days),
+    enabled: needsRevenueData,
+    staleTime: 2 * 60_000,
+    gcTime: 15 * 60_000,
+  });
   const { data: chartData, isLoading: loadingChart } = useQuery({
     queryKey: ['analytics', 'revenue', days],
     queryFn: () => api.getRevenue(days),
+    enabled: isOverview || needsRevenueData,
     staleTime: 2 * 60_000,
-    gcTime: 15 * 60_000
+    gcTime: 15 * 60_000,
   });
-
-  const {
-    data: intelligence,
-    error: intelligenceError,
-    isLoading: loadingIntelligence,
-    refetch: refetchIntelligence
-  } = useQuery({
-    queryKey: ['analytics', 'intelligence', days, selectedSegment],
-    queryFn: () => api.getRevenueIntelligence(days, selectedSegment),
-    staleTime: 2 * 60_000,
-    gcTime: 15 * 60_000
-  });
-
-  const {
-    data: customerSegments,
-    error: customerSegmentsError,
-    isLoading: loadingCustomerSegments
-  } = useQuery({
-    queryKey: ['analytics', 'customer-segments', days, selectedSegment],
-    queryFn: () => api.getCustomerSegments(days, selectedSegment),
-    staleTime: 5 * 60_000,
-    gcTime: 15 * 60_000
-  });
-
   const { data: events = [], isLoading: loadingEvents } = useQuery({
-    queryKey: ['analytics', 'events', days, selectedSegment],
-    queryFn: () => api.getEvents(days, selectedSegment),
+    queryKey: ['analytics', 'events', days],
+    queryFn: () => api.getEvents(days),
+    enabled: isOverview,
     staleTime: 60_000,
-    gcTime: 10 * 60_000
+    gcTime: 10 * 60_000,
+  });
+  const { data: timeline, isLoading: loadingTimeline } = useQuery({
+    queryKey: ['analytics', 'timeline', 'free-preview', days],
+    queryFn: () => api.getTimelinePreview(days),
+    enabled: needsTimelinePreview,
+    staleTime: 2 * 60_000,
+    gcTime: 15 * 60_000,
   });
 
   const summary = useMemo(() => {
     const orders = Number(overview?.orders || 0);
     const checkout = checkoutCohortPresentation(overview);
     return [
-      {
-        key: 'revenue',
-        label: __("Revenue", "cartlane"),
-        value: formatMoney(overview?.revenue),
-        /* translators: %s is the number of completed orders. */
-        sub: sprintfSafe(__("From %s completed orders", "cartlane"), formatInt(orders)),
-        primary: true
-      },
-      {
-        key: 'orders',
-        label: __("Orders", "cartlane"),
-        value: formatInt(orders),
-        /* translators: %s is the average number of orders per day. */
-        sub: sprintfSafe(__("%s orders per day", "cartlane"), formatNumber(orders / Math.max(1, days), 1))
-      },
-      {
-        key: 'aov',
-        label: __("Average order value", "cartlane"),
-        value: formatMoney(overview?.aov),
-        sub: __("Revenue divided by completed orders", "cartlane")
-      },
-      {
-        key: 'conversion',
-        label: __("Checkout conversion", "cartlane"),
-        value: checkout.value,
-        sub: checkout.sub,
-        details: checkout.details,
-        notice: checkout.notice,
-        incomplete: checkout.incomplete
-      }
+      { key: 'revenue', label: __('Revenue', 'cartlane'), value: formatMoney(overview?.revenue), sub: sprintfSafe(__('From %s completed orders', 'cartlane'), formatInt(orders)), primary: true },
+      { key: 'orders', label: __('Orders', 'cartlane'), value: formatInt(orders), sub: sprintfSafe(__('%s orders per day', 'cartlane'), formatNumber(orders / Math.max(1, days), 1)) },
+      { key: 'aov', label: __('Average order value', 'cartlane'), value: formatMoney(overview?.aov), sub: __('Revenue divided by completed orders', 'cartlane') },
+      { key: 'conversion', label: __('Checkout conversion', 'cartlane'), value: checkout.value, sub: checkout.sub, details: checkout.details, notice: checkout.notice, incomplete: checkout.incomplete },
     ];
   }, [days, overview]);
 
@@ -149,127 +145,98 @@ export default function Analytics() {
     const bumpAccepted = Number(overview?.bump_accepted || 0);
     const abandoned = Number(overview?.abandoned_carts || 0);
     const recovered = Number(overview?.recovered_carts || 0);
-
     return [
-      {
-        key: 'checkout',
-        name: __("Checkout", "cartlane"),
-        caption: __("Sessions to completed orders", "cartlane"),
-        value: checkout.value,
-        metric: __("Checkout conversion", "cartlane"),
-        progress: checkout.progress,
-        /* translators: %s is the number of checkout views. */
-        left: sprintfSafe(_x("%s sessions", "analytics checkout sessions count", "cartlane"), formatInt(checkout.sessions)),
-        /* translators: %s is the number of orders. */
-        right: sprintfSafe(__("%s orders", "cartlane"), formatInt(checkout.orders)),
-        notice: checkout.notice,
-        incomplete: checkout.incomplete
-      },
-      {
-        key: 'bump',
-        name: __("Order bump", "cartlane"),
-        caption: __("Accepted from impressions", "cartlane"),
-        value: formatPercent(overview?.bump_rate),
-        metric: __("Bump acceptance", "cartlane"),
-        progress: ratio(bumpAccepted, bumpImpressions),
-        /* translators: %s is the number of order bump impressions. */
-        left: sprintfSafe(__("%s impressions", "cartlane"), formatInt(bumpImpressions)),
-        /* translators: %s is the number of accepted order bumps. */
-        right: sprintfSafe(__("%s accepted", "cartlane"), formatInt(bumpAccepted))
-      },
-      {
-        key: 'recovery',
-        name: __("Recovery", "cartlane"),
-        caption: __("Recovered abandoned carts", "cartlane"),
-        value: formatMoney(overview?.recovered_revenue),
-        metric: __("Recovered revenue", "cartlane"),
-        progress: ratio(recovered, abandoned),
-        /* translators: %s is the number of abandoned carts. */
-        left: sprintfSafe(__("%s abandoned", "cartlane"), formatInt(abandoned)),
-        /* translators: %s is the number of recovered carts. */
-        right: sprintfSafe(__("%s recovered", "cartlane"), formatInt(recovered))
-      }
+      { key: 'checkout', name: __('Checkout', 'cartlane'), caption: __('Sessions to completed orders', 'cartlane'), value: checkout.value, metric: __('Checkout conversion', 'cartlane'), progress: checkout.progress, left: sprintfSafe(_x('%s sessions', 'analytics checkout sessions count', 'cartlane'), formatInt(checkout.sessions)), right: sprintfSafe(__('%s orders', 'cartlane'), formatInt(checkout.orders)), notice: checkout.notice, incomplete: checkout.incomplete },
+      { key: 'bump', name: __('Order bump', 'cartlane'), caption: __('Accepted from impressions', 'cartlane'), value: formatPercent(overview?.bump_rate), metric: __('Bump acceptance', 'cartlane'), progress: ratio(bumpAccepted, bumpImpressions), left: sprintfSafe(__('%s impressions', 'cartlane'), formatInt(bumpImpressions)), right: sprintfSafe(__('%s accepted', 'cartlane'), formatInt(bumpAccepted)) },
+      { key: 'recovery', name: __('Recovery', 'cartlane'), caption: __('Recovered abandoned carts', 'cartlane'), value: formatMoney(overview?.recovered_revenue), metric: __('Recovered revenue', 'cartlane'), progress: ratio(recovered, abandoned), left: sprintfSafe(__('%s abandoned', 'cartlane'), formatInt(abandoned)), right: sprintfSafe(__('%s recovered', 'cartlane'), formatInt(recovered)) },
     ];
   }, [overview]);
 
-  const fallbackHealthScore = useMemo(() => {
-    const conversion = overview?.conversion_status === 'incomplete'
-      ? 0
-      : Number(overview?.conversion_rate || 0);
-    const bumpRate = Number(overview?.bump_rate || 0);
-    const recovered = Number(overview?.recovered_carts || 0);
-    const abandoned = Number(overview?.abandoned_carts || 0);
-    if (overview?.conversion_status === 'incomplete') {
-      return clamp(Math.round((bumpRate * 1.2) + (ratio(recovered, abandoned) * 24)), 0, 100);
-    }
-
-    return clamp(Math.round((conversion * 0.9) + (bumpRate * 1.2) + (ratio(recovered, abandoned) * 24)), 0, 100);
-  }, [overview]);
-
-  const intelligenceScore = Number(intelligence?.overall?.score);
-  const healthScore = Number.isFinite(intelligenceScore) ? clamp(intelligenceScore, 0, 100) : fallbackHealthScore;
-
-  const recentEvents = Array.isArray(events) ? events.slice(0, 8) : [];
-  const chartRows = Array.isArray(chartData) ? chartData : [];
-
-  useEffect(() => {
-    if (!selectedEvent || typeof window === 'undefined') {
-      return undefined;
-    }
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setSelectedEvent(null);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [selectedEvent]);
-
-  return (
-    <div className="cartlane-page-frame cartlane-ac-token-scope cartlane-analytics-page">
-      <AnalyticsHeader days={days} onDaysChange={(nextDays) => updateAnalyticsState({ days: nextDays })} />
-      <AnalyticsNav />
-      <AnalyticsSummary loading={loadingOverview} summary={summary} />
-      <RevenueIntelligencePanel
-        intelligence={intelligence}
-        loading={loadingIntelligence}
-        error={intelligenceError}
-        onRefresh={refetchIntelligence}
-      />
-      <Suspense fallback={<RevenueForecastFallback />}>
-        <RevenueForecastSimulator days={days} />
-      </Suspense>
-      <OfferPerformancePanel days={days} />
-      <StoreTimelinePanel days={days} />
-      <CustomerSegmentsPanel
-        segments={customerSegments}
-        loading={loadingCustomerSegments}
-        error={customerSegmentsError}
+  const proWorkspace = isPro && ProAnalyticsWorkspace ? (
+    <Suspense fallback={<ExtensionFallback />}>
+      <ProAnalyticsWorkspace
+        section={section}
+        days={days}
         selectedSegment={selectedSegment}
         onSegmentChange={(segment) => updateAnalyticsState({ segment })}
-        eventsRoute={`/analytics/events?days=${days}${selectedSegment ? `&segment=${selectedSegment}` : ''}`}
       />
+    </Suspense>
+  ) : null;
 
-      <div className="cartlane-analytics-grid">
-        <div className="cartlane-analytics-main">
-          <AnalyticsTrendChart days={days} chartRows={chartRows} loading={loadingChart} />
-          <AnalyticsModules modules={modules} />
-          <RecentEventsPanel events={recentEvents} loading={loadingEvents} onSelectEvent={setSelectedEvent} />
-        </div>
+  return (
+    <PageShell className="cartlane-analytics-page" spacing="connected">
+      <PageIntro>
+        <AnalyticsHeader days={days} isPro={isPro} onDaysChange={(nextDays) => updateAnalyticsState({ days: nextDays })} />
+      </PageIntro>
+      <AnalyticsNav />
 
-        <AnalyticsSidebar
-          overview={overview}
-          healthScore={healthScore}
-          healthStatus={intelligence?.overall?.status}
+      {isOverview ? (
+        <ActivationPrompt
+          actionLabel={__("Test storefront flow", "cartlane")}
+          actionTo="/onboarding?step=test_flow"
+          description={__("CartLane is ready to collect data. Complete a storefront test to verify the first tracked journey.", "cartlane")}
+          icon="analytics"
+          promptKey="analytics"
+          stepKey="test_flow"
+          title={__("Verify analytics collection", "cartlane")}
         />
-      </div>
+      ) : null}
 
-      <EventDrawer event={selectedEvent} onClose={() => setSelectedEvent(null)} />
-    </div>
+      {isOverview ? (
+        <AnalyticsOverview
+          actionCenter={proWorkspace || sectionGate('revenue', { compact: true, className: 'is-overview-rail' })}
+          chartRows={Array.isArray(chartData) ? chartData : []}
+          days={days}
+          loadingChart={loadingChart}
+          loadingEvents={loadingEvents}
+          loadingOverview={loadingOverview}
+          modules={modules}
+          onSelectEvent={setSelectedEvent}
+          recentEvents={Array.isArray(events) ? events.slice(0, 4) : []}
+          summary={summary}
+          eventsRoute={`/analytics/events?days=${days}`}
+        />
+      ) : section === 'revenue' ? (
+        <AnalyticsRevenueWorkspace
+          chartRows={Array.isArray(chartData) ? chartData : []}
+          comparison={revenueComparison}
+          days={days}
+          intelligence={proWorkspace || sectionGate('revenue', { compact: true })}
+          loadingChart={loadingChart}
+          loadingOverview={loadingRevenueComparison}
+          overview={revenueComparison?.current}
+        />
+      ) : (
+        <section className={`cartlane-analytics-view is-${section}`} aria-label={__('Analytics workspace', 'cartlane')}>
+          {proWorkspace || (
+            <>
+              <AnalyticsFreeSectionPreview
+                section={section}
+                overview={overview}
+                chartRows={Array.isArray(chartData) ? chartData : []}
+                timeline={timeline}
+                days={days}
+                loadingOverview={loadingOverview}
+                loadingChart={loadingChart}
+                loadingTimeline={loadingTimeline}
+              />
+              {sectionGate(section, { compact: true })}
+            </>
+          )}
+        </section>
+      )}
+
+      {isPro && ProAnalyticsEventDrawer ? (
+        <Suspense fallback={null}>
+          <ProAnalyticsEventDrawer
+            event={selectedEvent}
+            onClose={() => setSelectedEvent(null)}
+            onSelectEvent={setSelectedEvent}
+          />
+        </Suspense>
+      ) : (
+        <EventDrawer event={selectedEvent} onClose={() => setSelectedEvent(null)} />
+      )}
+    </PageShell>
   );
 }

@@ -1,39 +1,94 @@
-import { cn } from "../../lib/utils.js";
-import { __ } from "../../lib/i18n.js";
-import { DAY_OPTIONS } from "./config.jsx";
-import { DashboardSystemStatus } from "./DashboardSystemStatus.jsx";
-import { formatPeriodRange, subtitleCopy } from "./utils.js";
+import { useId, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { __ } from '../../lib/i18n.js';
+import { cn } from '../../lib/utils.js';
+import { Icon } from '../UI/index.jsx';
+import { DAY_OPTIONS } from './config.jsx';
+import { DashboardSystemStatus } from './DashboardSystemStatus.jsx';
+import { buildUpgradePath } from '../upgrade/context.js';
 
-export function DashboardHeader({ days, onDaysChange, overview = null, updating = false, loading = false }) {
+export function DashboardHeader({ days, onDaysChange, overview = null, loading = false, isPro = false }) {
   return (
     <header className="cartlane-dashboard-hero">
-      <div>
-        <h1 className="cartlane-dashboard-title cartlane-type-heading-lg">{__("Store performance", "cartlane")}</h1>
-        <p className="cartlane-dashboard-subtitle cartlane-type-meta-md">
-          {subtitleCopy(days)}
-        </p>
-        <p className="cartlane-dashboard-period cartlane-type-meta-xs">
-          {formatPeriodRange(overview?.period)}
-          {updating ? ` · ${__("Updating", "cartlane")}` : ''}
-        </p>
+      <div className="cartlane-dashboard-hero__copy">
+        <h1 className="cartlane-dashboard-title cartlane-type-heading-lg">{__('Revenue Overview', 'cartlane')}</h1>
       </div>
 
       <div className="cartlane-dashboard-hero__controls">
-        <DashboardSystemStatus health={overview?.system_health} loading={loading} />
-        <div className="cartlane-dashboard-window" role="group" aria-label={__("Dashboard period", "cartlane")}>
-          {DAY_OPTIONS.map((option) => (
+        <DashboardSystemStatus health={overview?.system_health} />
+        <DashboardPeriodControl days={days} isPro={isPro} onDaysChange={onDaysChange} />
+      </div>
+    </header>
+  );
+}
+
+function DashboardPeriodControl({ days, isPro, onDaysChange }) {
+  const noticeId = useId();
+  const [lockedDays, setLockedDays] = useState(null);
+
+  const selectPeriod = (option) => {
+    const locked = !isPro && option.value !== 7;
+
+    if (locked) {
+      setLockedDays(option.value);
+      return;
+    }
+
+    setLockedDays(null);
+    onDaysChange?.(option.value);
+  };
+
+  return (
+    <div className="cartlane-dashboard-period-control">
+      <div
+        className="cartlane-segmented-control cartlane-dashboard-window"
+        role="group"
+        aria-label={__('Dashboard period', 'cartlane')}
+      >
+        {DAY_OPTIONS.map((option) => {
+          const active = days === option.value;
+          const locked = !isPro && option.value !== 7;
+          const ariaLabel = locked
+            ? `${option.label}, ${__('CartLane Pro', 'cartlane')}`
+            : option.label;
+
+          return (
             <button
               key={option.value}
               type="button"
-              onClick={() => onDaysChange(option.value)}
-              className={cn('cartlane-dashboard-window__button cartlane-type-label', days === option.value && 'is-active')}
-              aria-pressed={days === option.value}
+              className={cn(
+                'cartlane-segmented-control__item',
+                active && 'is-active',
+                locked && 'is-locked'
+              )}
+              aria-label={ariaLabel}
+              aria-pressed={active}
+              aria-disabled={locked ? 'true' : undefined}
+              aria-describedby={lockedDays === option.value ? noticeId : undefined}
+              onClick={() => selectPeriod(option)}
             >
-              {option.label}
+              <span className="cartlane-segmented-control__label">{option.label}</span>
+              {locked ? (
+                <span className="cartlane-dashboard-window__lock" aria-hidden="true">
+                  <Icon name="lock" size={12} />
+                </span>
+              ) : null}
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
-    </header>
+
+      {lockedDays ? (
+        <div id={noticeId} className="cartlane-dashboard-period-lock" role="status">
+          <span className="cartlane-dashboard-period-lock__icon" aria-hidden="true">
+            <Icon name="lock" size={12} />
+          </span>
+          <span className="cartlane-dashboard-period-lock__copy">{__('Longer ranges unlock in Pro.', 'cartlane')}</span>
+          <Link to={buildUpgradePath('analytics_extended_history', '/')} className="cartlane-dashboard-period-lock__link cartlane-type-button">
+            {__('Upgrade', 'cartlane')}
+          </Link>
+        </div>
+      ) : null}
+    </div>
   );
 }

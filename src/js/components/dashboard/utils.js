@@ -1,4 +1,4 @@
-import { __ } from "../../lib/i18n.js";
+import { __, sprintf } from "../../lib/i18n.js";
 import { DAY_OPTIONS } from "./config.jsx";
 
 const cfg = typeof window !== 'undefined' ? window.cartlaneAdmin || {} : {};
@@ -26,27 +26,81 @@ export function getDashboardStats(overview) {
 export function getDashboardMetricCards(overview) {
   const primary = overview?.primary_metrics || {};
   const supporting = overview?.supporting_metrics || {};
+  const checkoutSummary = dashboardCheckoutSummary(overview?.checkout_journey);
 
   return [
-    metricCard(primary.store_revenue, __("Store revenue", "cartlane"), 'revenue'),
-    metricCard(primary.orders, __("Orders", "cartlane"), 'orders'),
-    metricCard(primary.checkout_conversion, __("Checkout conversion", "cartlane"), 'checkout'),
-    metricCard(primary.tracked_revenue_impact, __("Tracked impact", "cartlane"), 'target', __("Included in store revenue; verified sources only.", "cartlane")),
-    metricCard(supporting.aov, __("Avg. order value", "cartlane"), 'aov'),
+    metricCard(
+      primary.store_revenue,
+      __("Store revenue", "cartlane"),
+      'revenue',
+      __("Completed order revenue", "cartlane")
+    ),
+    metricCard(
+      primary.orders,
+      __("Orders", "cartlane"),
+      'orders',
+      __("Completed orders", "cartlane")
+    ),
+    metricCard(
+      primary.checkout_conversion,
+      __("Checkout conversion", "cartlane"),
+      'checkout',
+      checkoutSummary || __("Verified checkout sessions", "cartlane"),
+      null,
+      '/analytics'
+    ),
+    metricCard(
+      primary.tracked_revenue_impact,
+      __("Attributed revenue", "cartlane"),
+      'target',
+      __("Verified bump and recovery revenue included in store revenue", "cartlane"),
+      __("Bumps + recovery", "cartlane")
+    ),
+    metricCard(
+      supporting.aov,
+      __("Avg. order value", "cartlane"),
+      'aov',
+      __("Revenue per eligible order", "cartlane")
+    ),
   ];
 }
 
-function metricCard(metric, fallbackLabel, icon, scopeLabel = null) {
+function metricCard(metric, fallbackLabel, icon, description = '', scopeLabel = null, href = '') {
   const safe = metric && typeof metric === 'object' ? metric : {};
   return {
     key: safe.key || fallbackLabel.toLowerCase().replace(/\s+/g, '_'),
     icon,
     label: fallbackLabel,
+    description,
     value: formatMetricValue(safe),
+    isDataState: Boolean(safe.status && !['ready', 'actual_zero'].includes(safe.status)),
     stateLabel: metricStateLabel(safe),
     scopeLabel,
+    href,
     trend: metricTrend(safe, fallbackLabel)
   };
+}
+
+function dashboardCheckoutSummary(journey) {
+  const sessions = finiteMetric(journey?.tracked_checkout_sessions);
+  const orders = finiteMetric(journey?.matched_completed_orders);
+
+  if (sessions === null || orders === null) {
+    return '';
+  }
+
+  return sprintf(
+    /* translators: 1: verified order count, 2: tracked checkout session count. */
+    __('%1$s orders · %2$s sessions', 'cartlane'),
+    formatInt(orders),
+    formatInt(sessions)
+  );
+}
+
+function finiteMetric(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
 }
 
 export function formatMetricValue(metric) {
@@ -195,57 +249,34 @@ export function getMetricSeries(rows, metricKey) {
   });
 }
 
-export function getDashboardTrendHighlights(series, mode = 'revenue') {
-  const rows = Array.isArray(series?.current?.points)
+export function getDashboardTrendHighlights(series, chartRows = null, days = 7, granularity = null) {
+  const rows = Array.isArray(chartRows)
+    ? chartRows.filter((row) => row?.store_revenue !== null || row?.orders !== null)
+    : Array.isArray(series?.current?.points)
     ? series.current.points.filter((row) => row?.state === 'measured')
     : [];
   const summary = series?.summary?.current || {};
-  const measuredBuckets = Number(summary?.measured_buckets ?? rows.length);
-  const completeDailyCoverage = series?.granularity === 'day'
+  const measuredBuckets = rows.length;
+  const totalRevenue = safeSeriesTotal(summary?.store_revenue, rows, 'store_revenue');
+  const totalOrders = safeSeriesTotal(summary?.orders, rows, 'orders');
+  const peak = peakMeasuredValue(rows, 'store_revenue');
+  const normalizedGranularity = String(granularity || series?.granularity || 'day');
+  const completeDailyCoverage = normalizedGranularity === 'day'
     && series?.coverage?.current?.status === 'complete';
   const averageLabel = completeDailyCoverage
     ? __('Average / day', 'cartlane')
-    : __('Average / measured bucket', 'cartlane');
-  const averageMeta = completeDailyCoverage
-    ? periodLabel(Number(series?.current?.points?.length || 0))
-    : measuredBuckets > 0
+    : __('Average / displayed bucket', 'cartlane');
+  const averageMeta = measuredBuckets > 0
     ? replaceCount(
-      /* translators: %s is the number of source-backed chart buckets. */
-      __('%s measured buckets', 'cartlane'),
+      /* translators: %s is the number of chart buckets with verified values. */
+      __('%s verified chart buckets', 'cartlane'),
       formatInt(measuredBuckets)
     )
-    : __('No measured buckets', 'cartlane');
-
-  if (mode === 'orders') {
-    const totalOrders = safeSeriesTotal(summary?.orders, rows, 'orders');
-    const totalRevenue = safeSeriesTotal(summary?.store_revenue, rows, 'store_revenue');
-    const peak = peakMeasuredValue(rows, 'orders');
-
-    return [
-      {
-        label: __('Peak measured orders', 'cartlane'),
-        value: formatInt(peak.value),
-        meta: peak.label,
-      },
-      {
-        label: averageLabel,
-        value: formatDecimal(totalOrders / Math.max(measuredBuckets, 1)),
-        meta: averageMeta,
-      },
-      {
-        label: __('Revenue in range', 'cartlane'),
-        value: formatMoney(totalRevenue),
-        meta: periodLabel(Number(series?.current?.points?.length || 0)),
-      },
-    ];
-  }
-
-  const totalRevenue = safeSeriesTotal(summary?.store_revenue, rows, 'store_revenue');
-  const peak = peakMeasuredValue(rows, 'store_revenue');
+    : __('No verified chart buckets', 'cartlane');
 
   return [
     {
-      label: __('Peak measured revenue', 'cartlane'),
+      label: __('Peak verified revenue', 'cartlane'),
       value: formatMoney(peak.value),
       meta: peak.label,
     },
@@ -256,14 +287,19 @@ export function getDashboardTrendHighlights(series, mode = 'revenue') {
     },
     {
       label: __('Orders in range', 'cartlane'),
-      value: formatInt(summary?.orders ?? 0),
-      meta: periodLabel(Number(series?.current?.points?.length || 0)),
+      value: formatInt(totalOrders),
+      meta: periodLabel(days),
     },
   ];
 }
 
 export function getRevenueHighlights(series) {
-  const [peak, average, orders] = getDashboardTrendHighlights(series, 'revenue');
+  const [peak, average, orders] = getDashboardTrendHighlights(
+    series,
+    null,
+    Number(series?.current?.points?.length || 7),
+    series?.granularity
+  );
 
   return {
     peakDay: peak.meta,
@@ -296,18 +332,14 @@ function peakMeasuredValue(rows, key) {
 
 function safeSeriesTotal(summaryValue, rows, key) {
   const summaryNumber = Number(summaryValue);
-  if (Number.isFinite(summaryNumber)) return summaryNumber;
+  if (summaryValue !== null && summaryValue !== undefined && summaryValue !== '' && Number.isFinite(summaryNumber)) {
+    return summaryNumber;
+  }
 
   return rows.reduce((total, row) => {
     const value = Number(row?.[key]);
     return total + (Number.isFinite(value) ? value : 0);
   }, 0);
-}
-
-function formatDecimal(value) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return '—';
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(number);
 }
 
 export function formatMoney(value) {
@@ -366,16 +398,8 @@ export function periodLabel(days) {
   return option?.label || __("7 days", "cartlane");
 }
 
-export function subtitleCopy(days) {
-  if (days === 365) {
-    return __("Revenue, conversion, and verified CartLane outcomes for the last 1 year.", "cartlane");
-  }
-
-  return replaceCount(
-    /* translators: %s is the selected dashboard date range in days. */
-    __("Revenue, conversion, and verified CartLane outcomes for the last %s days.", "cartlane"),
-    days
-  );
+export function subtitleCopy() {
+  return __("Revenue, conversion, and verified CartLane outcomes.", "cartlane");
 }
 
 export function formatPeriodRange(period) {

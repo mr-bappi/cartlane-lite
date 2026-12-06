@@ -12,7 +12,11 @@ class Upgrade_Notices {
 
     public function maybe_show_notice(): void {
         $screen = get_current_screen();
-        if ( ! $screen || strpos( $screen->id, 'cartlane' ) === false ) {
+        if ( ! $screen || 'toplevel_page_cartlane' !== (string) $screen->id ) {
+            return;
+        }
+
+        if ( function_exists( 'cartlane_is_pro_installed' ) && cartlane_is_pro_installed() ) {
             return;
         }
 
@@ -43,7 +47,7 @@ class Upgrade_Notices {
                     <strong><?php esc_html_e( 'CartLane Pro is available now.', 'cartlane' ); ?></strong>
                     <p class="cartlane-upgrade-notice__text">
                         <?php esc_html_e( 'Unlock funnels, A/B testing, post-purchase upsells, dynamic pricing, BOGO campaigns, and advanced conversion workflows.', 'cartlane' ); ?>
-                        <a href="https://cartlane.tophivetheme.com/#pricing" target="_blank" rel="noopener noreferrer" class="cartlane-upgrade-notice__link">
+                        <a href="https://cartlane.tophive.dev/#pricing" target="_blank" rel="noopener noreferrer" class="cartlane-upgrade-notice__link">
                             <?php esc_html_e( 'Upgrade to CartLane Pro', 'cartlane' ); ?>
                         </a>
                     </p>

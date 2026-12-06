@@ -1,64 +1,68 @@
 import { cn } from '../../lib/utils.js';
 import { __ } from '../../lib/i18n.js';
+import {
+  StoreControlGroup,
+  StoreInspectorPanel,
+  StoreSettingRow,
+  StoreSwitch,
+  StoreUnitField,
+} from '../store-experience/StoreInspectorControls.jsx';
 
-export function CheckoutPanel({ title, badge, badgeClassName, children }) {
+export function CheckoutPanel({ title, description, badge, badgeClassName, children }) {
   return (
-    <section className="cartlane-checkout-panel">
-      <div className="cartlane-checkout-panel__header">
-        <h2 className="cartlane-checkout-panel__title cartlane-type-heading-sm">{title}</h2>
-        {badge && <span className={cn('cartlane-checkout-panel__badge cartlane-type-label', badgeClassName)}>{badge}</span>}
-      </div>
-      <div className="cartlane-checkout-panel__body">{children}</div>
-    </section>
-  );
-}
-
-export function ControlBlock({ label, icon: Icon, children }) {
-  return (
-    <div className="cartlane-checkout-control">
-      <div className="cartlane-checkout-control__label cartlane-type-label">
-        {Icon && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
-        {label}
-      </div>
+    <StoreInspectorPanel
+      title={title}
+      description={description}
+      badge={badge}
+      badgeClassName={badgeClassName}
+    >
       {children}
-    </div>
+    </StoreInspectorPanel>
   );
 }
 
-export function ToggleRow({ icon: Icon, label, description, checked, onChange }) {
+export function ControlBlock({ label, icon, helper, children }) {
   return (
-    <label className="cartlane-checkout-toggle">
-      <span className="cartlane-checkout-toggle__icon" aria-hidden="true">
-        <Icon className="h-4 w-4" />
-      </span>
-      <span className="cartlane-checkout-toggle__copy">
-        <span className="cartlane-checkout-toggle__title cartlane-type-button">{label}</span>
-        <span className="cartlane-checkout-toggle__description cartlane-type-meta-xs">{description}</span>
-      </span>
-      <input type="checkbox" className="sr-only" checked={checked} onChange={(event) => onChange(event.target.checked)} />
-      <span className={cn('cartlane-checkout-switch', checked && 'is-checked')} aria-hidden="true"><span /></span>
-    </label>
+    <StoreControlGroup label={label} icon={icon} helper={helper}>
+      {children}
+    </StoreControlGroup>
   );
 }
 
-export function UnitField({ value, suffix, min, onChange }) {
+export function ToggleRow({ icon, label, description, checked, onChange }) {
   return (
-    <div className={cn('cartlane-checkout-unit-field', suffix && 'has-suffix')}>
-      <input
-        className="cartlane-checkout-unit-field__input cartlane-type-body"
-        type="number"
-        min={min}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      {suffix && <span className="cartlane-checkout-unit-field__addon cartlane-type-code">{suffix}</span>}
-    </div>
+    <StoreSettingRow
+      icon={icon}
+      label={label}
+      description={description}
+      control={(
+        <StoreSwitch
+          checked={checked}
+          ariaLabel={label}
+          onChange={onChange}
+        />
+      )}
+    />
   );
 }
 
-export function StatusPill({ enabled }) {
+export function UnitField({ value, suffix, prefix, min, max, ariaLabel, onChange }) {
   return (
-    <div className={cn('cartlane-checkout-status cartlane-type-label', enabled ? 'is-enabled' : 'is-disabled')}>
+    <StoreUnitField
+      value={value}
+      suffix={suffix}
+      prefix={prefix}
+      min={min}
+      max={max}
+      ariaLabel={ariaLabel}
+      onChange={onChange}
+    />
+  );
+}
+
+export function StatusPill({ enabled, compact = false }) {
+  return (
+    <div className={cn('cartlane-checkout-status cartlane-type-label', enabled ? 'is-enabled' : 'is-disabled', compact && 'is-compact')}>
       <span aria-hidden="true" />
       {enabled ? __('Optimization active', 'cartlane') : __('Optimization paused', 'cartlane')}
     </div>

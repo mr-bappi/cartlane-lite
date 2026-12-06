@@ -5,6 +5,11 @@ $cartlane_layout = get_option( 'cartlane_side_cart_layout', 'premium' );
 $cartlane_theme  = get_option( 'cartlane_side_cart_theme', 'light' );
 $cartlane_radius = get_option( 'cartlane_side_cart_radius', 'balanced' );
 $cartlane_accent = get_option( 'cartlane_side_cart_accent', 'emerald' );
+$cartlane_position = get_option( 'cartlane_side_cart_position', 'right' );
+$cartlane_width = get_option( 'cartlane_side_cart_width', 'standard' );
+$cartlane_show_reward = 'yes' === get_option( 'cartlane_side_cart_show_reward', 'yes' );
+$cartlane_show_coupon = 'yes' === get_option( 'cartlane_side_cart_show_coupon', 'yes' );
+$cartlane_show_view_cart = 'yes' === get_option( 'cartlane_side_cart_show_view_cart', 'yes' );
 $cartlane_is_empty = WC()->cart->is_empty();
 $cartlane_applied_coupons = WC()->cart->get_applied_coupons();
 $cartlane_discount_total = WC()->cart->get_discount_total();
@@ -16,12 +21,14 @@ $cartlane_layout = in_array( $cartlane_layout, [ 'premium', 'minimal', 'compact'
 $cartlane_theme  = in_array( $cartlane_theme, [ 'light', 'graphite' ], true ) ? $cartlane_theme : 'light';
 $cartlane_radius = in_array( $cartlane_radius, [ 'soft', 'balanced', 'expressive' ], true ) ? $cartlane_radius : 'balanced';
 $cartlane_accent = in_array( $cartlane_accent, [ 'emerald', 'black', 'sky' ], true ) ? $cartlane_accent : 'emerald';
+$cartlane_position = in_array( $cartlane_position, [ 'right', 'left' ], true ) ? $cartlane_position : 'right';
+$cartlane_width = in_array( $cartlane_width, [ 'narrow', 'standard', 'wide' ], true ) ? $cartlane_width : 'standard';
 ?>
 <!-- CartLane Side Cart Drawer -->
 <div id="cartlane-cart-overlay" class="cartlane-cart-overlay" aria-hidden="true" hidden></div>
 
 <div id="cartlane-cart-drawer"
-     class="cartlane-cart-drawer cartlane-layout-<?php echo esc_attr( $cartlane_layout ); ?> cartlane-theme-<?php echo esc_attr( $cartlane_theme ); ?> cartlane-radius-<?php echo esc_attr( $cartlane_radius ); ?> cartlane-accent-<?php echo esc_attr( $cartlane_accent ); ?>"
+     class="cartlane-cart-drawer cartlane-layout-<?php echo esc_attr( $cartlane_layout ); ?> cartlane-theme-<?php echo esc_attr( $cartlane_theme ); ?> cartlane-radius-<?php echo esc_attr( $cartlane_radius ); ?> cartlane-accent-<?php echo esc_attr( $cartlane_accent ); ?> cartlane-position-<?php echo esc_attr( $cartlane_position ); ?> cartlane-width-<?php echo esc_attr( $cartlane_width ); ?>"
      role="dialog"
      aria-modal="true"
      aria-label="<?php esc_attr_e( 'Shopping Cart', 'cartlane' ); ?>"
@@ -51,7 +58,7 @@ $cartlane_accent = in_array( $cartlane_accent, [ 'emerald', 'black', 'sky' ], tr
     $cartlane_free_goal  = (float) get_option( 'cartlane_side_cart_free_shipping', 0 );
     $cartlane_cart_total = (float) WC()->cart->get_cart_contents_total();
     $cartlane_free_shipping_unlocked = $cartlane_free_goal > 0 && $cartlane_cart_total >= $cartlane_free_goal;
-    if ( $cartlane_free_goal > 0 && ! $cartlane_is_empty ) :
+    if ( $cartlane_show_reward && $cartlane_free_goal > 0 && ! $cartlane_is_empty ) :
         $cartlane_progress   = min( 100, ( $cartlane_cart_total / $cartlane_free_goal ) * 100 );
         $cartlane_remaining  = max( 0, $cartlane_free_goal - $cartlane_cart_total );
         $cartlane_unlocked   = $cartlane_free_shipping_unlocked;
@@ -225,6 +232,7 @@ $cartlane_accent = in_array( $cartlane_accent, [ 'emerald', 'black', 'sky' ], tr
     </div>
 
     <!-- Coupon -->
+    <?php if ( $cartlane_show_coupon ) : ?>
     <div id="cartlane-cart-coupon-section" class="cartlane-cart-coupon<?php echo esc_attr( $cartlane_is_empty ? ' cartlane-cart-section--hidden' : '' ); ?>">
         <button
             type="button"
@@ -265,6 +273,7 @@ $cartlane_accent = in_array( $cartlane_accent, [ 'emerald', 'black', 'sky' ], tr
         </div>
         <div id="cartlane-coupon-msg" class="cartlane-coupon-msg" aria-live="polite"></div>
     </div>
+    <?php endif; ?>
 
     <!-- Footer -->
     <div id="cartlane-cart-footer-section" class="cartlane-cart-footer<?php echo esc_attr( $cartlane_is_empty ? ' cartlane-cart-section--hidden' : '' ); ?>">
@@ -306,10 +315,12 @@ $cartlane_accent = in_array( $cartlane_accent, [ 'emerald', 'black', 'sky' ], tr
             <span class="cartlane-btn-total"><?php echo wp_kses_post( WC()->cart->get_cart_total() ); ?></span>
         </a>
 
+        <?php if ( $cartlane_show_view_cart ) : ?>
         <a href="<?php echo esc_url( wc_get_cart_url() ); ?>"
            class="cartlane-view-cart-link">
             <?php esc_html_e( 'View full cart', 'cartlane' ); ?>
         </a>
+        <?php endif; ?>
     </div>
 
     <!-- Toast notification -->
@@ -319,7 +330,7 @@ $cartlane_accent = in_array( $cartlane_accent, [ 'emerald', 'black', 'sky' ], tr
 
 <!-- Cart trigger button (floating) -->
 <button type="button" id="cartlane-cart-trigger"
-        class="cartlane-cart-trigger cartlane-accent-<?php echo esc_attr( $cartlane_accent ); ?>"
+        class="cartlane-cart-trigger cartlane-accent-<?php echo esc_attr( $cartlane_accent ); ?> cartlane-position-<?php echo esc_attr( $cartlane_position ); ?>"
         aria-label="<?php esc_attr_e( 'Open cart', 'cartlane' ); ?>"
         aria-expanded="false">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

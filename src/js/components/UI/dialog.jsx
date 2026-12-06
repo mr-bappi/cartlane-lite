@@ -1,21 +1,99 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
+import {
+  normalizeAdminColorPreset,
+  normalizeAdminFontPreset,
+} from '../../lib/adminTheme.js';
 import { cn } from '../../lib/utils.js';
-import { __ } from "../../lib/i18n.js";
+import { __ } from '../../lib/i18n.js';
 
 export const UIDialog = DialogPrimitive.Root;
 export const UIDialogTrigger = DialogPrimitive.Trigger;
 export const UIDialogClose = DialogPrimitive.Close;
-export const UIDialogPortal = DialogPrimitive.Portal;
+
+function getAdminThemeCarrier() {
+  if (typeof document === 'undefined') return null;
+
+  return document.querySelector('.cartlane-admin-shell.cartlane-admin-theme')
+    || document.querySelector('.cartlane-admin-theme[data-cartlane-preset]');
+}
+
+export function getAdminDialogTheme() {
+  if (typeof document === 'undefined') {
+    return {
+      colorPreset: normalizeAdminColorPreset(),
+      fontPreset: normalizeAdminFontPreset(),
+    };
+  }
+
+  const carrier = getAdminThemeCarrier();
+  const config = typeof window !== 'undefined' ? (window.cartlaneAdmin || {}) : {};
+
+  return {
+    colorPreset: normalizeAdminColorPreset(
+      carrier?.dataset.cartlanePreset || config.adminColorPreset
+    ),
+    fontPreset: normalizeAdminFontPreset(
+      carrier?.dataset.cartlaneFontPreset
+        || document.documentElement.dataset.cartlaneFontPreset
+        || config.adminFontPreset
+    ),
+  };
+}
+
+function useAdminDialogTheme() {
+  const [theme, setTheme] = useState(getAdminDialogTheme);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.MutationObserver === 'undefined') return undefined;
+
+    const carrier = getAdminThemeCarrier();
+    const syncTheme = () => setTheme(getAdminDialogTheme());
+    const observer = new window.MutationObserver(syncTheme);
+
+    if (carrier) {
+      observer.observe(carrier, {
+        attributes: true,
+        attributeFilter: ['data-cartlane-preset', 'data-cartlane-font-preset'],
+      });
+    }
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-cartlane-font-preset'],
+    });
+
+    syncTheme();
+    return () => observer.disconnect();
+  }, []);
+
+  return theme;
+}
+
+export function UIDialogPortal({ children, ...props }) {
+  const theme = useAdminDialogTheme();
+
+  return (
+    <DialogPrimitive.Portal {...props}>
+      <div
+        className="cartlane-admin-theme cartlane-ac-token-scope contents"
+        data-cartlane-preset={theme.colorPreset}
+        data-cartlane-font-preset={theme.fontPreset}
+      >
+        {children}
+      </div>
+    </DialogPrimitive.Portal>
+  );
+}
 
 export function UIDialogOverlay({ className, ...props }) {
   return (
     <DialogPrimitive.Overlay
-      className={cn('fixed inset-0 z-50 cartlane-overlay backdrop-blur-[1px]', className)}
-      {...props} />);
-
-
+      className={cn('cartlane-ui-dialog-overlay', className)}
+      {...props}
+    />
+  );
 }
 
 export function UIDialogContent({ className, children, ...props }) {
@@ -23,32 +101,68 @@ export function UIDialogContent({ className, children, ...props }) {
     <UIDialogPortal>
       <UIDialogOverlay />
       <DialogPrimitive.Content
-        className={cn(
-          'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface)] p-6 cartlane-elevated cartlane-focus-ring',
-          className
-        )}
-        {...props}>
-        
+        className={cn('cartlane-ui-dialog-content cartlane-focus-ring', className)}
+        {...props}
+      >
         {children}
         <DialogPrimitive.Close
-          className="absolute right-4 top-4 rounded-md p-1 text-[color:var(--cartlane-color-text-muted)] transition-colors hover:bg-[color:var(--cartlane-color-surface-subtle)] hover:text-[color:var(--cartlane-color-text)] cartlane-focus-ring"
-          aria-label={__("Close", "cartlane")}>
-          
-          <X className="h-4 w-4" />
+          className="cartlane-ui-dialog-close cartlane-focus-ring"
+          aria-label={__('Close', 'cartlane')}
+        >
+          <X width={16} height={16} aria-hidden="true" />
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
-    </UIDialogPortal>);
+    </UIDialogPortal>
+  );
+}
 
+export function UIDrawerContent({ className, children, ...props }) {
+  return (
+    <UIDialogPortal>
+      <UIDialogOverlay />
+      <DialogPrimitive.Content
+        className={cn('cartlane-ui-drawer-content cartlane-focus-ring', className)}
+        {...props}
+      >
+        {children}
+        <DialogPrimitive.Close
+          className="cartlane-ui-dialog-close cartlane-focus-ring"
+          aria-label={__('Close', 'cartlane')}
+        >
+          <X width={16} height={16} aria-hidden="true" />
+        </DialogPrimitive.Close>
+      </DialogPrimitive.Content>
+    </UIDialogPortal>
+  );
 }
 
 export function UIDialogHeader({ className, ...props }) {
-  return <div className={cn('mb-4 flex flex-col gap-1.5 text-left', className)} {...props} />;
+  return <div className={cn('cartlane-ui-dialog-header', className)} {...props} />;
+}
+
+export function UIDialogIdentityHeader({ action, className, description, icon, title, titleClassName, ...props }) {
+  return (
+    <UIDialogHeader className={cn('cartlane-ui-dialog-identity-header', className)} {...props}>
+      <div className="cartlane-ui-dialog-identity-header__row">
+        <div className="cartlane-ui-dialog-identity-header__identity">
+          {icon ? <span className="cartlane-ui-dialog-identity-header__icon" aria-hidden="true">{icon}</span> : null}
+          <UIDialogTitle className={cn('cartlane-ui-dialog-identity-header__title', titleClassName)}>
+            {title}
+          </UIDialogTitle>
+        </div>
+        {action ? <div className="cartlane-ui-dialog-identity-header__action">{action}</div> : null}
+      </div>
+      {description ? (
+        <UIDialogDescription className="screen-reader-text">{description}</UIDialogDescription>
+      ) : null}
+    </UIDialogHeader>
+  );
 }
 
 export function UIDialogTitle({ className, ...props }) {
-  return <DialogPrimitive.Title className={cn('cartlane-type-heading-sm text-[color:var(--cartlane-color-text)]', className)} {...props} />;
+  return <DialogPrimitive.Title className={cn('cartlane-ui-dialog-title cartlane-type-heading-sm', className)} {...props} />;
 }
 
 export function UIDialogDescription({ className, ...props }) {
-  return <DialogPrimitive.Description className={cn('cartlane-type-meta-sm text-[color:var(--cartlane-color-text-muted)]', className)} {...props} />;
+  return <DialogPrimitive.Description className={cn('cartlane-ui-dialog-description cartlane-type-meta-sm', className)} {...props} />;
 }

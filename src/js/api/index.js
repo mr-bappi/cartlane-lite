@@ -107,9 +107,16 @@ export function toQuery(params = {}) {
 export const api = {
   getSettings: () => request('GET', '/settings'),
   getFeatures: () => request('GET', '/features'),
+  getOnboarding: () => request('GET', '/onboarding'),
+  updateOnboarding: (data) => request('POST', '/onboarding', data),
   saveSettings: (data) => request('POST', '/settings', data),
   getIntegrations: () => request('GET', '/integrations'),
-  searchProducts: (q) => request('GET', `/products/search?q=${encodeURIComponent(q)}`),
+  searchProducts: (q) => request('GET', `/products/search${toQuery(typeof q === 'object' ? q : { q })}`),
+  searchProductPage: (params = {}) => request('GET', `/products/search${toQuery({ ...params, mode: 'page' })}`),
+
+  getOrders: (params = {}) => request('GET', `/orders${toQuery(params)}`),
+  getOrder: (id) => request('GET', `/orders/${encodeURIComponent(String(id))}`),
+  runOrderAction: (id, action) => request('POST', `/orders/${encodeURIComponent(String(id))}/actions`, { action }),
 
   getBumps: () => request('GET', '/bumps'),
   getBump: (id) => request('GET', `/bumps/${id}`),
@@ -117,43 +124,44 @@ export const api = {
   updateBump: (id, data) => request('PUT', `/bumps/${id}`, data),
   deleteBump: (id) => request('DELETE', `/bumps/${id}`),
 
+
+  getRecommendations: (params = {}) => request('GET', `/recommendations${toQuery(params)}`),
+  getRecommendation: (id) => request('GET', `/recommendations/${id}`),
+  createRecommendation: (data) => request('POST', '/recommendations', data),
+  updateRecommendation: (id, data) => request('PUT', `/recommendations/${id}`, data),
+  deleteRecommendation: (id) => request('DELETE', `/recommendations/${id}`),
+  duplicateRecommendation: (id) => request('POST', `/recommendations/${id}/duplicate`),
+  archiveRecommendation: (id) => request('POST', `/recommendations/${id}/archive`),
+  previewRecommendation: (data) => request('POST', '/recommendations/preview', data),
+  getRecommendationAnalytics: (days = 30) => request('GET', `/recommendations/analytics?days=${encodeURIComponent(days)}`),
+
+  getPricingRules: (params = {}) => request('GET', `/pricing/rules${toQuery(params)}`),
+  getPricingRule: (id) => request('GET', `/pricing/rules/${id}`),
+  createPricingRule: (data) => request('POST', '/pricing/rules', data),
+  updatePricingRule: (id, data) => request('PUT', `/pricing/rules/${id}`, data),
+  deletePricingRule: (id) => request('DELETE', `/pricing/rules/${id}`),
+  duplicatePricingRule: (id) => request('POST', `/pricing/rules/${id}/duplicate`),
+  archivePricingRule: (id) => request('POST', `/pricing/rules/${id}/archive`),
+
+  getFunnels: (params = {}) => request('GET', `/funnels${toQuery(params)}`),
+  getFunnel: (id) => request('GET', `/funnels/${id}`),
+  createFunnel: (data) => request('POST', '/funnels', data),
+  updateFunnel: (id, data) => request('PUT', `/funnels/${id}`, data),
+  deleteFunnel: (id) => request('DELETE', `/funnels/${id}`),
+  duplicateFunnel: (id) => request('POST', `/funnels/${id}/duplicate`),
+  archiveFunnel: (id) => request('POST', `/funnels/${id}/archive`),
+
   getOverview: (days = 7) => request('GET', `/analytics/overview?days=${days}`),
+  getOverviewComparison: (days = 7) => request('GET', `/analytics/overview/comparison?days=${days}`),
   getDashboardOverview: (days = 7) => request('GET', `/dashboard/overview?days=${days}`),
-  getRevenueIntelligence: (days = 7, segment = '') => request('GET', `/analytics/intelligence${toQuery({ days, segment })}`),
-  getOfferPerformance: (days = 30) => request('GET', `/analytics/offer-performance${toQuery({ days })}`),
-  getRevenueForecast: (params = {}) => request(
-    'GET',
-    `/analytics/forecast${toQuery({
-      days: 30,
-      checkout_conversion_points: 0,
-      order_bump_acceptance_points: 0,
-      recovery_rate_points: 0,
-      aov_percent: 0,
-      offer_coverage_percent: 0,
-      combine: false,
-      ...params
-    })}`
-  ),
-  getStoreTimeline: (params = {}) => request('GET', `/analytics/timeline${toQuery({ days: 30, page: 1, per_page: 5, category: 'all', ...params })}`),
-  getCustomerSegments: (days = 30, segment = '') => request('GET', `/analytics/segments${toQuery({ days, segment })}`),
-  recordRevenueOpportunityTelemetry: (id, event, days = 7) => request(
-    'POST',
-    `/analytics/opportunities/${encodeURIComponent(String(id))}/telemetry`,
-    { event, days }
-  ),
-  getRevenueOpportunityHistory: (params = {}) => request(
-    'GET',
-    `/analytics/opportunities/history${toQuery(params)}`
-  ),
-  updateRevenueOpportunityLifecycle: (id, data) => request(
-    'POST',
-    `/analytics/opportunities/${encodeURIComponent(String(id))}/lifecycle`,
-    data
-  ),
+  getRevenueRescueHealth: () => request('GET', '/revenue-rescue/health'),
+  runRevenueRescueAction: (action) => request('POST', '/revenue-rescue/action', { action }),
+  applyRevenueRescueAutopilot: () => request('POST', '/revenue-rescue/autopilot'),
+  runRevenueRescueTest: (email = '') => request('POST', '/revenue-rescue/test', email ? { email } : {}),
   getRevenue: (days = 7) => request('GET', `/analytics/revenue?days=${days}`),
-  getEvents: (days = 7, segment = '') => request('GET', `/analytics/events${toQuery({ days, segment })}`),
+  getTimelinePreview: (days = 30) => request('GET', `/analytics/timeline?days=${days}`),
+  getEvents: (days = 7) => request('GET', `/analytics/events${toQuery({ days })}`),
   getAnalyticsEvents: (params = {}) => request('GET', `/analytics/events${toQuery({ mode: 'list', ...params })}`),
-  getAnalyticsEventContext: (id) => request('GET', `/analytics/events/${encodeURIComponent(String(id))}/context`),
 
   getAbandoned: (params = {}) => request('GET', `/abandoned${toQuery(params)}`),
   getAbandonedCart: (id) => request('GET', `/abandoned/${encodeURIComponent(String(id))}`),
@@ -163,5 +171,4 @@ export const api = {
   testEmail: (email, num) => request('POST', '/abandoned/test-email', { email, email_number: num }),
 
   getCart: () => request('GET', '/cart'),
-  getProLicense: () => request('GET', '/pro/license'),
 };

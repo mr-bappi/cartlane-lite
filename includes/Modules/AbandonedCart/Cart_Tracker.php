@@ -11,17 +11,45 @@ class Cart_Tracker {
     private const STATUS_UNSUBSCRIBED = 'unsubscribed';
     private const MAX_EMAIL_FAILURES = 3;
     private const MAX_CAPTURE_ATTEMPTS_PER_HOUR = 20;
-    private const RECOVERABLE_CART_CACHE_GROUP = 'cartlane_abandoned_cart_recovery';
-    private const RECOVERABLE_CART_CACHE_TTL = 60;
+
+    private static bool $scheduler_callback_registered = false;
+
+    private Recovery_Token_Service $token_service;
+    private Recovery_Context $recovery_context;
+    private Recovery_Attribution $recovery_attribution;
+    private Recovery_Scheduler $recovery_scheduler;
+    private Recovery_Sequence_Registry $sequence_registry;
+    private Recovery_Rule_Registry $rule_registry;
+    private Recovery_Event_Registry $event_registry;
+    private Cart_Restore_Service $restore_service;
 
     public function __construct() {
+        $this->token_service        = new Recovery_Token_Service();
+        $this->recovery_context      = new Recovery_Context();
+        $this->recovery_attribution = new Recovery_Attribution( $this->recovery_context );
+        $this->sequence_registry    = Recovery_Sequence_Registry::instance();
+        $this->rule_registry        = Recovery_Rule_Registry::instance();
+        $this->event_registry       = Recovery_Event_Registry::instance();
+        $this->recovery_scheduler   = new Recovery_Scheduler( $this->sequence_registry, $this->event_registry );
+        $this->restore_service      = new Cart_Restore_Service();
+
+        if ( ! self::$scheduler_callback_registered ) {
+            $this->recovery_scheduler->register( [ $this, 'send_scheduled_recovery_email' ] );
+            self::$scheduler_callback_registered = true;
+        }
+
         // Capture cart on email entry
         add_action( 'wp_ajax_cartlane_capture_cart',        [ $this, 'ajax_capture_cart' ] );
         add_action( 'wp_ajax_nopriv_cartlane_capture_cart', [ $this, 'ajax_capture_cart' ] );
 
         // Recovery link handler
-        add_action( 'init', [ $this, 'handle_recovery_link' ] );
+        add_action( 'template_redirect', [ $this, 'handle_recovery_link' ] );
         add_action( 'init', [ $this, 'handle_unsubscribe_link' ] );
+
+        // Persist verified recovery context for classic and Checkout Block orders.
+        add_action( 'woocommerce_checkout_create_order', [ $this, 'persist_recovery_context_to_order' ], 20, 1 );
+        add_action( 'woocommerce_checkout_order_created', [ $this, 'persist_recovery_context_to_saved_order' ], 20, 1 );
+        add_action( 'woocommerce_store_api_checkout_order_processed', [ $this, 'persist_recovery_context_to_saved_order' ], 20, 1 );
 
         // Mark a cart recovered only after authoritative payment/order status hooks.
         add_action( 'woocommerce_payment_complete', [ $this, 'mark_recovered_payment_complete' ], 10, 1 );
@@ -34,7 +62,7 @@ class Cart_Tracker {
     }
 
     private function session_key(): string {
-        return \CartLane\Modules\Analytics\Analytics_Session_Resolver::resolve();
+        return \CartLane\Modules\Analytics\Sessions\Resolver::resolve();
     }
 
     public function ajax_capture_cart(): void {
@@ -97,11 +125,12 @@ class Cart_Tracker {
         $currency      = get_woocommerce_currency();
         $current_user_id = get_current_user_id();
         $user_id        = $current_user_id > 0 ? $current_user_id : null;
+        $targeting_context = wp_json_encode( $this->capture_targeting_context( $user_id ) );
         $now           = current_time( 'mysql', true );
         $source        = in_array( $source, [ 'checkout', 'cart', 'side_cart', 'account' ], true ) ? $source : 'checkout';
         $consent_status = $this->normalize_consent_status( $consent_status );
         $session_key   = $this->session_key();
-        $retention     = max( 1, (int) get_option( 'cartlane_abandon_retention_days', 90 ) );
+        $retention     = Recovery_Retention::effective_days();
         $expires_at    = gmdate( 'Y-m-d H:i:s', strtotime( "+{$retention} days" ) );
 
         // Check existing active cart for this session or email.
@@ -109,17 +138,16 @@ class Cart_Tracker {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned custom table lookup during cart capture.
             $existing = $wpdb->get_row(
                 $wpdb->prepare(
-                    "SELECT id FROM {$wpdb->prefix}wcf_abandoned_carts WHERE status = %s AND (session_key = %s OR email = %s) ORDER BY last_activity DESC LIMIT 1",
+                    "SELECT id, recovery_token_version, recovery_cycle, expires_at FROM {$wpdb->prefix}wcf_abandoned_carts WHERE status = %s AND session_key = %s ORDER BY last_activity DESC LIMIT 1",
                     self::STATUS_ACTIVE,
-                    $session_key,
-                    $email
+                    $session_key
                 )
             );
         } else {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned custom table lookup during cart capture.
             $existing = $wpdb->get_row(
                 $wpdb->prepare(
-                    "SELECT id FROM {$wpdb->prefix}wcf_abandoned_carts WHERE email = %s AND status = %s ORDER BY last_activity DESC LIMIT 1",
+                    "SELECT id, recovery_token_version, recovery_cycle, expires_at FROM {$wpdb->prefix}wcf_abandoned_carts WHERE email = %s AND status = %s ORDER BY last_activity DESC LIMIT 1",
                     $email,
                     self::STATUS_ACTIVE
                 )
@@ -127,25 +155,33 @@ class Cart_Tracker {
         }
 
         if ( $existing ) {
+            $existing_expiry = sanitize_text_field( (string) ( $existing->expires_at ?? '' ) );
+            if ( absint( $existing->recovery_token_version ?? 0 ) >= Recovery_Token_Service::VERSION
+                && 1 === preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $existing_expiry ) ) {
+                $existing_expiry_timestamp = strtotime( $existing_expiry . ' UTC' );
+                if ( false !== $existing_expiry_timestamp && $existing_expiry_timestamp > time() ) {
+                    $expires_at = $existing_expiry;
+                }
+            }
+
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
             $wpdb->update(
                 $wpdb->prefix . 'wcf_abandoned_carts',
                 [
+                    'user_id'       => $user_id,
                     'cart_contents' => wp_json_encode( $cart_contents ),
                     'cart_total'    => $cart_total,
+                    'targeting_context' => $targeting_context,
                     'phone'         => $phone,
                     'source'        => $source,
                     'consent_status'=> $consent_status,
                     'session_key'   => $session_key,
-                    'recovery_token'=> '',
-                    'recovery_token_hash'=> null,
-                    'unsubscribe_token_hash'=> null,
                     'last_activity' => $now,
                     'updated_at'    => $now,
                     'expires_at'    => $expires_at,
                 ],
                 [ 'id' => (int) $existing->id ],
-                [ '%s', '%f', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ],
+                [ '%d', '%s', '%f', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ],
                 [ '%d' ]
             );
         } else {
@@ -158,11 +194,16 @@ class Cart_Tracker {
                     'phone'         => $phone,
                     'cart_contents' => wp_json_encode( $cart_contents ),
                     'cart_total'    => $cart_total,
+                    'targeting_context' => $targeting_context,
                     'currency'      => $currency,
                     'status'        => self::STATUS_ACTIVE,
                     'recovery_token'=> '',
                     'recovery_token_hash'=> null,
                     'unsubscribe_token_hash'=> null,
+                    'recovery_cycle'=> 1,
+                    'recovery_provider_key'=> null,
+                    'recovery_sequence_key'=> null,
+                    'recovery_schedule_status'=> 'idle',
                     'emails_sent'   => 0,
                     'last_activity' => $now,
                     'consent_status'=> $consent_status,
@@ -172,7 +213,7 @@ class Cart_Tracker {
                     'created_at'    => $now,
                     'updated_at'    => $now,
                 ],
-                [ '%d', '%s', '%s', '%s', '%f', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
+                [ '%d', '%s', '%s', '%s', '%f', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
             );
         }
     }
@@ -222,48 +263,85 @@ class Cart_Tracker {
             )
         );
 
-        // Get abandoned carts that need emails
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-        $abandoned = $wpdb->get_results(
-            $wpdb->prepare(
-                "SELECT id, email, phone, cart_contents, cart_total, currency, status, recovery_token, recovery_token_hash, unsubscribe_token_hash, emails_sent, last_activity, consent_status, failed_email_attempts, updated_at, unsubscribed_at
-                 FROM {$wpdb->prefix}wcf_abandoned_carts
-                 WHERE status = %s AND emails_sent < 3 AND failed_email_attempts < %d AND unsubscribed_at IS NULL
-                 ORDER BY last_activity ASC
-                 LIMIT 50",
-                self::STATUS_ABANDONED,
-                self::MAX_EMAIL_FAILURES
-            )
-        );
+        $scheduler_available = $this->recovery_scheduler->is_available();
+
+        // Get abandoned carts that still need scheduling or fallback delivery.
+        if ( $scheduler_available ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Bounded recovery work queue; scheduler state excludes already claimed rows.
+            $abandoned = $wpdb->get_results(
+                $wpdb->prepare(
+                    "SELECT id, user_id, email, phone, cart_contents, cart_total, targeting_context, currency, status, recovery_token, recovery_token_hash, legacy_recovery_token_hash, recovery_token_version, recovery_token_issued_at, recovery_clicked_at, recovery_email_step, recovery_attribution_source, unsubscribe_token_hash, recovery_cycle, recovery_provider_key, recovery_sequence_key, recovery_schedule_status, recovery_next_step, recovery_next_scheduled_at, emails_sent, last_activity, consent_status, failed_email_attempts, updated_at, unsubscribed_at, expires_at
+                     FROM {$wpdb->prefix}wcf_abandoned_carts
+                     WHERE status = %s AND emails_sent < %d AND failed_email_attempts < %d AND unsubscribed_at IS NULL
+                       AND recovery_schedule_status IN ('idle', 'complete', 'retrying')
+                     ORDER BY last_activity ASC
+                     LIMIT 50",
+                    self::STATUS_ABANDONED,
+                    Recovery_Sequence_Registry::MAX_STEPS,
+                    self::MAX_EMAIL_FAILURES
+                )
+            );
+        } else {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Bounded fallback recovery work queue; due timestamp is prepared below.
+            $abandoned = $wpdb->get_results(
+                $wpdb->prepare(
+                    "SELECT id, user_id, email, phone, cart_contents, cart_total, targeting_context, currency, status, recovery_token, recovery_token_hash, legacy_recovery_token_hash, recovery_token_version, recovery_token_issued_at, recovery_clicked_at, recovery_email_step, recovery_attribution_source, unsubscribe_token_hash, recovery_cycle, recovery_provider_key, recovery_sequence_key, recovery_schedule_status, recovery_next_step, recovery_next_scheduled_at, emails_sent, last_activity, consent_status, failed_email_attempts, updated_at, unsubscribed_at, expires_at
+                     FROM {$wpdb->prefix}wcf_abandoned_carts
+                     WHERE status = %s AND emails_sent < %d AND failed_email_attempts < %d AND unsubscribed_at IS NULL
+                       AND recovery_schedule_status IN ('idle', 'complete', 'retrying')
+                       AND (recovery_next_scheduled_at IS NULL OR recovery_next_scheduled_at <= %s)
+                     ORDER BY last_activity ASC
+                     LIMIT 50",
+                    self::STATUS_ABANDONED,
+                    Recovery_Sequence_Registry::MAX_STEPS,
+                    self::MAX_EMAIL_FAILURES,
+                    current_time( 'mysql', true )
+                )
+            );
+        }
 
         foreach ( $abandoned as $cart ) {
+            if ( $scheduler_available ) {
+                $this->recovery_scheduler->ensure_next_step( $cart );
+                continue;
+            }
+
             $this->maybe_send_recovery_email( $cart );
         }
     }
 
-    private function issue_email_tokens( object $cart ): void {
-        $recovery_token    = cartlane_generate_token( 40 );
+    private function issue_email_tokens( object $cart, int $email_number ): bool {
+        $recovery_token = $this->token_service->issue_or_reuse( $cart );
+        if ( '' === $recovery_token ) {
+            return false;
+        }
+
         $unsubscribe_token = $this->stable_unsubscribe_token( $cart );
-        $now               = current_time( 'mysql', true );
+        $email_number       = $this->token_service->normalize_email_step( $email_number );
 
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-        $wpdb->update(
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Stable unsubscribe state belongs to the plugin-owned cart row.
+        $updated = $wpdb->update(
             $wpdb->prefix . 'wcf_abandoned_carts',
             [
-                'recovery_token'         => '',
-                'recovery_token_hash'    => cartlane_hash_token( $recovery_token ),
                 'unsubscribe_token_hash' => cartlane_hash_token( $unsubscribe_token ),
-                'updated_at'             => $now,
+                'updated_at'             => current_time( 'mysql', true ),
             ],
             [ 'id' => (int) $cart->id ],
-            [ '%s', '%s', '%s', '%s' ],
+            [ '%s', '%s' ],
             [ '%d' ]
         );
 
-        $cart->recovery_url_token    = $recovery_token;
-        $cart->unsubscribe_url_token = $unsubscribe_token;
-        $cart->recovery_token        = '';
+        if ( false === $updated ) {
+            return false;
+        }
+
+        $cart->recovery_url_token          = $recovery_token;
+        $cart->recovery_url_email_step     = $email_number;
+        $cart->recovery_url_step_signature = $this->token_service->sign_email_step( $recovery_token, $email_number );
+        $cart->unsubscribe_url_token       = $unsubscribe_token;
+
+        return true;
     }
 
     private function stable_unsubscribe_token( object $cart ): string {
@@ -292,106 +370,544 @@ class Cart_Tracker {
 
         if ( 'yes' === get_option( 'cartlane_abandon_require_marketing_consent', 'no' ) && 'accepted' !== (string) ( $cart->consent_status ?? 'unknown' ) ) {
             $this->mark_email_blocked( (int) $cart->id, cartlane_i18n_text( 'Marketing consent is required.', 'cartlane' ) );
+            $this->recovery_scheduler->cancel_cart( (int) $cart->id, max( 1, absint( $cart->recovery_cycle ?? 1 ) ) );
             return;
         }
 
         if ( $this->is_email_suppressed( (string) $cart->email ) ) {
             $this->mark_email_blocked( (int) $cart->id, cartlane_i18n_text( 'Customer unsubscribed from cart reminders.', 'cartlane' ) );
+            $this->recovery_scheduler->cancel_cart( (int) $cart->id, max( 1, absint( $cart->recovery_cycle ?? 1 ) ) );
             return;
         }
 
         if ( $this->is_below_min_cart_value( $cart ) ) {
             $this->mark_email_blocked( (int) $cart->id, cartlane_i18n_text( 'Cart total is below the minimum recovery value.', 'cartlane' ) );
+            $this->recovery_scheduler->cancel_cart( (int) $cart->id, max( 1, absint( $cart->recovery_cycle ?? 1 ) ) );
             return;
         }
 
-        if ( $this->is_in_email_backoff( $cart ) ) {
+        $emails_sent = max( 0, absint( $cart->emails_sent ?? 0 ) );
+        $step        = $this->sequence_registry->next_step( $cart, $emails_sent );
+        if ( ! is_array( $step ) ) {
+            $this->recovery_scheduler->mark_finished( (int) $cart->id );
             return;
         }
 
-        $emails_sent    = (int) $cart->emails_sent;
-        $last_activity  = strtotime( $cart->last_activity );
-        $now            = time();
-
-        // Email delays (in minutes, from last_activity)
-        $delays = [
-            1 => (int) get_option( 'cartlane_abandon_email_1_delay', 60 ),    // 1 hour
-            2 => (int) get_option( 'cartlane_abandon_email_2_delay', 1440 ),  // 24 hours
-            3 => (int) get_option( 'cartlane_abandon_email_3_delay', 4320 ),  // 72 hours
-        ];
-
-        $next_email = $emails_sent + 1;
-        if ( ! isset( $delays[ $next_email ] ) ) {
+        $eligibility = $this->rule_registry->evaluate( $cart, $step );
+        if ( is_wp_error( $eligibility ) && $this->is_rule_deferred( $eligibility ) ) {
+            $retry_at = $this->rule_retry_timestamp( $eligibility );
+            $position = absint( $step['position'] ?? 0 );
+            if ( $position > 0 && $retry_at > time() ) {
+                $this->mark_fallback_waiting( (int) $cart->id, $position, $retry_at );
+            }
+            return;
+        }
+        if ( is_wp_error( $eligibility ) || true !== $eligibility ) {
+            $message = is_wp_error( $eligibility )
+                ? $eligibility->get_error_message()
+                : cartlane_i18n_text( 'This cart is not eligible for the selected recovery sequence.', 'cartlane' );
+            $this->mark_email_blocked( (int) $cart->id, $message );
+            $this->recovery_scheduler->cancel_cart( (int) $cart->id, max( 1, absint( $cart->recovery_cycle ?? 1 ) ) );
             return;
         }
 
-        $send_after = $last_activity + ( $delays[ $next_email ] * 60 );
-        if ( $now < $send_after ) {
+        $last_activity = strtotime( sanitize_text_field( (string) ( $cart->last_activity ?? '' ) ) . ' UTC' );
+        if ( false === $last_activity ) {
+            $last_activity = time();
+        }
+
+        $next_email = absint( $step['position'] ?? 0 );
+        $send_after = max(
+            $last_activity + ( max( 0, (int) ( $step['delay_minutes'] ?? 0 ) ) * MINUTE_IN_SECONDS ),
+            $this->email_backoff_until( $cart )
+        );
+        if ( $next_email <= 0 ) {
+            return;
+        }
+        if ( time() < $send_after ) {
+            $this->mark_fallback_waiting( (int) $cart->id, $next_email, $send_after );
             return;
         }
 
-        $this->issue_email_tokens( $cart );
+        $cart->recovery_sequence_step = $step;
+        $cart->recovery_provider_key  = sanitize_key( (string) ( $step['provider_key'] ?? 'free' ) );
+        $cart->recovery_sequence_key  = sanitize_key( (string) ( $step['sequence_key'] ?? 'free-default' ) );
+        $this->persist_recovery_sequence_identity( $cart );
 
-        $recovery = new Email_Recovery();
-        $sent     = $recovery->send_email( $cart, $next_email );
+        if ( ! $this->claim_fallback_send( (int) $cart->id, max( 1, absint( $cart->recovery_cycle ?? 1 ) ), $next_email ) ) {
+            return;
+        }
 
+        if ( ! $this->issue_email_tokens( $cart, $next_email ) ) {
+            $this->record_email_failure( (int) $cart->id, cartlane_i18n_text( 'A secure recovery link could not be issued.', 'cartlane' ) );
+            return;
+        }
+        $this->event_registry->record(
+            'recovery_step_send_attempted',
+            $this->recovery_event_context( $cart, $step, 0, 'attempted', '', 'legacy' )
+        );
+        $sent = ( new Email_Recovery() )->send_email( $cart, $next_email );
         if ( $sent ) {
             global $wpdb;
-            $sent_at_column = "email_{$next_email}_sent_at";
-            $now            = current_time( 'mysql', true );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-            $wpdb->update(
+            $now     = current_time( 'mysql', true );
+            $data    = [
+                'emails_sent'           => $next_email,
+                'failed_email_attempts' => 0,
+                'last_email_error'      => '',
+                'updated_at'            => $now,
+            ];
+            $formats = [ '%d', '%d', '%s', '%s' ];
+
+            if ( $next_email <= 3 ) {
+                $data[ "email_{$next_email}_sent_at" ] = $now;
+                $formats[] = '%s';
+            }
+
+            $cart->emails_sent = $next_email;
+            $next_step         = $this->sequence_registry->next_step(
+                $cart,
+                $next_email,
+                sanitize_key( (string) ( $cart->recovery_provider_key ?? '' ) ),
+                sanitize_key( (string) ( $cart->recovery_sequence_key ?? '' ) )
+            );
+            if ( is_array( $next_step ) ) {
+                $next_position = absint( $next_step['position'] ?? 0 );
+                $next_delay    = max( 0, (int) ( $next_step['delay_minutes'] ?? 0 ) );
+                $next_due      = $last_activity + ( $next_delay * MINUTE_IN_SECONDS );
+
+                $data['recovery_schedule_status']   = 'complete';
+                $data['recovery_next_step']         = $next_position > 0 ? $next_position : null;
+                $data['recovery_next_scheduled_at'] = $next_position > 0 ? gmdate( 'Y-m-d H:i:s', $next_due ) : null;
+            } else {
+                $data['recovery_schedule_status']   = 'finished';
+                $data['recovery_next_step']         = null;
+                $data['recovery_next_scheduled_at'] = null;
+            }
+            $formats[] = '%s';
+            $formats[] = '%d';
+            $formats[] = '%s';
+
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Successful fallback delivery advances the exact claimed recovery row.
+            $updated = $wpdb->update(
                 $wpdb->prefix . 'wcf_abandoned_carts',
+                $data,
                 [
-                    'emails_sent'           => $next_email,
-                    $sent_at_column         => $now,
-                    'failed_email_attempts' => 0,
-                    'last_email_error'      => '',
-                    'updated_at'            => $now,
+                    'id'                       => (int) $cart->id,
+                    'recovery_schedule_status' => 'running',
                 ],
-                [ 'id' => (int) $cart->id ],
-                [ '%d', '%s', '%d', '%s', '%s' ],
-                [ '%d' ]
+                $formats,
+                [ '%d', '%s' ]
+            );
+            if ( 1 !== $updated ) {
+                return;
+            }
+
+            $this->event_registry->record(
+                'recovery_step_sent',
+                $this->recovery_event_context( $cart, $step, 0, 'sent' )
             );
             return;
         }
 
+        $this->record_email_failure( (int) $cart->id, cartlane_i18n_text( 'Email send failed.', 'cartlane' ) );
+        $this->event_registry->record(
+            'recovery_step_failed',
+            $this->recovery_event_context( $cart, $step, 0, 'failed', 'email_send_failed' )
+        );
+    }
+
+    public function send_scheduled_recovery_email(
+        int $cart_id,
+        int $recovery_cycle,
+        int $email_step,
+        int $attempt = 0,
+        string $provider_key = '',
+        string $sequence_key = ''
+    ): void {
+        if ( $cart_id <= 0
+            || $recovery_cycle <= 0
+            || $email_step <= 0
+            || $email_step > Recovery_Sequence_Registry::MAX_STEPS ) {
+            return;
+        }
+
+        if ( ! $this->is_enabled() ) {
+            $this->recovery_scheduler->cancel_cart( $cart_id, $recovery_cycle );
+            return;
+        }
+
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Exact Action Scheduler job lookup against the plugin-owned cart table.
+        $cart = $wpdb->get_row(
+            $wpdb->prepare(
+                "SELECT id, user_id, email, phone, cart_contents, cart_total, targeting_context, currency, status, recovery_token, recovery_token_hash, legacy_recovery_token_hash, recovery_token_version, recovery_token_issued_at, recovery_clicked_at, recovery_email_step, recovery_attribution_source, unsubscribe_token_hash, recovery_cycle, recovery_provider_key, recovery_sequence_key, recovery_schedule_status, recovery_next_step, recovery_next_scheduled_at, emails_sent, last_activity, consent_status, failed_email_attempts, updated_at, recovered_at, unsubscribed_at, expires_at
+                 FROM {$wpdb->prefix}wcf_abandoned_carts
+                 WHERE id = %d
+                 LIMIT 1",
+                $cart_id
+            )
+        );
+
+        if ( ! is_object( $cart )
+            || self::STATUS_ABANDONED !== sanitize_key( (string) ( $cart->status ?? '' ) )
+            || ! empty( $cart->recovered_at )
+            || ! empty( $cart->unsubscribed_at )
+            || absint( $cart->recovery_cycle ?? 1 ) !== $recovery_cycle ) {
+            $this->recovery_scheduler->cancel_cart( $cart_id, $recovery_cycle );
+            return;
+        }
+
+        $step = $this->sequence_registry->get_step(
+            $cart,
+            $email_step,
+            sanitize_key( $provider_key ),
+            sanitize_key( $sequence_key )
+        );
+        if ( ! is_array( $step ) ) {
+            $this->event_registry->record(
+                'recovery_step_skipped',
+                [
+                    'cart_id'      => $cart_id,
+                    'email_step'   => $email_step,
+                    'attempt'      => $attempt,
+                    'provider_key' => sanitize_key( $provider_key ),
+                    'sequence_key' => sanitize_key( $sequence_key ),
+                    'status'       => 'cancelled',
+                    'reason'       => 'sequence_unavailable',
+                ]
+            );
+            $this->recovery_scheduler->cancel_cart( $cart_id, $recovery_cycle );
+            return;
+        }
+
+        $provider_key = sanitize_key( (string) ( $step['provider_key'] ?? $provider_key ) );
+        $sequence_key = sanitize_key( (string) ( $step['sequence_key'] ?? $sequence_key ) );
+        $cart->recovery_sequence_step = $step;
+        $cart->recovery_provider_key  = $provider_key;
+        $cart->recovery_sequence_key  = $sequence_key;
+
+        $emails_sent = max( 0, absint( $cart->emails_sent ?? 0 ) );
+        if ( $emails_sent >= $email_step || ( $emails_sent + 1 ) !== $email_step ) {
+            $this->recovery_scheduler->mark_complete( $cart_id );
+            $cart->emails_sent = $emails_sent;
+            $this->recovery_scheduler->ensure_next_step( $cart );
+            return;
+        }
+
+        $last_activity = strtotime( sanitize_text_field( (string) $cart->last_activity ) . ' UTC' );
+        $delay_minutes = max( 0, (int) ( $step['delay_minutes'] ?? 0 ) );
+        if ( false !== $last_activity && time() < ( $last_activity + ( $delay_minutes * MINUTE_IN_SECONDS ) ) ) {
+            $this->recovery_scheduler->mark_complete( $cart_id );
+            $this->recovery_scheduler->defer_next_step( $cart );
+            return;
+        }
+
+        if ( 'yes' === get_option( 'cartlane_abandon_require_marketing_consent', 'no' )
+            && 'accepted' !== (string) ( $cart->consent_status ?? 'unknown' ) ) {
+            $this->mark_email_blocked( $cart_id, cartlane_i18n_text( 'Marketing consent is required.', 'cartlane' ) );
+            $this->recovery_scheduler->cancel_cart( $cart_id, $recovery_cycle );
+            return;
+        }
+
+        if ( $this->is_email_suppressed( (string) $cart->email ) ) {
+            $this->mark_email_blocked( $cart_id, cartlane_i18n_text( 'Customer unsubscribed from cart reminders.', 'cartlane' ) );
+            $this->recovery_scheduler->cancel_cart( $cart_id, $recovery_cycle );
+            return;
+        }
+
+        if ( $this->is_below_min_cart_value( $cart ) ) {
+            $this->mark_email_blocked( $cart_id, cartlane_i18n_text( 'Cart total is below the minimum recovery value.', 'cartlane' ) );
+            $this->recovery_scheduler->cancel_cart( $cart_id, $recovery_cycle );
+            return;
+        }
+
+        $eligibility = $this->rule_registry->evaluate( $cart, $step );
+        if ( is_wp_error( $eligibility ) && $this->is_rule_deferred( $eligibility ) ) {
+            $retry_at = $this->rule_retry_timestamp( $eligibility );
+            $error_data = $eligibility->get_error_data();
+            $defer_reason = is_array( $error_data )
+                ? sanitize_key( (string) ( $error_data['reason_code'] ?? 'rule_deferred' ) )
+                : 'rule_deferred';
+
+            if ( $retry_at > time() && $this->recovery_scheduler->defer_step( $cart, $step, $attempt, $retry_at ) ) {
+                $this->event_registry->record(
+                    'recovery_step_deferred',
+                    $this->recovery_event_context( $cart, $step, $attempt, 'deferred', $defer_reason )
+                );
+                return;
+            }
+        }
+        if ( is_wp_error( $eligibility ) || true !== $eligibility ) {
+            $message = is_wp_error( $eligibility )
+                ? $eligibility->get_error_message()
+                : cartlane_i18n_text( 'This cart is not eligible for the selected recovery sequence.', 'cartlane' );
+            $error_data = is_wp_error( $eligibility ) ? $eligibility->get_error_data() : [];
+            $reason = is_array( $error_data )
+                ? sanitize_key( (string) ( $error_data['reason_code'] ?? 'rule_rejected' ) )
+                : 'rule_rejected';
+            $this->mark_email_blocked( $cart_id, $message );
+            $this->event_registry->record(
+                'recovery_step_skipped',
+                $this->recovery_event_context( $cart, $step, $attempt, 'blocked', $reason )
+            );
+            $this->recovery_scheduler->cancel_cart( $cart_id, $recovery_cycle );
+            return;
+        }
+
+        if ( max( 0, absint( $cart->failed_email_attempts ?? 0 ) ) >= self::MAX_EMAIL_FAILURES ) {
+            $this->recovery_scheduler->schedule_retry(
+                $cart_id,
+                $recovery_cycle,
+                $email_step,
+                self::MAX_EMAIL_FAILURES,
+                $provider_key,
+                $sequence_key
+            );
+            return;
+        }
+
+        if ( $this->is_in_email_backoff( $cart ) ) {
+            $this->recovery_scheduler->schedule_retry(
+                $cart_id,
+                $recovery_cycle,
+                $email_step,
+                max( 1, $attempt + 1 ),
+                $provider_key,
+                $sequence_key
+            );
+            return;
+        }
+
+        if ( ! $this->claim_scheduled_send( $cart_id, $recovery_cycle, $email_step ) ) {
+            return;
+        }
+
+        if ( ! $this->issue_email_tokens( $cart, $email_step ) ) {
+            if ( $this->record_email_failure( $cart_id, cartlane_i18n_text( 'A secure recovery link could not be issued.', 'cartlane' ) ) ) {
+                $this->recovery_scheduler->schedule_retry(
+                    $cart_id,
+                    $recovery_cycle,
+                    $email_step,
+                    $attempt + 1,
+                    $provider_key,
+                    $sequence_key
+                );
+            }
+            return;
+        }
+
+        $this->event_registry->record(
+            'recovery_step_send_attempted',
+            $this->recovery_event_context( $cart, $step, $attempt, 'attempted', '', 'scheduled' )
+        );
+        $sent = ( new Email_Recovery() )->send_email( $cart, $email_step );
+        if ( ! $sent ) {
+            $this->event_registry->record(
+                'recovery_step_failed',
+                $this->recovery_event_context( $cart, $step, $attempt, 'failed', 'email_send_failed' )
+            );
+            if ( $this->record_email_failure( $cart_id, cartlane_i18n_text( 'Email send failed.', 'cartlane' ) ) ) {
+                $this->recovery_scheduler->schedule_retry(
+                    $cart_id,
+                    $recovery_cycle,
+                    $email_step,
+                    $attempt + 1,
+                    $provider_key,
+                    $sequence_key
+                );
+            }
+            return;
+        }
+
+        $now     = current_time( 'mysql', true );
+        $data    = [
+            'emails_sent'                => $email_step,
+            'failed_email_attempts'      => 0,
+            'last_email_error'           => '',
+            'recovery_schedule_status'   => 'complete',
+            'recovery_next_step'         => null,
+            'recovery_next_scheduled_at' => null,
+            'updated_at'                 => $now,
+        ];
+        $formats = [ '%d', '%d', '%s', '%s', '%d', '%s', '%s' ];
+
+        if ( $email_step <= 3 ) {
+            $data[ "email_{$email_step}_sent_at" ] = $now;
+            $formats[] = '%s';
+        }
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Exact successful send mutation against the plugin-owned cart row.
+        $updated = $wpdb->update(
+            $wpdb->prefix . 'wcf_abandoned_carts',
+            $data,
+            [
+                'id'                       => $cart_id,
+                'recovery_cycle'           => $recovery_cycle,
+                'status'                   => self::STATUS_ABANDONED,
+                'recovery_schedule_status' => 'running',
+            ],
+            $formats,
+            [ '%d', '%d', '%s', '%s' ]
+        );
+
+        if ( 1 !== $updated ) {
+            return;
+        }
+
+        $this->event_registry->record(
+            'recovery_step_sent',
+            $this->recovery_event_context( $cart, $step, $attempt, 'sent' )
+        );
+        $cart->emails_sent = $email_step;
+        $cart->updated_at  = $now;
+        $this->recovery_scheduler->ensure_next_step( $cart );
+    }
+
+    private function mark_fallback_waiting( int $cart_id, int $email_step, int $send_after ): void {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Conditional state update never overwrites a concurrently claimed running delivery.
         $wpdb->query(
             $wpdb->prepare(
                 "UPDATE {$wpdb->prefix}wcf_abandoned_carts
-                 SET failed_email_attempts = failed_email_attempts + 1,
-                     last_email_error = %s,
+                 SET recovery_schedule_status = %s,
+                     recovery_next_step = %d,
+                     recovery_next_scheduled_at = %s,
                      updated_at = %s
-                 WHERE id = %d",
-                cartlane_i18n_text( 'Email send failed.', 'cartlane' ),
+                 WHERE id = %d
+                   AND status = %s
+                   AND recovery_schedule_status IN (%s, %s, %s)",
+                'complete',
+                $email_step,
+                gmdate( 'Y-m-d H:i:s', $send_after ),
                 current_time( 'mysql', true ),
-                (int) $cart->id
+                $cart_id,
+                self::STATUS_ABANDONED,
+                'idle',
+                'complete',
+                'retrying'
             )
         );
     }
 
+    private function claim_fallback_send( int $cart_id, int $recovery_cycle, int $email_step ): bool {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic fallback claim prevents overlapping WP-Cron requests from sending the same step twice.
+        $claimed = $wpdb->query(
+            $wpdb->prepare(
+                "UPDATE {$wpdb->prefix}wcf_abandoned_carts
+                 SET recovery_schedule_status = %s,
+                     recovery_next_step = NULL,
+                     recovery_next_scheduled_at = NULL,
+                     updated_at = %s
+                 WHERE id = %d
+                   AND recovery_cycle = %d
+                   AND status = %s
+                   AND emails_sent = %d
+                   AND recovery_schedule_status IN (%s, %s, %s)",
+                'running',
+                current_time( 'mysql', true ),
+                $cart_id,
+                $recovery_cycle,
+                self::STATUS_ABANDONED,
+                $email_step - 1,
+                'idle',
+                'complete',
+                'retrying'
+            )
+        );
+
+        return 1 === $claimed;
+    }
+
+    private function claim_scheduled_send( int $cart_id, int $recovery_cycle, int $email_step ): bool {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic queue claim prevents concurrent workers from sending the same recovery step twice.
+        $claimed = $wpdb->query(
+            $wpdb->prepare(
+                "UPDATE {$wpdb->prefix}wcf_abandoned_carts
+                 SET recovery_schedule_status = %s,
+                     recovery_next_step = NULL,
+                     recovery_next_scheduled_at = NULL,
+                     updated_at = %s
+                 WHERE id = %d
+                   AND recovery_cycle = %d
+                   AND status = %s
+                   AND emails_sent = %d
+                   AND recovery_schedule_status IN (%s, %s)",
+                'running',
+                current_time( 'mysql', true ),
+                $cart_id,
+                $recovery_cycle,
+                self::STATUS_ABANDONED,
+                $email_step - 1,
+                'pending',
+                'retrying'
+            )
+        );
+
+        return 1 === $claimed;
+    }
+
+    private function record_email_failure( int $cart_id, string $message ): bool {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Failure state belongs to the exact claimed recovery row.
+        $updated = $wpdb->query(
+            $wpdb->prepare(
+                "UPDATE {$wpdb->prefix}wcf_abandoned_carts
+                 SET failed_email_attempts = failed_email_attempts + 1,
+                     last_email_error = %s,
+                     recovery_schedule_status = %s,
+                     recovery_next_step = NULL,
+                     recovery_next_scheduled_at = NULL,
+                     updated_at = %s
+                 WHERE id = %d
+                   AND status = %s
+                   AND recovery_schedule_status = %s",
+                sanitize_text_field( $message ),
+                'retrying',
+                current_time( 'mysql', true ),
+                $cart_id,
+                self::STATUS_ABANDONED,
+                'running'
+            )
+        );
+
+        return 1 === $updated;
+    }
+
     private function is_in_email_backoff( object $cart ): bool {
         $failures = max( 0, (int) ( $cart->failed_email_attempts ?? 0 ) );
-        if ( 0 === $failures ) {
-            return false;
-        }
-
         if ( $failures >= self::MAX_EMAIL_FAILURES ) {
             return true;
         }
 
-        $updated_at = strtotime( (string) ( $cart->updated_at ?? '' ) );
-        if ( ! $updated_at ) {
-            return false;
+        $backoff_until = $this->email_backoff_until( $cart );
+        return $backoff_until > time();
+    }
+
+    private function email_backoff_until( object $cart ): int {
+        $failures = max( 0, (int) ( $cart->failed_email_attempts ?? 0 ) );
+        if ( 0 === $failures ) {
+            return 0;
         }
 
-        $backoff_minutes = min( 240, 15 * ( 2 ** ( $failures - 1 ) ) );
-        return time() < ( $updated_at + ( $backoff_minutes * 60 ) );
+        $updated_at = strtotime( sanitize_text_field( (string) ( $cart->updated_at ?? '' ) ) . ' UTC' );
+        if ( false === $updated_at ) {
+            return 0;
+        }
+
+        $backoff_minutes = min( 240, 15 * ( 2 ** max( 0, $failures - 1 ) ) );
+        return $updated_at + ( $backoff_minutes * MINUTE_IN_SECONDS );
     }
 
     private function is_email_suppressed( string $email ): bool {
+        return self::is_email_suppressed_for_recovery( $email );
+    }
+
+    public static function is_email_suppressed_for_recovery( string $email ): bool {
         if ( ! is_email( $email ) ) {
             return true;
         }
@@ -526,125 +1042,234 @@ class Cart_Tracker {
     }
 
     public function handle_recovery_link(): void {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Recovery URL is a bearer token sent by email; WP nonces expire before customers open reminders.
-        $token = sanitize_text_field( wp_unslash( $_GET['cartlane_recover'] ?? '' ) );
-
-        if ( empty( $token ) ) {
+        $token = $this->recovery_request_value( 'cartlane_recover' );
+        if ( '' === $token ) {
             return;
         }
 
-        global $wpdb;
-        $token_hash = cartlane_hash_token( $token );
-        $now        = current_time( 'mysql', true );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-        $cart = $wpdb->get_row(
-            $wpdb->prepare(
-                "SELECT id, email, cart_contents, cart_total, status, recovery_token, recovery_token_hash, emails_sent, last_activity, session_key, unsubscribed_at, expires_at
-                 FROM {$wpdb->prefix}wcf_abandoned_carts
-                 WHERE status = %s
-                   AND (recovery_token_hash = %s OR recovery_token = %s)
-                   AND (expires_at IS NULL OR expires_at >= %s)
-                 LIMIT 1",
-                self::STATUS_ABANDONED,
-                $token_hash,
-                $token,
-                $now
-            )
+        $cart = $this->token_service->find_cart_by_token( $token );
+        if ( ! $cart || ! function_exists( 'WC' ) || ! WC()->cart ) {
+            return;
+        }
+
+        $email_step      = $this->recovery_email_step_from_request( $cart, $token );
+        $recovery_coupon = $this->recovery_coupon_from_request( $token, $email_step );
+        $clicked_at      = current_time( 'mysql', true );
+        $step            = $this->recovery_step_for_event( $cart, $email_step );
+        $event_context   = $this->recovery_event_context( $cart, $step, 0, 'recorded', '', 'recovery_link' );
+        $event_context['clicked_at'] = $clicked_at;
+        $this->event_registry->record( 'recovery_link_clicked', $event_context );
+
+        $policy = $this->restore_service->normalize_policy(
+            (string) get_option( 'cartlane_abandon_restore_policy', Cart_Restore_Service::POLICY_ASK )
         );
+        $choice            = sanitize_key( $this->recovery_request_value( 'cartlane_restore_choice' ) );
+        $has_current_items = $this->restore_service->has_current_items();
 
-        if ( ! $cart ) {
-            return;
-        }
-
-        $matches_hash = ! empty( $cart->recovery_token_hash ) && hash_equals( (string) $cart->recovery_token_hash, $token_hash );
-        $matches_legacy = ! empty( $cart->recovery_token ) && hash_equals( (string) $cart->recovery_token, $token );
-        if ( ! $matches_hash && ! $matches_legacy ) {
-            return;
-        }
-
-        if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
-            return;
-        }
-
-        $cart_contents = json_decode( $cart->cart_contents, true );
-        $restore_result = [
-            'restored' => 0,
-            'skipped'  => 0,
-            'errors'   => [],
-        ];
-
-        if ( is_array( $cart_contents ) ) {
-            WC()->cart->empty_cart();
-            foreach ( $cart_contents as $item ) {
-                $restored = $this->restore_cart_item( $item, $restore_result );
-                if ( ! $restored ) {
-                    ++$restore_result['skipped'];
-                }
+        if ( Cart_Restore_Service::POLICY_ASK === $policy && $has_current_items ) {
+            if ( '' === $choice ) {
+                $this->render_restore_choice( $cart, $token, $email_step, '', $recovery_coupon );
             }
+
+            $nonce = $this->recovery_request_value( 'cartlane_restore_nonce' );
+            if ( ! wp_verify_nonce( $nonce, 'cartlane_restore_' . cartlane_hash_token( $token ) ) ) {
+                $this->render_restore_choice(
+                    $cart,
+                    $token,
+                    $email_step,
+                    cartlane_i18n_text( 'The restore choice expired. Please choose again.', 'cartlane' ),
+                    $recovery_coupon
+                );
+            }
+
+            if ( ! in_array( $choice, [ Cart_Restore_Service::POLICY_MERGE, Cart_Restore_Service::POLICY_REPLACE, Cart_Restore_Service::POLICY_CURRENT ], true ) ) {
+                $this->render_restore_choice(
+                    $cart,
+                    $token,
+                    $email_step,
+                    cartlane_i18n_text( 'Choose how you want to continue.', 'cartlane' ),
+                    $recovery_coupon
+                );
+            }
+        } elseif ( Cart_Restore_Service::POLICY_ASK === $policy ) {
+            $choice = Cart_Restore_Service::POLICY_MERGE;
+        } else {
+            $choice = $policy;
         }
 
-        $email_num = (int) $cart->emails_sent;
-        $coupon_key = "cartlane_abandon_coupon_{$email_num}";
-        $coupon     = sanitize_text_field( (string) get_option( $coupon_key, '' ) );
-        $coupon_applied = $this->maybe_apply_recovery_coupon( $coupon );
-        $now = current_time( 'mysql', true );
+        $restore_result = $this->restore_service->restore( $cart, $choice );
+        $coupon_applied = false;
+        if ( (int) $restore_result['restored'] > 0 ) {
+            $provider_key = sanitize_key( (string) ( $cart->recovery_provider_key ?? 'free' ) );
+            $coupon       = $recovery_coupon;
+            if ( '' === $coupon && in_array( $provider_key, [ '', 'free' ], true ) ) {
+                $coupon_key = "cartlane_abandon_coupon_{$email_step}";
+                $coupon     = sanitize_text_field( (string) get_option( $coupon_key, '' ) );
+            }
+            $coupon_applied = $this->maybe_apply_recovery_coupon( $coupon );
+        }
 
-        global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-        $wpdb->update(
-            $wpdb->prefix . 'wcf_abandoned_carts',
-            [
-                'status'       => self::STATUS_ACTIVE,
-                'recovery_token'=> '',
-                'recovery_token_hash'=> null,
-                'last_activity'=> $now,
-                'updated_at'   => $now,
-                'last_email_error' => $restore_result['skipped'] > 0 ? implode( ' ', array_slice( $restore_result['errors'], 0, 3 ) ) : '',
-            ],
-            [ 'id' => (int) $cart->id ],
-            [ '%s', '%s', '%s', '%s', '%s', '%s' ],
-            [ '%d' ]
+        if ( ! $this->record_recovery_choice( $cart, $email_step, $clicked_at, $restore_result ) ) {
+            return;
+        }
+
+        $this->recovery_scheduler->cancel_cart(
+            absint( $cart->id ?? 0 ),
+            max( 1, absint( $cart->recovery_cycle ?? 1 ) )
         );
-        $this->track_recovery_click( $cart, $restore_result, $coupon_applied );
-        \CartLane\Modules\Analytics\Checkout_Cohort::restart();
 
-        wp_safe_redirect( wc_get_checkout_url() );
+        $cart->status                  = self::STATUS_ACTIVE;
+        $cart->recovery_clicked_at     = $clicked_at;
+        $cart->recovery_email_step     = $email_step;
+        $cart->validated_token_version = absint( $cart->validated_token_version ?? 0 );
+
+        if ( (int) $restore_result['restored'] > 0 ) {
+            $this->recovery_context->store(
+                $cart,
+                (int) $cart->validated_token_version,
+                $email_step,
+                $clicked_at
+            );
+            \CartLane\Modules\Analytics\Checkout\Cohort::restart();
+        }
+
+        if ( (int) $restore_result['restored'] > 0 ) {
+            $this->event_registry->record( 'recovery_cart_restored', $event_context );
+        }
+
+        if ( $coupon_applied ) {
+            $this->event_registry->record( 'recovery_coupon_applied', $event_context );
+        }
+
+        $this->track_recovery_click( $cart, $restore_result, $coupon_applied );
+        $this->add_restore_notices( $restore_result, $coupon_applied );
+
+        $redirect_url = (int) $restore_result['restored'] > 0
+            ? wc_get_checkout_url()
+            : wc_get_cart_url();
+        $redirect_url = add_query_arg( 'cartlane_recovery_result', '1', $redirect_url );
+        wp_safe_redirect( $redirect_url );
         exit;
     }
 
-    private function restore_cart_item( array $item, array &$result ): bool {
-        $product_id   = absint( $item['product_id'] ?? 0 );
-        $variation_id = absint( $item['variation_id'] ?? 0 );
-        $quantity     = max( 1, absint( $item['quantity'] ?? 1 ) );
-        $variation    = isset( $item['variation'] ) && is_array( $item['variation'] ) ? $item['variation'] : [];
-        $product      = wc_get_product( $variation_id > 0 ? $variation_id : $product_id );
+    private function recovery_request_value( string $key ): string {
+        // phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- The signed recovery token is validated before the request value is trusted, and restore form nonces are verified after the cart is resolved.
+        if ( isset( $_POST[ $key ] ) ) {
+            $value = sanitize_text_field( wp_unslash( $_POST[ $key ] ) );
+        } elseif ( isset( $_GET[ $key ] ) ) {
+            $value = sanitize_text_field( wp_unslash( $_GET[ $key ] ) );
+        } else {
+            $value = '';
+        }
+        // phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended
 
-        if ( ! $product || ! $product->exists() || ! $product->is_purchasable() ) {
-            $result['errors'][] = cartlane_i18n_text( 'An unavailable product was skipped.', 'cartlane' );
-            return false;
+        return $value;
+    }
+
+    private function render_restore_choice(
+        object $cart,
+        string $token,
+        int $email_step,
+        string $error = '',
+        string $recovery_coupon = ''
+    ): void {
+        $cart_contents = json_decode( (string) ( $cart->cart_contents ?? '' ), true );
+        $saved_count   = is_array( $cart_contents ) ? count( $cart_contents ) : 0;
+        $current_count = method_exists( WC()->cart, 'get_cart' ) ? count( (array) WC()->cart->get_cart() ) : 0;
+        $cartlane_restore_context = [
+            'token'            => $token,
+            'email_step'       => $email_step,
+            'step_signature'   => $this->recovery_request_value( 'cartlane_recovery_step_sig' ),
+            'coupon_code'       => sanitize_text_field( $recovery_coupon ),
+            'coupon_signature' => $this->recovery_request_value( 'cartlane_recovery_coupon_sig' ),
+            'nonce'            => wp_create_nonce( 'cartlane_restore_' . cartlane_hash_token( $token ) ),
+            'saved_count'      => $saved_count,
+            'current_count'    => $current_count,
+            'error'            => sanitize_text_field( $error ),
+            'cart_url'         => wc_get_cart_url(),
+        ];
+
+        nocache_headers();
+        require CARTLANE_PATH . 'templates/recovery/restore-choice.php';
+        exit;
+    }
+
+    private function record_recovery_choice( object $cart, int $email_step, string $clicked_at, array $restore_result ): bool {
+        global $wpdb;
+        $error_message = ! empty( $restore_result['errors'] )
+            ? implode( ' ', array_slice( (array) $restore_result['errors'], 0, 3 ) )
+            : '';
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Recovery choice state belongs to the exact plugin-owned cart row.
+        $updated = $wpdb->update(
+            $wpdb->prefix . 'wcf_abandoned_carts',
+            [
+                'status'                         => self::STATUS_ACTIVE,
+                'recovery_clicked_at'            => $clicked_at,
+                'recovery_email_step'            => $email_step,
+                'recovery_schedule_status'       => 'cancelled',
+                'recovery_next_step'             => null,
+                'recovery_next_scheduled_at'     => null,
+                'last_activity'                  => $clicked_at,
+                'updated_at'                     => $clicked_at,
+                'last_email_error'               => sanitize_text_field( $error_message ),
+            ],
+            [ 'id' => absint( $cart->id ?? 0 ) ],
+            [ '%s', '%s', '%d', '%s', '%d', '%s', '%s', '%s', '%s' ],
+            [ '%d' ]
+        );
+
+        return false !== $updated;
+    }
+
+    private function add_restore_notices( array $restore_result, bool $coupon_applied ): void {
+        if ( ! function_exists( 'wc_add_notice' ) ) {
+            return;
         }
 
-        if ( $variation_id > 0 ) {
-            $parent_id = absint( $product->get_parent_id() );
-            if ( $parent_id !== $product_id || ! $product instanceof \WC_Product_Variation ) {
-                $result['errors'][] = cartlane_i18n_text( 'An invalid variation was skipped.', 'cartlane' );
-                return false;
-            }
+        $policy   = sanitize_key( (string) ( $restore_result['policy'] ?? '' ) );
+        $restored = max( 0, (int) ( $restore_result['restored'] ?? 0 ) );
+        $skipped  = max( 0, (int) ( $restore_result['skipped'] ?? 0 ) );
+
+        if ( Cart_Restore_Service::POLICY_CURRENT === $policy ) {
+            wc_add_notice( cartlane_i18n_text( 'Your current cart was kept unchanged.', 'cartlane' ), 'notice' );
+            return;
         }
 
-        if ( ! $product->is_in_stock() || ! $product->has_enough_stock( $quantity ) ) {
-            $result['errors'][] = cartlane_i18n_text( 'An out-of-stock product was skipped.', 'cartlane' );
-            return false;
+        if ( $restored > 0 ) {
+            wc_add_notice( cartlane_i18n_text( 'Your saved cart items were restored.', 'cartlane' ), 'success' );
+        } else {
+            wc_add_notice( cartlane_i18n_text( 'No saved items could be restored.', 'cartlane' ), 'error' );
         }
 
-        $cart_item_key = WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $variation );
-        if ( ! $cart_item_key ) {
-            $result['errors'][] = cartlane_i18n_text( 'A product could not be restored.', 'cartlane' );
-            return false;
+        if ( $skipped > 0 ) {
+            wc_add_notice( cartlane_i18n_text( 'Some saved items were unavailable and were skipped.', 'cartlane' ), 'notice' );
         }
 
-        ++$result['restored'];
-        return true;
+        if ( $coupon_applied ) {
+            wc_add_notice( cartlane_i18n_text( 'The recovery coupon was applied.', 'cartlane' ), 'success' );
+        }
+    }
+
+    private function recovery_email_step_from_request( object $cart, string $token ): int {
+        $requested_step = absint( $this->recovery_request_value( 'cartlane_recovery_step' ) );
+        $signature      = $this->recovery_request_value( 'cartlane_recovery_step_sig' );
+
+        if ( $this->token_service->verify_email_step( $token, $requested_step, $signature ) ) {
+            return $requested_step;
+        }
+
+        $fallback = $this->token_service->normalize_email_step( (int) ( $cart->emails_sent ?? 0 ) );
+        return $fallback > 0 ? $fallback : 1;
+    }
+
+    private function recovery_coupon_from_request( string $token, int $email_step ): string {
+        $coupon_code = $this->recovery_request_value( 'cartlane_recovery_coupon' );
+        $signature   = $this->recovery_request_value( 'cartlane_recovery_coupon_sig' );
+
+        return $this->token_service->verify_coupon( $token, $email_step, $coupon_code, $signature )
+            ? sanitize_text_field( $coupon_code )
+            : '';
     }
 
     private function maybe_apply_recovery_coupon( string $coupon_code ): bool {
@@ -672,17 +1297,21 @@ class Cart_Tracker {
     }
 
     private function track_recovery_click( object $cart, array $restore_result, bool $coupon_applied ): void {
-        \CartLane\Modules\Analytics\Analytics_Recorder::record(
+        \CartLane\Modules\Analytics\Core\Recorder::record(
             'abandoned_cart_recovery_clicked',
             [
                 'analytics_session_id' => sanitize_text_field( (string) ( $cart->session_key ?? '' ) ),
                 'revenue'              => 0,
-                'cart_id'             => (int) $cart->id,
+                'cart_id'                => (int) $cart->id,
                 'email_hash'          => is_email( $cart->email ?? '' ) ? hash( 'sha256', strtolower( (string) $cart->email ) ) : '',
-                'emails_sent'         => (int) ( $cart->emails_sent ?? 0 ),
-                'items_restored'      => (int) ( $restore_result['restored'] ?? 0 ),
-                'items_skipped'       => (int) ( $restore_result['skipped'] ?? 0 ),
-                'coupon_applied'      => $coupon_applied,
+                'emails_sent'            => (int) ( $cart->emails_sent ?? 0 ),
+                'recovery_email_step'    => (int) ( $cart->recovery_email_step ?? 0 ),
+                'recovery_token_version' => (int) ( $cart->validated_token_version ?? $cart->recovery_token_version ?? 0 ),
+                'recovery_clicked_at'    => sanitize_text_field( (string) ( $cart->recovery_clicked_at ?? '' ) ),
+                'items_restored'         => (int) ( $restore_result['restored'] ?? 0 ),
+                'items_skipped'          => (int) ( $restore_result['skipped'] ?? 0 ),
+                'coupon_applied'         => $coupon_applied,
+                'restore_policy'         => sanitize_key( (string) ( $restore_result['policy'] ?? '' ) ),
             ]
         );
     }
@@ -700,7 +1329,7 @@ class Cart_Tracker {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $cart = $wpdb->get_row(
             $wpdb->prepare(
-                "SELECT id, email, recovery_token, unsubscribe_token_hash
+                "SELECT id, email, recovery_token, recovery_token_hash, legacy_recovery_token_hash, unsubscribe_token_hash, recovery_cycle, recovery_provider_key, recovery_sequence_key, recovery_email_step
                  FROM {$wpdb->prefix}wcf_abandoned_carts
                  WHERE id = %d OR unsubscribe_token_hash = %s OR recovery_token = %s
                  LIMIT 1",
@@ -723,6 +1352,7 @@ class Cart_Tracker {
 
         $now = current_time( 'mysql', true );
         $this->suppress_email( (string) $cart->email );
+        $this->recovery_scheduler->cancel_email( (string) $cart->email );
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $wpdb->query(
@@ -733,6 +1363,9 @@ class Cart_Tracker {
                      last_email_error = %s,
                      recovery_token = '',
                      recovery_token_hash = NULL,
+                     legacy_recovery_token_hash = NULL,
+                     recovery_token_version = NULL,
+                     recovery_token_issued_at = NULL,
                      unsubscribe_token_hash = NULL
                  WHERE email = %s",
                 $now,
@@ -756,6 +1389,13 @@ class Cart_Tracker {
             )
         );
 
+        $email_step = absint( $cart->recovery_email_step ?? 0 );
+        $step       = $this->recovery_step_for_event( $cart, $email_step );
+        $this->event_registry->record(
+            'recovery_unsubscribed',
+            $this->recovery_event_context( $cart, $step, 0, 'unsubscribed', 'customer_unsubscribed', 'unsubscribe_link' )
+        );
+
         wp_safe_redirect( home_url( '/?cartlane_unsubscribed=1' ) );
         exit;
     }
@@ -774,108 +1414,7 @@ class Cart_Tracker {
     }
 
     private function mark_recovered_order( $order, bool $payment_confirmed ): void {
-        if ( ! $order instanceof \WC_Order || ! $this->is_authoritative_recovered_order( $order, $payment_confirmed ) ) {
-            return;
-        }
-
-        $email = $order->get_billing_email();
-        if ( ! $email ) {
-            return;
-        }
-
-        $recovered_at = current_time( 'mysql', true );
-        $cart_id      = $this->get_recoverable_cart_id_for_email( $email );
-
-        if ( $cart_id <= 0 ) {
-            return;
-        }
-
-        global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-        $updated = $wpdb->query(
-            $wpdb->prepare(
-                "UPDATE {$wpdb->prefix}wcf_abandoned_carts
-                 SET status = %s,
-                     recovered_at = %s,
-                     order_id = %d,
-                     recovered_revenue = %f,
-                     updated_at = %s
-                 WHERE id = %d
-                   AND recovered_at IS NULL",
-                self::STATUS_RECOVERED,
-                $recovered_at,
-                (int) $order->get_id(),
-                (float) $order->get_total(),
-                $recovered_at,
-                $cart_id
-            )
-        );
-
-        if ( $updated > 0 ) {
-            $this->delete_recoverable_cart_id_cache( $email );
-
-            \CartLane\Modules\Analytics\Analytics_Recorder::record(
-                'cart_recovered',
-                [
-                    'order_id'     => absint( $order->get_id() ),
-                    'user_id'      => absint( $order->get_customer_id() ),
-                    'revenue'      => (float) $order->get_total(),
-                    'order_status' => method_exists( $order, 'get_status' ) ? sanitize_key( (string) $order->get_status() ) : '',
-                    'currency'     => \CartLane\Core\Currency::order_currency( $order ),
-                ]
-            );
-        }
-    }
-
-    private function get_recoverable_cart_id_for_email( string $email ): int {
-        $email     = sanitize_email( $email );
-        $cache_key = $this->recoverable_cart_cache_key( $email );
-        $found     = false;
-        $cached    = wp_cache_get( $cache_key, self::RECOVERABLE_CART_CACHE_GROUP, false, $found );
-
-        if ( $found ) {
-            return absint( $cached );
-        }
-
-        global $wpdb;
-
-        // Recovery-link flow sets status to active before checkout. Prefer that exact
-        // recent flow; otherwise attribute only the latest eligible abandoned cart.
-        $cart_id = absint(
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Plugin-owned custom table lookup cached by sanitized email hash.
-            $wpdb->get_var(
-                $wpdb->prepare(
-                    "SELECT id
-                     FROM {$wpdb->prefix}wcf_abandoned_carts
-                     WHERE email = %s
-                       AND recovered_at IS NULL
-                       AND (
-                            status = %s
-                            OR ( status = %s AND emails_sent > 0 )
-                       )
-                     ORDER BY CASE WHEN status = %s THEN 0 ELSE 1 END,
-                              last_activity DESC,
-                              id DESC
-                     LIMIT 1",
-                    $email,
-                    self::STATUS_ABANDONED,
-                    self::STATUS_ACTIVE,
-                    self::STATUS_ACTIVE
-                )
-            )
-        );
-
-        wp_cache_set( $cache_key, $cart_id, self::RECOVERABLE_CART_CACHE_GROUP, self::RECOVERABLE_CART_CACHE_TTL );
-
-        return $cart_id;
-    }
-
-    private function delete_recoverable_cart_id_cache( string $email ): void {
-        wp_cache_delete( $this->recoverable_cart_cache_key( sanitize_email( $email ) ), self::RECOVERABLE_CART_CACHE_GROUP );
-    }
-
-    private function recoverable_cart_cache_key( string $email ): string {
-        return 'recoverable_cart_id_' . hash( 'sha256', strtolower( sanitize_email( $email ) ) );
+        $this->recovery_attribution->mark_order_recovered( $order, $payment_confirmed );
     }
 
     public function mark_recovered_by_order_id( int $order_id, bool $payment_confirmed = false ): void {
@@ -889,20 +1428,22 @@ class Cart_Tracker {
         }
     }
 
-    private function is_authoritative_recovered_order( \WC_Order $order, bool $payment_confirmed ): bool {
-        if ( $payment_confirmed ) {
-            return true;
+    public function persist_recovery_context_to_order( $order ): void {
+        if ( $order instanceof \WC_Order ) {
+            $this->recovery_context->persist_to_order( $order, false );
+        }
+    }
+
+    public function persist_recovery_context_to_saved_order( $order ): void {
+        if ( ! $order instanceof \WC_Order ) {
+            return;
         }
 
-        $status = method_exists( $order, 'get_status' )
-            ? sanitize_key( (string) $order->get_status() )
-            : '';
-
-        if ( in_array( $status, [ 'processing', 'completed' ], true ) ) {
-            return true;
+        if ( ! $this->recovery_context->persist_to_order( $order, true ) ) {
+            return;
         }
 
-        return method_exists( $order, 'is_paid' ) && $order->is_paid();
+        $this->record_order_created_event( $order );
     }
 
     // ── Admin Data Methods ────────────────────────────────────────────────────
@@ -916,9 +1457,9 @@ class Cart_Tracker {
         $params = array_merge( $filter['params'], [ $limit, $offset ] );
 
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned table and internally generated WHERE fragments; values remain prepared.
-        return $wpdb->get_results(
+        $rows = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT id, email, phone, cart_total, recovered_revenue, currency, status, emails_sent, last_activity, recovered_at, consent_status, source, order_id, failed_email_attempts, created_at, updated_at
+                "SELECT id, email, phone, cart_total, recovered_revenue, currency, status, emails_sent, last_activity, recovered_at, consent_status, source, order_id, failed_email_attempts, recovery_schedule_status, recovery_next_step, recovery_next_scheduled_at, created_at, updated_at
                  FROM {$wpdb->prefix}wcf_abandoned_carts
                  {$filter['where']}
                  ORDER BY last_activity DESC
@@ -927,6 +1468,27 @@ class Cart_Tracker {
             )
         );
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,PluginCheck.Security.DirectDB.UnescapedDBParameter
+
+        return array_map( [ $this, 'prepare_admin_cart_row' ], is_array( $rows ) ? $rows : [] );
+    }
+
+    private function prepare_admin_cart_row( object $row ): object {
+        $email = is_email( $row->email ?? '' ) ? (string) $row->email : '';
+
+        $row->avatar_url = '' !== $email
+            ? esc_url_raw(
+                get_avatar_url(
+                    $email,
+                    [
+                        'size'    => 64,
+                        'default' => '404',
+                        'rating'  => 'g',
+                    ]
+                )
+            )
+            : '';
+
+        return $row;
     }
 
     public function count_abandoned_carts( string $status = '', string $search = '', string $date_from = '', string $date_to = '' ): int {
@@ -950,7 +1512,7 @@ class Cart_Tracker {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $cart = $wpdb->get_row(
             $wpdb->prepare(
-                "SELECT id, user_id, email, phone, cart_contents, cart_total, recovered_revenue, currency, status, recovery_token, emails_sent, last_activity, recovered_at, consent_status, source, session_key, order_id, email_1_sent_at, email_2_sent_at, email_3_sent_at, last_email_error, failed_email_attempts, unsubscribed_at, expires_at, created_at, updated_at
+                "SELECT id, user_id, email, phone, cart_contents, cart_total, recovered_revenue, currency, status, recovery_token, emails_sent, last_activity, recovered_at, consent_status, source, session_key, order_id, email_1_sent_at, email_2_sent_at, email_3_sent_at, last_email_error, failed_email_attempts, recovery_schedule_status, recovery_next_step, recovery_next_scheduled_at, unsubscribed_at, expires_at, created_at, updated_at
                  FROM {$wpdb->prefix}wcf_abandoned_carts
                  WHERE id = %d
                  LIMIT 1",
@@ -970,6 +1532,7 @@ class Cart_Tracker {
         $cart['emails_sent']           = (int) $cart['emails_sent'];
         $cart['order_id']              = (int) $cart['order_id'];
         $cart['failed_email_attempts'] = (int) $cart['failed_email_attempts'];
+        $cart['recovery_next_step']    = (int) ( $cart['recovery_next_step'] ?? 0 );
         $cart['items']                 = $this->summarize_cart_contents( (string) $cart['cart_contents'] );
         $cart['customer']              = [
             'email'           => (string) $cart['email'],
@@ -984,12 +1547,20 @@ class Cart_Tracker {
             'currency'   => (string) $cart['currency'],
         ];
         $cart['timeline']              = [
-            'captured_at'      => $cart['created_at'],
-            'last_activity'    => $cart['last_activity'],
-            'email_1_sent_at'  => $cart['email_1_sent_at'],
-            'email_2_sent_at'  => $cart['email_2_sent_at'],
-            'email_3_sent_at'  => $cart['email_3_sent_at'],
-            'recovered_at'     => $cart['recovered_at'],
+            'captured_at'              => $cart['created_at'],
+            'last_activity'            => $cart['last_activity'],
+            'email_1_sent_at'          => $cart['email_1_sent_at'],
+            'email_2_sent_at'          => $cart['email_2_sent_at'],
+            'email_3_sent_at'          => $cart['email_3_sent_at'],
+            'next_scheduled_at'        => $cart['recovery_next_scheduled_at'],
+            'recovered_at'             => $cart['recovered_at'],
+        ];
+        $cart['delivery']              = [
+            'status'            => sanitize_key( (string) ( $cart['recovery_schedule_status'] ?? '' ) ),
+            'next_email_step'   => (int) ( $cart['recovery_next_step'] ?? 0 ),
+            'next_scheduled_at' => $cart['recovery_next_scheduled_at'],
+            'failed_attempts'   => (int) $cart['failed_email_attempts'],
+            'last_error'        => (string) $cart['last_email_error'],
         ];
         unset( $cart['cart_contents'], $cart['recovery_token'], $cart['session_key'] );
 
@@ -1002,6 +1573,8 @@ class Cart_Tracker {
         if ( $id <= 0 ) {
             return false;
         }
+
+        $this->recovery_scheduler->cancel_cart( $id );
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $deleted = $wpdb->delete(
@@ -1023,7 +1596,7 @@ class Cart_Tracker {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $cart = $wpdb->get_row(
             $wpdb->prepare(
-                "SELECT id, email, phone, cart_contents, cart_total, currency, status, recovery_token, recovery_token_hash, unsubscribe_token_hash, emails_sent, last_activity, consent_status, failed_email_attempts, updated_at, unsubscribed_at
+                "SELECT id, user_id, email, phone, cart_contents, cart_total, targeting_context, currency, status, recovery_token, recovery_token_hash, legacy_recovery_token_hash, recovery_token_version, recovery_token_issued_at, recovery_clicked_at, recovery_email_step, recovery_attribution_source, unsubscribe_token_hash, recovery_cycle, recovery_provider_key, recovery_sequence_key, recovery_schedule_status, recovery_next_step, recovery_next_scheduled_at, emails_sent, last_activity, consent_status, failed_email_attempts, updated_at, unsubscribed_at, expires_at
                  FROM {$wpdb->prefix}wcf_abandoned_carts
                  WHERE id = %d
                  LIMIT 1",
@@ -1051,15 +1624,41 @@ class Cart_Tracker {
             return new \WP_Error( 'cartlane_abandoned_email_blocked', cartlane_i18n_text( 'Cart total is below the minimum recovery value.', 'cartlane' ), [ 'status' => 403 ] );
         }
 
-        $email_number = in_array( $email_number, [ 1, 2, 3 ], true )
-            ? $email_number
-            : min( 3, max( 1, (int) $cart->emails_sent + 1 ) );
+        $provider_key = sanitize_key( (string) ( $cart->recovery_provider_key ?? '' ) );
+        $sequence_key = sanitize_key( (string) ( $cart->recovery_sequence_key ?? '' ) );
+        $step = $email_number > 0
+            ? $this->sequence_registry->get_step( $cart, $email_number, $provider_key, $sequence_key )
+            : $this->sequence_registry->next_step( $cart, max( 0, absint( $cart->emails_sent ?? 0 ) ), $provider_key, $sequence_key );
 
-        $this->issue_email_tokens( $cart );
+        if ( ! is_array( $step ) ) {
+            return new \WP_Error( 'cartlane_abandoned_step_not_found', cartlane_i18n_text( 'Recovery email step not found.', 'cartlane' ), [ 'status' => 404 ] );
+        }
 
-        $recovery = new Email_Recovery();
-        $sent     = $recovery->send_email( $cart, $email_number );
+        $eligibility = $this->rule_registry->evaluate( $cart, $step );
+        if ( is_wp_error( $eligibility ) ) {
+            return $eligibility;
+        }
+        if ( true !== $eligibility ) {
+            return new \WP_Error( 'cartlane_abandoned_email_blocked', cartlane_i18n_text( 'This cart is not eligible for the selected recovery sequence.', 'cartlane' ), [ 'status' => 403 ] );
+        }
 
+        $email_number = absint( $step['position'] ?? 0 );
+        $cart->recovery_sequence_step = $step;
+        $cart->recovery_provider_key  = sanitize_key( (string) ( $step['provider_key'] ?? 'free' ) );
+        $cart->recovery_sequence_key  = sanitize_key( (string) ( $step['sequence_key'] ?? 'free-default' ) );
+        $this->persist_recovery_sequence_identity( $cart );
+
+        $this->recovery_scheduler->cancel_cart( $id, max( 1, absint( $cart->recovery_cycle ?? 1 ) ) );
+
+        if ( ! $this->issue_email_tokens( $cart, $email_number ) ) {
+            return new \WP_Error( 'cartlane_abandoned_token_failed', cartlane_i18n_text( 'A secure recovery link could not be issued.', 'cartlane' ), [ 'status' => 500 ] );
+        }
+
+        $this->event_registry->record(
+            'recovery_step_send_attempted',
+            $this->recovery_event_context( $cart, $step, 0, 'attempted', '', 'manual' )
+        );
+        $sent = ( new Email_Recovery() )->send_email( $cart, $email_number );
         if ( ! $sent ) {
             $now = current_time( 'mysql', true );
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -1076,26 +1675,47 @@ class Cart_Tracker {
                 )
             );
 
+            $this->event_registry->record(
+                'recovery_step_failed',
+                $this->recovery_event_context( $cart, $step, 0, 'failed', 'manual_send_failed' )
+            );
+            $this->recovery_scheduler->ensure_next_step( $cart );
+
             return new \WP_Error( 'cartlane_abandoned_email_failed', cartlane_i18n_text( 'Failed to send email. Check your mail configuration.', 'cartlane' ), [ 'status' => 500 ] );
         }
 
-        $sent_at_column = "email_{$email_number}_sent_at";
-        $now            = current_time( 'mysql', true );
+        $now     = current_time( 'mysql', true );
+        $data    = [
+            'status'                => self::STATUS_ABANDONED,
+            'emails_sent'           => max( (int) $cart->emails_sent, $email_number ),
+            'failed_email_attempts' => 0,
+            'last_email_error'      => '',
+            'updated_at'            => $now,
+        ];
+        $formats = [ '%s', '%d', '%d', '%s', '%s' ];
+
+        if ( $email_number <= 3 ) {
+            $data[ "email_{$email_number}_sent_at" ] = $now;
+            $formats[] = '%s';
+        }
+
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $wpdb->update(
             $wpdb->prefix . 'wcf_abandoned_carts',
-            [
-                'status'                => self::STATUS_ABANDONED,
-                'emails_sent'           => max( (int) $cart->emails_sent, $email_number ),
-                $sent_at_column         => $now,
-                'failed_email_attempts' => 0,
-                'last_email_error'      => '',
-                'updated_at'            => $now,
-            ],
+            $data,
             [ 'id' => $id ],
-            [ '%s', '%d', '%s', '%d', '%s', '%s' ],
+            $formats,
             [ '%d' ]
         );
+
+        $this->event_registry->record(
+            'recovery_step_sent',
+            $this->recovery_event_context( $cart, $step, 0, 'sent' )
+        );
+        $cart->status      = self::STATUS_ABANDONED;
+        $cart->emails_sent = max( (int) $cart->emails_sent, $email_number );
+        $cart->updated_at  = $now;
+        $this->recovery_scheduler->ensure_next_step( $cart );
 
         return [
             'sent'         => true,
@@ -1103,6 +1723,140 @@ class Cart_Tracker {
             'email_number' => $email_number,
             'sent_at'      => $now,
         ];
+    }
+
+    private function persist_recovery_sequence_identity( object $cart ): void {
+        $cart_id      = absint( $cart->id ?? 0 );
+        $provider_key = sanitize_key( (string) ( $cart->recovery_provider_key ?? '' ) );
+        $sequence_key = sanitize_key( (string) ( $cart->recovery_sequence_key ?? '' ) );
+
+        if ( $cart_id <= 0 || '' === $provider_key || '' === $sequence_key ) {
+            return;
+        }
+
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Sequence identity belongs to the plugin-owned recovery row.
+        $wpdb->update(
+            $wpdb->prefix . 'wcf_abandoned_carts',
+            [
+                'recovery_provider_key' => $provider_key,
+                'recovery_sequence_key' => $sequence_key,
+                'updated_at'            => current_time( 'mysql', true ),
+            ],
+            [ 'id' => $cart_id ],
+            [ '%s', '%s', '%s' ],
+            [ '%d' ]
+        );
+    }
+
+    private function recovery_event_context(
+        object $cart,
+        array $step,
+        int $attempt,
+        string $status,
+        string $reason = '',
+        string $source = ''
+    ): array {
+        return [
+            'cart_id'        => absint( $cart->id ?? 0 ),
+            'campaign_id'    => absint( $step['campaign_id'] ?? 0 ),
+            'step_id'        => absint( $step['step_id'] ?? 0 ),
+            'email_step'     => absint( $step['position'] ?? 0 ),
+            'step_order'     => absint( $step['step_order'] ?? $step['position'] ?? 0 ),
+            'recovery_cycle' => max( 1, absint( $cart->recovery_cycle ?? 1 ) ),
+            'attempt'        => max( 0, $attempt ),
+            'provider_key'   => sanitize_key( (string) ( $step['provider_key'] ?? 'free' ) ),
+            'sequence_key'   => sanitize_key( (string) ( $step['sequence_key'] ?? 'free-default' ) ),
+            'status'         => sanitize_key( $status ),
+            'reason'         => sanitize_key( $reason ),
+            'source'         => sanitize_key( $source ),
+        ];
+    }
+
+    private function recovery_step_for_event( object $cart, int $email_step ): array {
+        $provider_key = sanitize_key( (string) ( $cart->recovery_provider_key ?? '' ) );
+        $sequence_key = sanitize_key( (string) ( $cart->recovery_sequence_key ?? '' ) );
+        $step = $this->sequence_registry->get_step( $cart, $email_step, $provider_key, $sequence_key );
+
+        if ( is_array( $step ) ) {
+            return $step;
+        }
+
+        return [
+            'position'     => $email_step,
+            'step_order'   => $email_step,
+            'provider_key' => $provider_key,
+            'sequence_key' => $sequence_key,
+            'campaign_id'  => 0,
+            'step_id'      => 0,
+        ];
+    }
+
+    private function record_order_created_event( \WC_Order $order ): void {
+        $context = $this->recovery_context->from_order( $order );
+        $cart_id = absint( $context['cart_id'] ?? 0 );
+        if ( $cart_id <= 0 || Recovery_Context::SOURCE_EXACT !== ( $context['attribution_source'] ?? '' ) ) {
+            return;
+        }
+
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Exact recovery analytics lookup for one plugin-owned cart row.
+        $cart = $wpdb->get_row(
+            $wpdb->prepare(
+                "SELECT id, recovery_cycle, recovery_provider_key, recovery_sequence_key FROM {$wpdb->prefix}wcf_abandoned_carts WHERE id = %d LIMIT 1",
+                $cart_id
+            )
+        );
+        if ( ! is_object( $cart ) ) {
+            return;
+        }
+
+        $step          = $this->recovery_step_for_event( $cart, absint( $context['email_step'] ?? 0 ) );
+        $event_context = $this->recovery_event_context( $cart, $step, 0, 'created', '', 'checkout' );
+        $event_context['order_id'] = absint( $order->get_id() );
+        $event_context['attribution_source'] = Recovery_Context::SOURCE_EXACT;
+        $event_context['currency'] = method_exists( $order, 'get_currency' )
+            ? sanitize_text_field( (string) $order->get_currency() )
+            : '';
+        $event_context['clicked_at'] = sanitize_text_field( (string) ( $context['clicked_at'] ?? '' ) );
+        $this->event_registry->record( 'recovery_order_created', $event_context );
+    }
+
+    private function capture_targeting_context( ?int $user_id ): array {
+        $coupon_applied = false;
+        $billing_country = '';
+        $shipping_country = '';
+
+        if ( function_exists( 'WC' ) && WC() ) {
+            if ( WC()->cart && method_exists( WC()->cart, 'get_applied_coupons' ) ) {
+                $coupon_applied = ! empty( WC()->cart->get_applied_coupons() );
+            }
+
+            if ( WC()->customer ) {
+                $billing_country = method_exists( WC()->customer, 'get_billing_country' )
+                    ? strtoupper( sanitize_text_field( (string) WC()->customer->get_billing_country() ) )
+                    : '';
+                $shipping_country = method_exists( WC()->customer, 'get_shipping_country' )
+                    ? strtoupper( sanitize_text_field( (string) WC()->customer->get_shipping_country() ) )
+                    : '';
+            }
+        }
+
+        return [
+            'user_id'          => max( 0, absint( $user_id ) ),
+            'coupon_applied'   => $coupon_applied,
+            'billing_country'  => 2 === strlen( $billing_country ) ? $billing_country : '',
+            'shipping_country' => 2 === strlen( $shipping_country ) ? $shipping_country : '',
+        ];
+    }
+
+    private function is_rule_deferred( \WP_Error $error ): bool {
+        return 'cartlane_recovery_rule_deferred' === $error->get_error_code();
+    }
+
+    private function rule_retry_timestamp( \WP_Error $error ): int {
+        $data = $error->get_error_data();
+        return is_array( $data ) ? absint( $data['retry_at'] ?? 0 ) : 0;
     }
 
     private function is_below_min_cart_value( object $cart ): bool {
@@ -1273,17 +2027,16 @@ class Cart_Tracker {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $top_recovering_email = $wpdb->get_row(
             $wpdb->prepare(
-                "SELECT emails_sent AS email_number,
-                        COUNT(*) AS recovered_count,
-                        SUM(CASE WHEN recovered_revenue > 0 THEN recovered_revenue ELSE cart_total END) AS recovered_revenue
+                "SELECT recovery_email_step AS email_number,
+                        COUNT(*) AS recovered_count
                  FROM {$wpdb->prefix}wcf_abandoned_carts
                  WHERE status = %s
-                   AND emails_sent BETWEEN 1 AND 3
+                   AND recovery_email_step BETWEEN 1 AND 3
                    AND (source IS NULL OR source <> %s)
                    AND last_activity >= %s
                    AND last_activity <= %s
-                 GROUP BY emails_sent
-                 ORDER BY recovered_count DESC, recovered_revenue DESC, email_number ASC
+                 GROUP BY recovery_email_step
+                 ORDER BY recovered_count DESC, email_number ASC
                  LIMIT 1",
                 self::STATUS_RECOVERED,
                 'privacy_erasure',
@@ -1293,23 +2046,30 @@ class Cart_Tracker {
             ARRAY_A
         );
         $top_email_number = is_array( $top_recovering_email ) ? absint( $top_recovering_email['email_number'] ?? 0 ) : 0;
+        $top_email_revenue_by_currency = $top_email_number > 0
+            ? $this->recovered_revenue_for_step_by_currency( $top_email_number, $query_date_from, $query_date_to )
+            : [];
         $email_delays     = [
             1 => (int) get_option( 'cartlane_abandon_email_1_delay', 60 ),
             2 => (int) get_option( 'cartlane_abandon_email_2_delay', 1440 ),
             3 => (int) get_option( 'cartlane_abandon_email_3_delay', 4320 ),
         ];
 
+        $total_recoverable = $total_abandoned + $total_recovered;
+        $revenue_by_currency = $this->recovered_revenue_by_currency( $recovered_filter );
+        $store_currency      = \CartLane\Core\Currency::code();
+        $recovered_revenue   = (float) ( $revenue_by_currency[ $store_currency ] ?? 0 );
+
         return [
             'total_captured' => $total_captured,
             'total_abandoned' => $total_abandoned,
             'total_recovered' => $total_recovered,
-            'recovery_rate'   => $total_abandoned > 0 ? round( ( $total_recovered / $total_abandoned ) * 100, 2 ) : 0.0,
+            'recovery_eligible' => $total_recoverable,
+            'recovery_rate'   => $total_recoverable > 0 ? min( 100.0, round( ( $total_recovered / $total_recoverable ) * 100, 2 ) ) : 0.0,
             'emails_sent'     => $emails_sent,
             'email_failures'  => $email_failures,
-            'revenue_recovered' => (float) $get_var(
-                "SELECT SUM(CASE WHEN recovered_revenue > 0 THEN recovered_revenue ELSE cart_total END) FROM {$wpdb->prefix}wcf_abandoned_carts {$recovered_filter['where']}",
-                $recovered_filter['params']
-            ),
+            'revenue_recovered' => $recovered_revenue,
+            'revenue_recovered_by_currency' => $revenue_by_currency,
             'view_label' => $this->get_admin_view_label( $date_from, $date_to ),
             'top_recovering_email' => $top_email_number > 0
                 ? [
@@ -1320,10 +2080,72 @@ class Cart_Tracker {
                         $top_email_number
                     ),
                     'recovered_count'   => absint( $top_recovering_email['recovered_count'] ?? 0 ),
-                    'recovered_revenue' => (float) ( $top_recovering_email['recovered_revenue'] ?? 0 ),
+                    'recovered_revenue' => (float) ( $top_email_revenue_by_currency[ $store_currency ] ?? 0 ),
+                    'recovered_revenue_by_currency' => $top_email_revenue_by_currency,
                     'delay_minutes'     => max( 0, $email_delays[ $top_email_number ] ?? 0 ),
                 ]
                 : null,
         ];
+    }
+
+    /**
+     * @return array<string,float>
+     */
+    private function recovered_revenue_for_step_by_currency( int $step, string $date_from, string $date_to ): array {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Bounded aggregate over exact recovered step and currency.
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT currency, SUM(COALESCE(recovered_revenue, cart_total, 0)) AS revenue
+                 FROM {$wpdb->prefix}wcf_abandoned_carts
+                 WHERE status = %s
+                   AND recovery_email_step = %d
+                   AND (source IS NULL OR source <> %s)
+                   AND last_activity >= %s
+                   AND last_activity <= %s
+                 GROUP BY currency",
+                self::STATUS_RECOVERED,
+                $step,
+                'privacy_erasure',
+                $date_from,
+                $date_to
+            ),
+            ARRAY_A
+        );
+
+        $totals = [];
+        foreach ( is_array( $rows ) ? $rows : [] as $row ) {
+            $currency = \CartLane\Core\Currency::code( (string) ( $row['currency'] ?? '' ) );
+            $totals[ $currency ] = (float) ( $row['revenue'] ?? 0 );
+        }
+        ksort( $totals );
+        return $totals;
+    }
+
+    /**
+     * @param array{where:string,params:array<int,mixed>} $filter
+     * @return array<string,float>
+     */
+    private function recovered_revenue_by_currency( array $filter ): array {
+        global $wpdb;
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned table; dynamic WHERE is internally generated and values remain prepared.
+        $sql = "SELECT currency, SUM(COALESCE(recovered_revenue, cart_total, 0)) AS revenue
+                FROM {$wpdb->prefix}wcf_abandoned_carts
+                {$filter['where']}
+                GROUP BY currency";
+        $rows = empty( $filter['params'] )
+            ? $wpdb->get_results( $sql, ARRAY_A )
+            : $wpdb->get_results( $wpdb->prepare( $sql, ...$filter['params'] ), ARRAY_A );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter
+
+        $totals = [];
+        foreach ( is_array( $rows ) ? $rows : [] as $row ) {
+            $currency = \CartLane\Core\Currency::code( (string) ( $row['currency'] ?? '' ) );
+            $totals[ $currency ] = (float) ( $row['revenue'] ?? 0 );
+        }
+        ksort( $totals );
+        return $totals;
     }
 }

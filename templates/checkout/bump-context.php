@@ -9,36 +9,24 @@ defined( 'ABSPATH' ) || exit;
  * @var WC_Product $product
  */
 
-$cartlane_settings    = json_decode( $bump->display_settings ?? '{}', true );
-$cartlane_headline    = $cartlane_settings['headline'] ?? cartlane_i18n_text( 'Wait! Special One-Time Offer', 'cartlane' );
-$cartlane_description = $cartlane_settings['description'] ?? cartlane_i18n_text( 'Add this to your order now and save!', 'cartlane' );
-$cartlane_cta_text    = $cartlane_settings['cta_text'] ?? cartlane_i18n_text( 'Yes! Add this to my order', 'cartlane' );
-$cartlane_badge_text  = $cartlane_settings['badge_text'] ?? '';
-$cartlane_timer_mode  = isset( $cartlane_settings['timer_mode'] )
-    ? sanitize_key( (string) $cartlane_settings['timer_mode'] )
-    : '';
+$cartlane_settings     = json_decode( $bump->display_settings ?? '{}', true );
+$cartlane_settings     = is_array( $cartlane_settings ) ? $cartlane_settings : [];
+$cartlane_presentation = \CartLane\Modules\OrderBump\Presentation::normalize(
+    $cartlane_settings,
+    (string) ( $bump->template ?? 'classic' ),
+    'yes' === get_option( 'cartlane_checkout_countdown', 'no' ),
+    (int) get_option( 'cartlane_checkout_countdown_mins', 15 )
+);
 
-if ( ! in_array( $cartlane_timer_mode, [ 'off', 'global', 'custom' ], true ) ) {
-    $cartlane_timer_mode = ! empty( $cartlane_settings['timer_enabled'] ) ? 'custom' : 'off';
-}
-
-$cartlane_global_timer_enabled = 'yes' === get_option( 'cartlane_checkout_countdown', 'no' );
-$cartlane_timer_enabled        = 'custom' === $cartlane_timer_mode
-    || ( 'global' === $cartlane_timer_mode && $cartlane_global_timer_enabled );
-$cartlane_timer_minutes        = 10;
-
-if ( 'global' === $cartlane_timer_mode ) {
-    $cartlane_timer_minutes = max( 1, absint( get_option( 'cartlane_checkout_countdown_mins', 15 ) ) );
-} elseif ( isset( $cartlane_settings['timer_minutes'] ) ) {
-    $cartlane_timer_minutes = max( 1, min( 120, absint( $cartlane_settings['timer_minutes'] ) ) );
-}
-
-$cartlane_timer_behavior = isset( $cartlane_settings['timer_expiry_behavior'] )
-    ? sanitize_key( (string) $cartlane_settings['timer_expiry_behavior'] )
-    : 'hide';
-$cartlane_timer_behavior = in_array( $cartlane_timer_behavior, [ 'hide', 'disable', 'badge' ], true )
-    ? $cartlane_timer_behavior
-    : 'hide';
+$cartlane_headline       = $cartlane_presentation['headline'];
+$cartlane_description    = $cartlane_presentation['description'];
+$cartlane_cta_text       = $cartlane_presentation['ctaText'];
+$cartlane_badge_text     = $cartlane_presentation['badgeText'];
+$cartlane_display_order  = $cartlane_presentation['displayOrder'];
+$cartlane_timer_mode     = $cartlane_presentation['timer']['mode'];
+$cartlane_timer_enabled  = $cartlane_presentation['timer']['enabled'];
+$cartlane_timer_minutes  = $cartlane_presentation['timer']['minutes'];
+$cartlane_timer_behavior = $cartlane_presentation['timer']['expiryBehavior'];
 $cartlane_image_id       = $product->get_image_id();
 $cartlane_image_url      = $cartlane_image_id
     ? wp_get_attachment_image_url( $cartlane_image_id, 'woocommerce_thumbnail' )

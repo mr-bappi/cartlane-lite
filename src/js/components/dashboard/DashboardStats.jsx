@@ -1,111 +1,95 @@
+import { Link } from 'react-router-dom';
+import { MetricCard, MetricGrid } from '../UI/card.jsx';
 import { Icon } from '../UI/index.jsx';
 import { __ } from '../../lib/i18n.js';
 import { DASHBOARD_STATS } from './config.jsx';
 import { DashboardMetricSparkline } from './DashboardMetricSparkline.jsx';
 
 export function DashboardStats({ loading, metrics = [], revenueSeries = null }) {
-  const storeRevenue = metrics.find((item) => item.key === 'store_revenue') || null;
   const aov = metrics.find((item) => item.key === 'aov') || null;
-  const supportingMetrics = metrics.filter((item) => !['store_revenue', 'aov'].includes(item.key));
+  const primaryMetrics = metrics.filter((item) => item.key !== 'aov');
 
   if (loading) {
     return <DashboardStatsSkeleton />;
   }
 
   return (
-    <section className="cartlane-dashboard-overview" aria-label={__('Dashboard metrics', 'cartlane')}>
-      <DashboardRevenueHero metric={storeRevenue} supportingMetric={aov} revenueSeries={revenueSeries} />
-      <div className="cartlane-dashboard-metric-rail">
-        {supportingMetrics.map((item) => (
-          <DashboardMetricCard key={item.key} metric={item} />
-        ))}
-      </div>
-    </section>
+    <MetricGrid className="cartlane-dashboard-overview" aria-label={__('Dashboard metrics', 'cartlane')}>
+      {primaryMetrics.map((item) => (
+        <DashboardMetricCard
+          key={item.key}
+          metric={item}
+          revenueSeries={item.key === 'store_revenue' ? revenueSeries : null}
+          supportingMetric={item.key === 'store_revenue' ? aov : null}
+        />
+      ))}
+    </MetricGrid>
   );
 }
 
 function DashboardStatsSkeleton() {
-  const supportingStats = DASHBOARD_STATS.filter((item) => !['store_revenue', 'aov'].includes(item.key));
+  const primaryStats = DASHBOARD_STATS.filter((item) => item.key !== 'aov');
 
   return (
-    <section
+    <MetricGrid
       className="cartlane-dashboard-overview is-loading"
       aria-label={__('Dashboard metrics loading', 'cartlane')}
       aria-busy="true"
     >
-      <article className="cartlane-dashboard-revenue-hero is-loading" aria-hidden="true">
-        <div className="cartlane-dashboard-stat__header">
-          <span className="cartlane-dashboard-stat__label cartlane-type-label">{__('Store revenue', 'cartlane')}</span>
-          <span className="cartlane-dashboard-stat__icon" aria-hidden="true"><Icon name="revenue" size={16} /></span>
-        </div>
-        <span className="cartlane-dashboard-stat__skeleton is-value" />
-        <span className="cartlane-dashboard-stat__skeleton is-sparkline" />
-        <span className="cartlane-dashboard-stat__skeleton is-supporting" />
-      </article>
-      <div className="cartlane-dashboard-metric-rail">
-        {supportingStats.map((item) => (
-          <DashboardMetricSkeleton key={item.key} icon={item.icon} label={item.label} />
-        ))}
-      </div>
-    </section>
+      {primaryStats.map((item) => (
+        <DashboardMetricSkeleton key={item.key} icon={item.icon} label={item.label} />
+      ))}
+    </MetricGrid>
   );
 }
 
-function DashboardRevenueHero({ metric, supportingMetric, revenueSeries }) {
-  return (
-    <article className="cartlane-dashboard-revenue-hero">
-      <div className="cartlane-dashboard-stat__header">
-        <div>
-          <span className="cartlane-dashboard-stat__label cartlane-type-label">{metric?.label || __('Store revenue', 'cartlane')}</span>
-          <p className="cartlane-dashboard-revenue-hero__context cartlane-type-meta-xs">
-            {__('Measured completed order revenue', 'cartlane')}
-          </p>
-        </div>
-        <span className="cartlane-dashboard-stat__icon" aria-hidden="true"><Icon name={metric?.icon || 'revenue'} size={16} /></span>
-      </div>
-
-      <div className="cartlane-dashboard-revenue-hero__body">
-        <div className="cartlane-dashboard-revenue-hero__value-stack">
-          <div className="cartlane-dashboard-stat__value is-accent cartlane-type-data-xl">
-            {metric?.value || '—'}
-          </div>
-          {metric?.trend ? <DashboardMetricTrend trend={metric.trend} /> : null}
-          {metric?.scopeLabel ? (
-            <p className="cartlane-dashboard-stat__scope cartlane-type-meta-xs">{metric.scopeLabel}</p>
-          ) : null}
-        </div>
-        <DashboardMetricSparkline series={revenueSeries} />
-      </div>
-
-      <div className="cartlane-dashboard-revenue-hero__footer">
-        <div>
-          <span className="cartlane-type-label">{supportingMetric?.label || __('Avg. order value', 'cartlane')}</span>
-          <strong className="cartlane-type-data-sm cartlane-type-number">{supportingMetric?.value || '—'}</strong>
-        </div>
-        <div>
-          <span className="cartlane-type-label">{__('Data state', 'cartlane')}</span>
-          <strong className="cartlane-type-button">{metric?.stateLabel || '—'}</strong>
-        </div>
-      </div>
-    </article>
+function DashboardMetricCard({ metric, supportingMetric = null, revenueSeries = null }) {
+  const isRevenue = metric.key === 'store_revenue';
+  const labelId = `cartlane-dashboard-metric-${metric.key}`;
+  const valueId = `${labelId}-value`;
+  const descriptionId = `${labelId}-description`;
+  const cardClassName = `cartlane-dashboard-metric-card is-${metric.key}${metric.isDataState ? ' is-data-state' : ''}${metric.href ? ' is-linked' : ''}`;
+  const context = isRevenue && supportingMetric
+    ? (
+      <span id={descriptionId} className="cartlane-dashboard-metric-card__supporting cartlane-type-meta-xs">
+        <span>{supportingMetric.label}</span>
+        <strong className="cartlane-type-data-sm cartlane-type-number">{supportingMetric.value}</strong>
+      </span>
+    )
+    : (
+      <span id={descriptionId} className="cartlane-dashboard-metric-card__description cartlane-type-meta-xs">
+        {metric.scopeLabel || metric.description}
+      </span>
+    );
+  const header = (
+    <>
+      <h2 id={labelId} className="cartlane-dashboard-stat__label cartlane-type-label">{metric.label}</h2>
+      <span className="cartlane-ui-metric-card__icon cartlane-dashboard-stat__icon" aria-hidden="true">
+        <Icon name={metric.icon} size={15} />
+      </span>
+    </>
   );
-}
+  const footer = (
+    <>
+      {context}
+      {metric.trend ? <DashboardMetricTrend trend={metric.trend} compact /> : null}
+    </>
+  );
+  const commonProps = {
+    'aria-describedby': `${valueId} ${descriptionId}`,
+    'aria-labelledby': labelId,
+    className: cardClassName,
+    footer,
+    header,
+  };
 
-function DashboardMetricCard({ metric }) {
   return (
-    <article className={`cartlane-dashboard-metric-card is-${metric.key}`}>
-      <div className="cartlane-dashboard-metric-card__topline" aria-hidden="true" />
-      <div className="cartlane-dashboard-stat__header">
-        <span className="cartlane-dashboard-stat__label cartlane-type-label">{metric.label}</span>
-        <span className="cartlane-dashboard-stat__icon" aria-hidden="true"><Icon name={metric.icon} size={16} /></span>
+    <MetricCard as={metric.href ? Link : 'article'} {...commonProps} {...(metric.href ? { to: metric.href } : {})}>
+      <div id={valueId} className="cartlane-ui-metric-card__value cartlane-dashboard-metric-card__value cartlane-type-data-lg">
+        {metric.value}
       </div>
-      <div className="cartlane-dashboard-metric-card__value cartlane-type-data-lg">{metric.value}</div>
-      <div className="cartlane-dashboard-metric-card__footer">
-        <span className="cartlane-dashboard-stat__state cartlane-type-meta-xs">{metric.stateLabel}</span>
-        {metric.trend ? <DashboardMetricTrend trend={metric.trend} compact /> : null}
-      </div>
-      {metric.scopeLabel ? <p className="cartlane-dashboard-stat__scope cartlane-type-meta-xs">{metric.scopeLabel}</p> : null}
-    </article>
+      {isRevenue ? <DashboardMetricSparkline series={revenueSeries} compact /> : null}
+    </MetricCard>
   );
 }
 
@@ -123,13 +107,25 @@ function DashboardMetricTrend({ trend, compact = false }) {
 
 function DashboardMetricSkeleton({ icon, label }) {
   return (
-    <article className="cartlane-dashboard-metric-card is-loading" aria-hidden="true">
-      <div className="cartlane-dashboard-stat__header">
-        <span className="cartlane-dashboard-stat__label cartlane-type-label">{label}</span>
-        <span className="cartlane-dashboard-stat__icon" aria-hidden="true"><Icon name={icon} size={16} /></span>
-      </div>
+    <MetricCard
+      className="cartlane-dashboard-metric-card is-loading"
+      aria-hidden="true"
+      header={(
+        <>
+          <span className="cartlane-dashboard-stat__label cartlane-type-label">{label}</span>
+          <span className="cartlane-ui-metric-card__icon cartlane-dashboard-stat__icon" aria-hidden="true">
+            <Icon name={icon} size={15} />
+          </span>
+        </>
+      )}
+      footer={(
+        <>
+          <span className="cartlane-dashboard-stat__skeleton is-footer-label" />
+          <span className="cartlane-dashboard-stat__skeleton is-footer-trend" />
+        </>
+      )}
+    >
       <span className="cartlane-dashboard-stat__skeleton is-value" />
-      <span className="cartlane-dashboard-stat__skeleton is-meta" />
-    </article>
+    </MetricCard>
   );
 }

@@ -32,12 +32,32 @@ class Trust_Signals {
     }
 
     private function get_badges(): array {
-        return apply_filters( 'cartlane_trust_badges', [
-            [ 'icon' => 'lock', 'text' => cartlane_i18n_text( 'Secure Checkout', 'cartlane' ) ],
-            [ 'icon' => 'shield', 'text' => cartlane_i18n_text( 'SSL Encrypted', 'cartlane' ) ],
-            [ 'icon' => 'return', 'text' => cartlane_i18n_text( '30-Day Returns', 'cartlane' ) ],
-            [ 'icon' => 'star', 'text' => cartlane_i18n_text( 'Trusted Store', 'cartlane' ) ],
-        ] );
+        $selected = get_option( 'cartlane_checkout_trust_items', [ 'secure', 'ssl', 'payment' ] );
+        if ( ! is_array( $selected ) ) {
+            $selected = [ 'secure', 'ssl', 'payment' ];
+        }
+
+        $catalog = [
+            'secure'  => [ 'icon' => 'lock', 'text' => cartlane_i18n_text( 'Secure Checkout', 'cartlane' ) ],
+            'ssl'     => [ 'icon' => 'shield', 'text' => cartlane_i18n_text( 'SSL Encrypted', 'cartlane' ) ],
+            'payment' => [ 'icon' => 'star', 'text' => cartlane_i18n_text( 'Protected Payment', 'cartlane' ) ],
+            'returns' => [ 'icon' => 'return', 'text' => cartlane_i18n_text( 'Returns Policy', 'cartlane' ) ],
+        ];
+        $badges  = [];
+
+        foreach ( $selected as $key ) {
+            $key = sanitize_key( (string) $key );
+            if ( isset( $catalog[ $key ] ) ) {
+                $badges[] = $catalog[ $key ];
+            }
+        }
+
+        /**
+         * Filters checkout trust badges after CartLane settings are applied.
+         *
+         * @param array $badges Selected trust badge payloads.
+         */
+        return apply_filters( 'cartlane_trust_badges', $badges );
     }
 
     private function get_icon_svg( string $icon ): string {

@@ -7,17 +7,17 @@ function normalizeId(prefix, reactId) {
 
 export function FormSection({ title, description, action, children, className, contentClassName }) {
   return (
-    <section className={cn('space-y-4', className)}>
-      {(title || description || action) && (
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            {title && <h2 className="cartlane-type-heading-sm text-[color:var(--cartlane-color-text)]">{title}</h2>}
-            {description && <p className="cartlane-type-meta-md mt-1 text-[color:var(--cartlane-color-text-muted)]">{description}</p>}
+    <section className={cn('cartlane-ui-form-section', className)}>
+      {title || description || action ? (
+        <div className="cartlane-ui-form-section__header">
+          <div className="cartlane-ui-form-section__copy">
+            {title ? <h2 className="cartlane-ui-form-section__title cartlane-type-heading-sm">{title}</h2> : null}
+            {description ? <p className="cartlane-ui-form-section__description cartlane-type-meta-md">{description}</p> : null}
           </div>
-          {action && <div className="shrink-0">{action}</div>}
+          {action ? <div className="cartlane-ui-form-section__action">{action}</div> : null}
         </div>
-      )}
-      <div className={cn('space-y-4', contentClassName)}>{children}</div>
+      ) : null}
+      <div className={cn('cartlane-ui-form-section__content', contentClassName)}>{children}</div>
     </section>
   );
 }
@@ -37,20 +37,20 @@ export function FormField({ label, description, error, children, id, className }
     : children;
 
   return (
-    <div className={cn('space-y-1.5', className)}>
-      {label && <label htmlFor={fieldId} className="cartlane-type-label block text-[color:var(--cartlane-color-text-secondary)]">{label}</label>}
+    <div className={cn('cartlane-ui-form-field', className)}>
+      {label ? <label htmlFor={fieldId} className="cartlane-ui-form-field__label cartlane-type-label">{label}</label> : null}
       {control}
-      {description && <p id={descriptionId} className="cartlane-type-meta-xs text-[color:var(--cartlane-color-text-muted)]">{description}</p>}
-      {error && <p id={errorId} className="cartlane-type-meta-xs text-[color:var(--cartlane-color-danger)]">{error}</p>}
+      {description ? <p id={descriptionId} className="cartlane-ui-form-field__description cartlane-type-meta-xs">{description}</p> : null}
+      {error ? <p id={errorId} className="cartlane-ui-form-field__error cartlane-type-meta-xs">{error}</p> : null}
     </div>
   );
 }
 
-export function FilterBar({ children, action, className }) {
+export function FilterBar({ children, action, className, ...props }) {
   return (
-    <div className={cn('flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface)] px-4 py-3', className)}>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">{children}</div>
-      {action && <div className="shrink-0">{action}</div>}
+    <div className={cn('cartlane-ui-filter-bar', className)} {...props}>
+      <div className="cartlane-ui-filter-bar__content">{children}</div>
+      {action ? <div className="cartlane-ui-filter-bar__action">{action}</div> : null}
     </div>
   );
 }

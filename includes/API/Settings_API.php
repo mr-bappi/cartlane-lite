@@ -9,6 +9,7 @@ class Settings_API extends REST_Controller {
 
     private array $allowed_keys = [
         'cartlane_admin_color_preset',
+        'cartlane_admin_font_preset',
         'cartlane_side_cart_enabled',
         'cartlane_side_cart_free_shipping',
         'cartlane_side_cart_layout',
@@ -17,11 +18,19 @@ class Settings_API extends REST_Controller {
         'cartlane_side_cart_accent',
         'cartlane_side_cart_open_mode',
         'cartlane_side_cart_visibility',
+        'cartlane_side_cart_position',
+        'cartlane_side_cart_width',
+        'cartlane_side_cart_show_reward',
+        'cartlane_side_cart_show_coupon',
+        'cartlane_side_cart_show_view_cart',
         'cartlane_checkout_optimized',
         'cartlane_checkout_multistep',
         'cartlane_checkout_countdown',
         'cartlane_checkout_countdown_mins',
         'cartlane_checkout_trust_badges',
+        'cartlane_checkout_trust_items',
+        'cartlane_checkout_stock_scarcity',
+        'cartlane_checkout_stock_threshold',
         'cartlane_checkout_color_preset',
         'cartlane_abandon_enabled',
         'cartlane_abandon_threshold',
@@ -55,6 +64,7 @@ class Settings_API extends REST_Controller {
         'cartlane_abandon_retention_days',
         'cartlane_abandon_require_marketing_consent',
         'cartlane_abandon_capture_phone',
+        'cartlane_abandon_restore_policy',
         'cartlane_field_settings',
         'cartlane_keep_data_on_uninstall',
     ];
@@ -91,21 +101,21 @@ class Settings_API extends REST_Controller {
             ],
         ] );
 
-        // Product search for bump/upsell selectors
+        // Product lookup, including catalog pagination and selected IDs.
         register_rest_route( $this->namespace, '/products/search', [
             [
                 'methods'             => \WP_REST_Server::READABLE,
                 'callback'            => [ $this, 'search_products' ],
                 'permission_callback' => [ $this, 'get_permissions_check' ],
-                'args'                => [
-                    'q' => [
-                        'required'          => true,
-                        'sanitize_callback' => 'sanitize_text_field',
-                        'validate_callback' => function( $value ) {
-                            return '' !== trim( (string) $value );
-                        },
+                'args'                => array_merge( $this->pagination_args( 20, 50 ), [
+                    'q'    => $this->search_arg(),
+                    'id'   => [ 'sanitize_callback' => 'absint' ],
+                    'mode' => [
+                        'default'           => '',
+                        'sanitize_callback' => 'sanitize_key',
+                        'validate_callback' => static fn( $value ): bool => in_array( $value, [ '', 'page' ], true ),
                     ],
-                ],
+                ] ),
             ],
         ] );
     }
@@ -114,7 +124,7 @@ class Settings_API extends REST_Controller {
         return $this->success( [
             'plan'             => cartlane_is_pro() ? 'pro' : 'free',
             'isPro'            => cartlane_is_pro(),
-            'isProInstalled'   => defined( 'CARTLANE_PRO_VERSION' ),
+            'isProInstalled'   => cartlane_is_pro_installed(),
             'features'         => cartlane_feature_access_map(),
             'upgradeUrl'       => \CartLane\Core\Feature_Access::upgrade_url(),
         ] );
@@ -145,28 +155,65 @@ class Settings_API extends REST_Controller {
             $saved[ $key ] = $value;
         }
 
+        $retention_keys = [
+            'cartlane_abandon_email_1_delay',
+            'cartlane_abandon_email_2_delay',
+            'cartlane_abandon_email_3_delay',
+            'cartlane_abandon_retention_days',
+        ];
+        if ( ! empty( array_intersect( array_keys( $saved ), $retention_keys ) ) ) {
+            $effective_retention = \CartLane\Modules\AbandonedCart\Recovery_Retention::effective_days();
+            if ( (int) get_option( 'cartlane_abandon_retention_days', 90 ) !== $effective_retention ) {
+                update_option( 'cartlane_abandon_retention_days', $effective_retention );
+            }
+            $saved['cartlane_abandon_retention_days'] = $effective_retention;
+        }
+
+        $scheduler_keys = [
+            'cartlane_abandon_enabled',
+            'cartlane_abandon_email_1_delay',
+            'cartlane_abandon_email_2_delay',
+            'cartlane_abandon_email_3_delay',
+            'cartlane_abandon_require_marketing_consent',
+            'cartlane_abandon_min_cart_value',
+        ];
+        if ( ! empty( array_intersect( array_keys( $saved ), $scheduler_keys ) ) ) {
+            ( new \CartLane\Modules\AbandonedCart\Recovery_Scheduler() )->cancel_all();
+        }
+
         $this->clear_analytics_cache();
 
         return $this->success( [ 'saved' => $saved ] );
     }
 
     public function search_products( \WP_REST_Request $request ): \WP_REST_Response {
-        $query   = (string) $request->get_param( 'q' );
-        $needle  = strtolower( trim( $query ) );
-        $results = wc_get_products( [
-            'status'   => 'publish',
-            'limit'    => 20,
-            'orderby'  => 'relevance',
-            'search'   => $query,
-            'return'   => 'objects',
-        ] );
+        $id   = absint( $request->get_param( 'id' ) );
+        $page = max( 1, absint( $request->get_param( 'page' ) ) );
+        $per_page = absint( $request->get_param( 'per_page' ) );
+        $per_page = max( 1, min( 50, $per_page > 0 ? $per_page : 20 ) );
+
+        if ( $id ) {
+            $product = function_exists( 'wc_get_product' ) ? wc_get_product( $id ) : false;
+            $results = $product instanceof \WC_Product ? [ $product ] : [];
+            $has_more = false;
+        } else {
+            $query = (string) ( $request->get_param( 'q' ) ?? '' );
+            $found = \CartLane\Core\Product_Search::find( $query, $page, $per_page );
+            $results = $found['products'];
+            $has_more = $found['has_more'];
+        }
 
         $products = array_map( [ $this, 'format_search_product' ], $results );
-
+        $needle   = strtolower( trim( (string) ( $request->get_param( 'q' ) ?? '' ) ) );
         if ( '' !== $needle && count( $products ) > 1 ) {
             $products = $this->sort_products_by_relevance( $products, $needle );
         }
 
+        if ( 'page' === $request->get_param( 'mode' ) ) {
+            return $this->success( [ 'items' => $products, 'hasMore' => $has_more, 'page' => $page ] );
+        }
+
+        // Legacy array contract retained for existing Free search consumers.
         return $this->success( $products );
     }
 
@@ -180,6 +227,7 @@ class Settings_API extends REST_Controller {
             self::SEARCH_NAME_KEY => $product->get_name(),
             'price_value'     => $price_value,
             'price_formatted' => \CartLane\Core\Currency::format( $price_value ),
+            'price_text'      => \CartLane\Core\Currency::format_plain( $price_value ),
             'currency'        => \CartLane\Core\Currency::meta(),
             'image'           => $image_url ? $image_url : wc_placeholder_img_src(),
             'sku'             => $product->get_sku(),
@@ -231,14 +279,19 @@ class Settings_API extends REST_Controller {
             'cartlane_checkout_multistep',
             'cartlane_checkout_countdown',
             'cartlane_checkout_trust_badges',
+            'cartlane_checkout_stock_scarcity',
             'cartlane_abandon_enabled',
             'cartlane_abandon_require_marketing_consent',
             'cartlane_abandon_capture_phone',
             'cartlane_keep_data_on_uninstall',
+            'cartlane_side_cart_show_reward',
+            'cartlane_side_cart_show_coupon',
+            'cartlane_side_cart_show_view_cart',
         ];
 
         $int_keys = [
             'cartlane_checkout_countdown_mins',
+            'cartlane_checkout_stock_threshold',
             'cartlane_abandon_threshold',
             'cartlane_abandon_email_1_delay',
             'cartlane_abandon_email_2_delay',
@@ -258,6 +311,29 @@ class Settings_API extends REST_Controller {
             $allowed = [ 'emerald', 'sky', 'violet', 'amber', 'rose' ];
             $preset  = sanitize_key( (string) $value );
             return in_array( $preset, $allowed, true ) ? $preset : 'emerald';
+        }
+
+        if ( $key === 'cartlane_admin_font_preset' ) {
+            $allowed = [ 'editorial', 'modern', 'system' ];
+            $preset  = sanitize_key( (string) $value );
+            return in_array( $preset, $allowed, true ) ? $preset : 'editorial';
+        }
+
+        if ( $key === 'cartlane_checkout_trust_items' ) {
+            $allowed = [ 'secure', 'ssl', 'payment', 'returns' ];
+            if ( ! is_array( $value ) ) {
+                return [ 'secure', 'ssl', 'payment' ];
+            }
+
+            $items = [];
+            foreach ( array_slice( $value, 0, 4 ) as $item ) {
+                $item = sanitize_key( (string) $item );
+                if ( in_array( $item, $allowed, true ) && ! in_array( $item, $items, true ) ) {
+                    $items[] = $item;
+                }
+            }
+
+            return [] !== $items ? $items : [ 'secure', 'ssl', 'payment' ];
         }
 
         if ( $key === 'cartlane_checkout_color_preset' ) {
@@ -293,7 +369,7 @@ class Settings_API extends REST_Controller {
         }
 
         if ( $key === 'cartlane_side_cart_open_mode' ) {
-            $allowed = [ 'always', 'smart' ];
+            $allowed = [ 'always', 'smart', 'manual' ];
             $mode    = sanitize_key( (string) $value );
             return in_array( $mode, $allowed, true ) ? $mode : 'always';
         }
@@ -304,9 +380,25 @@ class Settings_API extends REST_Controller {
             return in_array( $visibility, $allowed, true ) ? $visibility : 'store_pages';
         }
 
+        if ( $key === 'cartlane_side_cart_position' ) {
+            $allowed  = [ 'right', 'left' ];
+            $position = sanitize_key( (string) $value );
+            return in_array( $position, $allowed, true ) ? $position : 'right';
+        }
+
+        if ( $key === 'cartlane_side_cart_width' ) {
+            $allowed = [ 'narrow', 'standard', 'wide' ];
+            $width   = sanitize_key( (string) $value );
+            return in_array( $width, $allowed, true ) ? $width : 'standard';
+        }
+
         if ( in_array( $key, $int_keys, true ) ) {
             if ( 'cartlane_abandon_retention_days' === $key ) {
                 return max( 1, absint( $value ) );
+            }
+
+            if ( 'cartlane_checkout_stock_threshold' === $key ) {
+                return min( 50, max( 1, absint( $value ) ) );
             }
 
             return absint( $value );
@@ -333,6 +425,11 @@ class Settings_API extends REST_Controller {
         if ( 'cartlane_abandon_brand_color' === $key ) {
             $color = sanitize_hex_color( (string) $value );
             return $color ? $color : '#B85C28';
+        }
+
+        if ( 'cartlane_abandon_restore_policy' === $key ) {
+            $policy = sanitize_key( (string) $value );
+            return in_array( $policy, [ 'ask', 'merge', 'replace' ], true ) ? $policy : 'ask';
         }
 
         if ( in_array( $key, [ 'cartlane_abandon_coupon_2', 'cartlane_abandon_coupon_3' ], true ) ) {
@@ -397,6 +494,6 @@ class Settings_API extends REST_Controller {
     }
 
     private function clear_analytics_cache(): void {
-        \CartLane\Modules\Analytics\Analytics_Cache_Version::bump();
+        \CartLane\Modules\Analytics\Core\Cache_Version::bump();
     }
 }

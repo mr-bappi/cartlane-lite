@@ -1,0 +1,53 @@
+.cartlane-upgrade-page {
+  --upgrade-bg: var(--cartlane-ac-bg, var(--cartlane-color-bg));
+  --upgrade-surface: var(--cartlane-ac-surface, var(--cartlane-color-surface));
+  --upgrade-border: var(--cartlane-ac-border, var(--cartlane-color-border));
+  --upgrade-border-light: var(--cartlane-ac-border-light, var(--cartlane-color-border-soft));
+  --upgrade-ink: var(--cartlane-ac-ink-1, var(--cartlane-color-text));
+  --upgrade-ink-secondary: var(--cartlane-ac-ink-2, var(--cartlane-color-text-secondary));
+  --upgrade-muted: var(--cartlane-ac-ink-3, var(--cartlane-color-text-muted));
+  --upgrade-brand: var(--cartlane-ac-brand, var(--cartlane-color-primary));
+  --upgrade-brand-soft: var(--cartlane-ac-brand-soft, var(--cartlane-color-primary-soft));
+  --upgrade-brand-border: var(--cartlane-ac-brand-border, var(--cartlane-color-primary-border));
+  --upgrade-success: var(--cartlane-color-success);
+  --upgrade-warning: var(--cartlane-color-warning);
+  --upgrade-radius: var(--cartlane-ac-radius-lg, 14px);
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 18px 0 72px;
+  color: var(--upgrade-ink);
+  font-family: var(--cartlane-font-sans);
+}
+
+.cartlane-upgrade-page *,
+.cartlane-upgrade-page *::before,
+.cartlane-upgrade-page *::after {
+  box-sizing: border-box;
+}
+
+.cartlane-upgrade-page svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+}
+
+.cartlane-upgrade-link-button {
+  min-width: max-content;
+  gap: 8px;
+  line-height: 1;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+
+.cartlane-upgrade-link-button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cartlane-upgrade-link-button svg {
+  width: 15px;
+  height: 15px;
+}

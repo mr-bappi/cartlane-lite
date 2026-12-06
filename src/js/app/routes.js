@@ -1,5 +1,6 @@
 export const ADMIN_PAGE_ROUTE_MAP = {
   cartlane: '/',
+  'cartlane-orders': '/orders',
   'cartlane-side-cart': '/side-cart',
   'cartlane-checkout': '/checkout',
   'cartlane-order-bumps': '/order-bumps',
@@ -7,12 +8,12 @@ export const ADMIN_PAGE_ROUTE_MAP = {
   'cartlane-analytics': '/analytics',
   'cartlane-settings': '/settings',
   'cartlane-integrations': '/integrations',
+  'cartlane-onboarding': '/onboarding',
   'cartlane-funnels': '/funnels',
   'cartlane-upsells': '/upsells',
   'cartlane-recommendations': '/recommendations',
   'cartlane-ab-tests': '/ab-tests',
   'cartlane-pricing': '/pricing',
-  'cartlane-pro-license': '/pro-license',
   'cartlane-upgrade': '/upgrade',
 };
 

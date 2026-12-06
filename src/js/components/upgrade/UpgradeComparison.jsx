@@ -14,49 +14,65 @@ function ComparisonValue({ included, children, emphasized = false }) {
   );
 }
 
-export function UpgradeCompareSection({ proPrice, upgradeUrl }) {
+export function UpgradeCompareSection({ action, context, isPro = false, isProInstalled = false, proPrice }) {
+  const freePlanLabel = isPro || isProInstalled
+    ? __('Included foundation', 'cartlane')
+    : __('Current plan · $0', 'cartlane');
+
   return (
     <section className="cartlane-upgrade-section" aria-labelledby="cartlane-upgrade-compare-title">
       <UpgradeSectionHeader
         eyebrow={__('Free vs Pro', 'cartlane')}
-        title={__('Compare the workflows that matter.', 'cartlane')}
-        description={__('Keep the essential cart experience free. Upgrade when you need advanced funnels, testing, automation, and reporting.', 'cartlane')}
+        title={__('Keep Free lean. Add Pro where revenue work gets deeper.', 'cartlane')}
+        description={__('A shorter comparison focused on the workflows that change after activation.', 'cartlane')}
         id="cartlane-upgrade-compare-title"
       />
 
-      <div className="cartlane-upgrade-comparison-card">
-        <div className="cartlane-upgrade-comparison-scroll">
-          <table className="cartlane-upgrade-comparison-table">
-            <thead>
-              <tr>
-                <th scope="col">{__('Capability', 'cartlane')}</th>
-                <th scope="col">
-                  <span>{__('CartLane Free', 'cartlane')}</span>
-                  <small>{__('Current plan · $0', 'cartlane')}</small>
-                </th>
-                <th className="is-pro" scope="col">
-                  <span>{__('CartLane Pro', 'cartlane')}</span>
-                  <small>{proPrice} · {__('one-time', 'cartlane')}</small>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
+      <div className="cartlane-upgrade-compare">
+        <div className="cartlane-upgrade-compare__plans">
+          <article className="cartlane-upgrade-plan">
+            <div className="cartlane-upgrade-plan__header">
+              <p>{freePlanLabel}</p>
+              <h3>{__('CartLane Free', 'cartlane')}</h3>
+            </div>
+            <ul>
               {COMPARISON_ROWS.map((row) => (
-                <tr key={row.capability}>
-                  <th scope="row">{row.capability}</th>
-                  <td><ComparisonValue included={row.freeIncluded}>{row.free}</ComparisonValue></td>
-                  <td className="is-pro"><ComparisonValue emphasized included={row.proIncluded}>{row.pro}</ComparisonValue></td>
-                </tr>
+                <li key={row.capability}>
+                  <span>{row.capability}</span>
+                  <ComparisonValue included={row.freeIncluded}>{row.free}</ComparisonValue>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          </article>
+
+          <article className="cartlane-upgrade-plan is-pro">
+            <div className="cartlane-upgrade-plan__header">
+              <p>{isPro ? __('Active on this site', 'cartlane') : `${proPrice} · ${__('one-time', 'cartlane')}`}</p>
+              <h3>{__('CartLane Pro', 'cartlane')}</h3>
+            </div>
+            <ul>
+              {COMPARISON_ROWS.map((row) => {
+                const focused = row.capability === context.comparisonCapability;
+
+                return (
+                  <li className={focused ? 'is-context' : undefined} key={row.capability}>
+                    <span>
+                      {row.capability}
+                      {focused ? <small>{__('Current focus', 'cartlane')}</small> : null}
+                    </span>
+                    <ComparisonValue emphasized included={row.proIncluded}>{row.pro}</ComparisonValue>
+                  </li>
+                );
+              })}
+            </ul>
+          </article>
         </div>
-        <footer className="cartlane-upgrade-comparison-footer">
+        <footer className="cartlane-upgrade-compare__footer">
           <div>
-            <strong>{__('Upgrade without rebuilding your setup.', 'cartlane')}</strong>
-            <span>{__('Your current CartLane configuration remains available after Pro activation.', 'cartlane')}</span>
+            <strong>{isPro ? __('CartLane Pro is ready for this workflow.', 'cartlane') : __('Upgrade without rebuilding your setup.', 'cartlane')}</strong>
+            <span>{isPro ? context.description : __('Your current CartLane configuration remains available after Pro activation.', 'cartlane')}</span>
           </div>
-          <UpgradeLinkButton compact upgradeUrl={upgradeUrl}>{__('Upgrade to Pro', 'cartlane')}</UpgradeLinkButton>
+          <UpgradeLinkButton compact action={action}>{action.label}</UpgradeLinkButton>
         </footer>
       </div>
     </section>

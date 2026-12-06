@@ -228,19 +228,12 @@ function SettingsPage() {
     if (controller.loadError) {
       return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.PageShell, {
         className: "cartlane-settings-page",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("header", {
-          className: "cartlane-settings-hero",
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("div", {
-            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("h1", {
-              className: "cartlane-settings-title cartlane-type-heading-xl",
-              children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Settings', 'cartlane')
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("p", {
-              className: "cartlane-settings-subtitle",
-              children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Appearance, modules, data, and support controls.', 'cartlane')
-            })]
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(SettingsStatus, {
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.PageHeader, {
+          title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Settings', 'cartlane'),
+          description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Appearance, modules, data, and support controls.', 'cartlane'),
+          action: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(SettingsStatus, {
             loadError: controller.loadError
-          })]
+          })
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Alert, {
           type: "error",
           className: "cartlane-settings-load-error",
@@ -263,32 +256,23 @@ function SettingsPage() {
   }
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.PageShell, {
     className: "cartlane-settings-page",
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("header", {
-      className: "cartlane-settings-hero",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("div", {
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("span", {
-          className: "cartlane-settings-eyebrow",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Store configuration', 'cartlane')
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("h1", {
-          className: "cartlane-settings-title cartlane-type-heading-xl",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Settings', 'cartlane')
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("p", {
-          className: "cartlane-settings-subtitle",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Manage CartLane appearance, core modules, connected workflows, and plugin lifecycle behavior.', 'cartlane')
-        })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(SettingsStatus, {
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.PageHeader, {
+      title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Settings', 'cartlane'),
+      description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Manage CartLane appearance, core modules, connected workflows, and plugin lifecycle behavior.', 'cartlane'),
+      action: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(SettingsStatus, {
         hasChanges: controller.hasChanges,
         loadError: controller.loadError,
         saveError: controller.saveError,
         saving: controller.saving
-      })]
+      })
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("section", {
       className: "cartlane-settings-overview",
       "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Current configuration', 'cartlane'),
       children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(OverviewItem, {
         icon: "star",
-        label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Admin preset', 'cartlane'),
-        value: controller.activePreset.label,
+        label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Appearance', 'cartlane'),
+        value: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.sprintf)(/* translators: 1: admin color preset label, 2: admin font preset label. */
+        (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('%1$s · %2$s', 'cartlane'), controller.activePreset.label, controller.activeFontPreset.label),
         tone: "brand"
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(OverviewItem, {
         icon: "bolt",
@@ -312,11 +296,12 @@ function SettingsPage() {
         moduleCount: controller.moduleCount,
         onSectionChange: setActiveSection
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(_SettingsPanels_jsx__WEBPACK_IMPORTED_MODULE_5__.SettingsPanels, {
+        activeFontPreset: controller.activeFontPreset,
         activePreset: controller.activePreset,
         activeSection: activeSection,
         config: controller.config,
+        appearanceChanged: controller.appearanceChanged,
         keepData: controller.keepData,
-        presetChanged: controller.presetChanged,
         setSetting: controller.setSetting,
         settings: controller.settings,
         woocommerceConnected: controller.woocommerceConnected
@@ -402,38 +387,36 @@ __webpack_require__.r(__webpack_exports__);
 
 
 function PanelHeader({
-  eyebrow,
+  icon,
   title,
-  description,
   badge
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("header", {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.CardHeader, {
     className: "cartlane-settings-panel__header",
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
-        className: "cartlane-settings-panel__eyebrow",
-        children: eyebrow
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("h2", {
-        className: "cartlane-type-heading-lg",
-        children: title
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("p", {
-        className: "cartlane-type-meta-md",
-        children: description
-      })]
-    }), badge ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
+    divider: true,
+    headingLevel: "h2",
+    icon: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Icon, {
+      name: icon,
+      size: 17
+    }),
+    title: title,
+    action: badge ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
       className: "cartlane-settings-panel__badge",
       children: badge
-    }) : null]
+    }) : null
   });
 }
 function PresetPreview({
+  fontPreset,
   preset
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
     className: "cartlane-settings-preview cartlane-admin-theme cartlane-ac-token-scope",
     "data-cartlane-preset": preset.value,
-    "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.sprintf)(/* translators: %s is an admin color preset label. */
-    (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('%s interface preview', 'cartlane'), preset.label),
+    "data-cartlane-font-preset": fontPreset.value,
+    role: "img",
+    "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.sprintf)(/* translators: 1: admin color preset label, 2: admin font preset label. */
+    (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('%1$s color with %2$s typography interface preview', 'cartlane'), preset.label, fontPreset.label),
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
       className: "cartlane-settings-preview__sidebar",
       "aria-hidden": "true",
@@ -450,9 +433,9 @@ function PresetPreview({
       })]
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
       className: "cartlane-settings-preview__canvas",
-      "aria-hidden": "true",
       children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
         className: "cartlane-settings-preview__topbar",
+        "aria-hidden": "true",
         children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
           className: "cartlane-settings-preview__crumb"
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
@@ -462,18 +445,28 @@ function PresetPreview({
         className: "cartlane-settings-preview__pagehead",
         children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
           className: "cartlane-settings-preview__heading",
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {}), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {})]
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("strong", {
+            children: fontPreset.headingSample
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
+            children: fontPreset.bodySample
+          })]
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
           className: "cartlane-settings-preview__periods",
+          "aria-hidden": "true",
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
             className: "is-active"
           }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {}), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {})]
         })]
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
         className: "cartlane-settings-preview__metrics",
+        "aria-hidden": "true",
         children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("span", {
-          className: "is-featured",
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("i", {}), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("b", {})]
+          className: "is-featured has-type",
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("i", {
+            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Revenue', 'cartlane')
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("b", {
+            children: fontPreset.dataSample
+          })]
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("span", {
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("i", {}), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("b", {})]
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("span", {
@@ -483,6 +476,7 @@ function PresetPreview({
         })]
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
         className: "cartlane-settings-preview__chart",
+        "aria-hidden": "true",
         children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
           className: "cartlane-settings-preview__chart-head",
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {}), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {})]
@@ -550,6 +544,43 @@ function PresetOption({
         className: "is-medium"
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
         className: "is-soft"
+      })]
+    })]
+  });
+}
+function FontPresetOption({
+  preset,
+  selected,
+  onSelect
+}) {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("button", {
+    type: "button",
+    role: "radio",
+    "aria-checked": selected,
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_4__.cn)('cartlane-settings-font-option cartlane-admin-theme cartlane-ac-token-scope', selected && 'is-selected'),
+    "data-cartlane-font-preset": preset.value,
+    onClick: onSelect,
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
+      className: "cartlane-settings-font-option__indicator",
+      "aria-hidden": "true",
+      children: selected ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Icon, {
+        name: "check",
+        size: 12
+      }) : null
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("span", {
+      className: "cartlane-settings-font-option__sample",
+      "aria-hidden": "true",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("strong", {
+        children: "Aa"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("b", {
+        children: "12,480"
+      })]
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("span", {
+      className: "cartlane-settings-font-option__copy",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("strong", {
+        children: preset.label
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
+        children: preset.description
       })]
     })]
   });
@@ -693,26 +724,70 @@ function ResourceLink({
   });
 }
 function AppearancePanel({
+  activeFontPreset,
   activePreset,
-  presetChanged,
+  appearanceChanged,
   setSetting
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.Fragment, {
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(PanelHeader, {
-      eyebrow: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Personalize CartLane', 'cartlane'),
-      title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Admin appearance', 'cartlane'),
-      description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Choose a balanced accent preset and preview how it shapes navigation, cards, charts, and actions before saving.', 'cartlane')
+      icon: "star",
+      title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Admin appearance', 'cartlane')
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
       className: "cartlane-settings-appearance-layout",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("div", {
-        className: "cartlane-settings-preset-list",
-        role: "radiogroup",
-        "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Admin color preset', 'cartlane'),
-        children: _lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_2__.ADMIN_COLOR_PRESETS.map(preset => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(PresetOption, {
-          preset: preset,
-          selected: preset.value === activePreset.value,
-          onSelect: () => setSetting('cartlane_admin_color_preset', preset.value)
-        }, preset.value))
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
+        className: "cartlane-settings-appearance-controls",
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("section", {
+          className: "cartlane-settings-control-group",
+          "aria-labelledby": "cartlane-settings-color-title",
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("header", {
+            className: "cartlane-settings-control-group__header",
+            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
+              children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("h3", {
+                id: "cartlane-settings-color-title",
+                children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Color preset', 'cartlane')
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("p", {
+                children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Changes accents, active states, charts, and focus rings while keeping neutral surfaces fixed.', 'cartlane')
+              })]
+            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
+              children: activePreset.label
+            })]
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("div", {
+            className: "cartlane-settings-preset-list",
+            role: "radiogroup",
+            "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Admin color preset', 'cartlane'),
+            children: _lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_2__.ADMIN_COLOR_PRESETS.map(preset => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(PresetOption, {
+              preset: preset,
+              selected: preset.value === activePreset.value,
+              onSelect: () => setSetting('cartlane_admin_color_preset', preset.value)
+            }, preset.value))
+          })]
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("section", {
+          className: "cartlane-settings-control-group",
+          "aria-labelledby": "cartlane-settings-font-title",
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("header", {
+            className: "cartlane-settings-control-group__header",
+            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
+              children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("h3", {
+                id: "cartlane-settings-font-title",
+                children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Typography preset', 'cartlane')
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("p", {
+                children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Changes heading, interface, and data font families without affecting spacing or color.', 'cartlane')
+              })]
+            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
+              children: activeFontPreset.label
+            })]
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("div", {
+            className: "cartlane-settings-font-list",
+            role: "radiogroup",
+            "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Admin typography preset', 'cartlane'),
+            children: _lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_2__.ADMIN_FONT_PRESETS.map(preset => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(FontPresetOption, {
+              preset: preset,
+              selected: preset.value === activeFontPreset.value,
+              onSelect: () => setSetting('cartlane_admin_font_preset', preset.value)
+            }, preset.value))
+          })]
+        })]
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
         className: "cartlane-settings-preview-wrap",
         children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
@@ -721,17 +796,19 @@ function AppearancePanel({
             children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
               children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Interface preview', 'cartlane')
             }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("strong", {
-              children: activePreset.label
+              children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.sprintf)(/* translators: 1: admin color preset label, 2: admin font preset label. */
+              (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('%1$s · %2$s', 'cartlane'), activePreset.label, activeFontPreset.label)
             })]
           }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
-            className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_4__.cn)('cartlane-settings-state', presetChanged ? 'is-warning' : 'is-success'),
-            children: presetChanged ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Previewing changes', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Current preset', 'cartlane')
+            className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_4__.cn)('cartlane-settings-state', appearanceChanged ? 'is-warning' : 'is-success'),
+            children: appearanceChanged ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Previewing changes', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Current appearance', 'cartlane')
           })]
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(PresetPreview, {
+          fontPreset: activeFontPreset,
           preset: activePreset
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("p", {
           className: "cartlane-settings-preview-note",
-          children: presetChanged ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('This preview is active for the current admin session. Save changes to keep it for future visits.', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Choose another preset to preview it instantly without changing the saved configuration.', 'cartlane')
+          children: appearanceChanged ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('This appearance is active for the current admin session. Save changes to keep it for future visits.', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Choose another color or typography preset to preview it instantly without changing the saved configuration.', 'cartlane')
         })]
       })]
     })]
@@ -743,9 +820,8 @@ function ModulesPanel({
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.Fragment, {
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(PanelHeader, {
-      eyebrow: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Store experiences', 'cartlane'),
-      title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Global modules', 'cartlane'),
-      description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Enable or pause core CartLane experiences without removing their saved configuration.', 'cartlane')
+      icon: "bolt",
+      title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Global modules', 'cartlane')
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
       className: "cartlane-settings-module-list",
       children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(ModuleRow, {
@@ -780,9 +856,8 @@ function ModulesPanel({
 function ServicesPanel() {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.Fragment, {
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(PanelHeader, {
-      eyebrow: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Connected workflow', 'cartlane'),
-      title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Services and readiness', 'cartlane'),
-      description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Review payment gateway readiness and the operational areas that support CartLane automation.', 'cartlane')
+      icon: "checkout",
+      title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Services and readiness', 'cartlane')
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
       className: "cartlane-settings-service-grid",
       children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(ServiceCard, {
@@ -826,9 +901,8 @@ function DataPanel({
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.Fragment, {
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(PanelHeader, {
-      eyebrow: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Lifecycle policy', 'cartlane'),
+      icon: "document",
       title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Data and cleanup', 'cartlane'),
-      description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Choose what should happen to CartLane data if the Free plugin is deleted from this WordPress site.', 'cartlane'),
       badge: keepData ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Retain data', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Clean removal', 'cartlane')
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
       className: "cartlane-settings-data-options",
@@ -868,19 +942,19 @@ function DataPanel({
   });
 }
 function SupportPanel({
+  activeFontPreset,
   activePreset,
   config,
   woocommerceConnected
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.Fragment, {
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(PanelHeader, {
-      eyebrow: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Help and diagnostics', 'cartlane'),
-      title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Support and system', 'cartlane'),
-      description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Open the right support path and include the current environment details when troubleshooting.', 'cartlane')
+      icon: "support",
+      title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Support and system', 'cartlane')
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
       className: "cartlane-settings-support-grid",
       children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(ResourceLink, {
-        href: "https://cartlane.tophivetheme.com/docs/",
+        href: "https://cartlane.tophive.dev/docs/",
         icon: "document",
         label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Documentation', 'cartlane'),
         description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Setup guides and module walkthroughs.', 'cartlane')
@@ -890,7 +964,7 @@ function SupportPanel({
         label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('WordPress.org support', 'cartlane'),
         description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Community support for CartLane Free.', 'cartlane')
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(ResourceLink, {
-        href: "https://cartlane.tophivetheme.com/docs/#support",
+        href: "https://cartlane.tophive.dev/docs/#support",
         icon: "star",
         label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('CartLane Pro support', 'cartlane'),
         description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Commercial support and product assistance.', 'cartlane')
@@ -928,9 +1002,15 @@ function SupportPanel({
           })]
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("dt", {
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Admin preset', 'cartlane')
+            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Accent preset', 'cartlane')
           }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("dd", {
             children: activePreset.label
+          })]
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("dt", {
+            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Typography preset', 'cartlane')
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("dd", {
+            children: activeFontPreset.label
           })]
         })]
       })]
@@ -938,11 +1018,12 @@ function SupportPanel({
   });
 }
 function SettingsPanels({
+  activeFontPreset,
   activePreset,
   activeSection,
   config,
+  appearanceChanged,
   keepData,
-  presetChanged,
   setSetting,
   settings,
   woocommerceConnected
@@ -957,8 +1038,9 @@ function SettingsPanels({
       tabIndex: 0,
       className: "cartlane-settings-panel",
       children: [section.id === 'appearance' ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(AppearancePanel, {
+        activeFontPreset: activeFontPreset,
         activePreset: activePreset,
-        presetChanged: presetChanged,
+        appearanceChanged: appearanceChanged,
         setSetting: setSetting
       }) : null, section.id === 'modules' ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(ModulesPanel, {
         settings: settings,
@@ -967,6 +1049,7 @@ function SettingsPanels({
         keepData: keepData,
         setSetting: setSetting
       }) : null, section.id === 'support' ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(SupportPanel, {
+        activeFontPreset: activeFontPreset,
         activePreset: activePreset,
         config: config,
         woocommerceConnected: woocommerceConnected
@@ -1003,6 +1086,23 @@ __webpack_require__.r(__webpack_exports__);
 function getAdminConfig() {
   return window.cartlaneAdmin || {};
 }
+function getAdminThemeRoots() {
+  const roots = [document.getElementById('cartlane-admin-app'), document.querySelector('.cartlane-admin-shell')].filter(Boolean);
+  if (roots.length > 0) {
+    return [...new Set(roots)];
+  }
+  const fallback = document.querySelector('.cartlane-admin-theme');
+  return fallback ? [fallback] : [];
+}
+function applyAdminAppearance(colorPreset, fontPreset) {
+  const normalizedColorPreset = (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminColorPreset)(colorPreset);
+  const normalizedFontPreset = (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminFontPreset)(fontPreset);
+  document.documentElement.dataset.cartlaneFontPreset = normalizedFontPreset;
+  getAdminThemeRoots().forEach(themeRoot => {
+    themeRoot.dataset.cartlanePreset = normalizedColorPreset;
+    themeRoot.dataset.cartlaneFontPreset = normalizedFontPreset;
+  });
+}
 function useSettings() {
   const {
     registerSaveHandler,
@@ -1011,7 +1111,9 @@ function useSettings() {
   const queryClient = (0,_tanstack_react_query__WEBPACK_IMPORTED_MODULE_2__.useQueryClient)();
   const [settings, setSettings] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
   const [original, setOriginal] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
-  const persistedPresetRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)((0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminColorPreset)(getAdminConfig().adminColorPreset));
+  const config = getAdminConfig();
+  const persistedColorPresetRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)((0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminColorPreset)(config.adminColorPreset));
+  const persistedFontPresetRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)((0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminFontPreset)(config.adminFontPreset));
   const settingsQuery = (0,_tanstack_react_query__WEBPACK_IMPORTED_MODULE_1__.useQuery)({
     queryKey: ['settings'],
     queryFn: _api_index_js__WEBPACK_IMPORTED_MODULE_5__.api.getSettings,
@@ -1021,24 +1123,23 @@ function useSettings() {
   (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
     if (!settingsQuery.data) return;
     const nextSettings = settingsQuery.data;
-    persistedPresetRef.current = (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminColorPreset)(nextSettings.cartlane_admin_color_preset);
+    persistedColorPresetRef.current = (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminColorPreset)(nextSettings.cartlane_admin_color_preset);
+    persistedFontPresetRef.current = (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminFontPreset)(nextSettings.cartlane_admin_font_preset);
     setSettings(nextSettings);
     setOriginal(JSON.stringify(nextSettings));
   }, [settingsQuery.data]);
   (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
-    const themeRoot = document.querySelector('.cartlane-admin-theme');
-    if (!themeRoot || !settings) return;
-    themeRoot.dataset.cartlanePreset = (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminColorPreset)(settings.cartlane_admin_color_preset);
+    if (!settings) return;
+    applyAdminAppearance(settings.cartlane_admin_color_preset, settings.cartlane_admin_font_preset);
   }, [settings]);
   (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => () => {
-    const themeRoot = document.querySelector('.cartlane-admin-theme');
-    if (!themeRoot) return;
-    themeRoot.dataset.cartlanePreset = persistedPresetRef.current;
+    applyAdminAppearance(persistedColorPresetRef.current, persistedFontPresetRef.current);
   }, []);
   const saveMutation = (0,_tanstack_react_query__WEBPACK_IMPORTED_MODULE_3__.useMutation)({
     mutationFn: _api_index_js__WEBPACK_IMPORTED_MODULE_5__.api.saveSettings,
     onSuccess(_response, savedSettings) {
-      persistedPresetRef.current = (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminColorPreset)(savedSettings.cartlane_admin_color_preset);
+      persistedColorPresetRef.current = (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminColorPreset)(savedSettings.cartlane_admin_color_preset);
+      persistedFontPresetRef.current = (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminFontPreset)(savedSettings.cartlane_admin_font_preset);
       setSettings(savedSettings);
       setOriginal(JSON.stringify(savedSettings));
       queryClient.invalidateQueries({
@@ -1072,15 +1173,20 @@ function useSettings() {
     saveMutation.reset();
   }, [saveMutation, settingsQuery.data]);
   const activePreset = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.getAdminColorPreset)(settings?.cartlane_admin_color_preset), [settings?.cartlane_admin_color_preset]);
-  const persistedPreset = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminColorPreset)(settingsQuery.data?.cartlane_admin_color_preset ?? persistedPresetRef.current), [settingsQuery.data?.cartlane_admin_color_preset]);
-  const presetChanged = Boolean(settings && (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminColorPreset)(settings.cartlane_admin_color_preset) !== persistedPreset);
+  const activeFontPreset = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.getAdminFontPreset)(settings?.cartlane_admin_font_preset), [settings?.cartlane_admin_font_preset]);
+  const persistedColorPreset = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminColorPreset)(settingsQuery.data?.cartlane_admin_color_preset ?? persistedColorPresetRef.current), [settingsQuery.data?.cartlane_admin_color_preset]);
+  const persistedFontPreset = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminFontPreset)(settingsQuery.data?.cartlane_admin_font_preset ?? persistedFontPresetRef.current), [settingsQuery.data?.cartlane_admin_font_preset]);
+  const presetChanged = Boolean(settings && (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminColorPreset)(settings.cartlane_admin_color_preset) !== persistedColorPreset);
+  const fontPresetChanged = Boolean(settings && (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_6__.normalizeAdminFontPreset)(settings.cartlane_admin_font_preset) !== persistedFontPreset);
   const moduleCount = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => [settings?.cartlane_side_cart_enabled === 'yes', settings?.cartlane_checkout_optimized === 'yes'].filter(Boolean).length, [settings?.cartlane_checkout_optimized, settings?.cartlane_side_cart_enabled]);
-  const config = getAdminConfig();
   const woocommerceConnected = Boolean(config.woocommerce?.active ?? config.wc?.active ?? config.wc?.version);
   return {
+    activeFontPreset,
     activePreset,
+    appearanceChanged: presetChanged || fontPresetChanged,
     config,
     discardChanges,
+    fontPresetChanged,
     hasChanges,
     isLoading: settingsQuery.isLoading,
     keepData: settings?.cartlane_keep_data_on_uninstall === 'yes',

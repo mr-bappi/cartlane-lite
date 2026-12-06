@@ -5,35 +5,43 @@
   line-height: var(--cartlane-leading-body);
 }
 
-.cartlane-type-heading-sm,
-.cartlane-type-heading-md,
-.cartlane-type-display-md,
+.cartlane-type-navigation {
+  font-family: var(--cartlane-font-body);
+  font-size: var(--cartlane-size-body);
+  font-weight: var(--cartlane-weight-medium);
+  line-height: var(--cartlane-leading-body);
+}
+
+.cartlane-type-heading-xl,
 .cartlane-type-heading-lg {
   font-family: var(--cartlane-font-heading);
+  font-size: var(--cartlane-size-heading-lg);
   font-weight: var(--cartlane-weight-heading);
   line-height: var(--cartlane-leading-heading);
   letter-spacing: var(--cartlane-tracking-heading);
   text-wrap: balance;
 }
 
-.cartlane-type-heading-sm {
-  font-size: var(--cartlane-size-heading-sm);
-}
-
-.cartlane-type-heading-md {
-  font-size: var(--cartlane-size-heading-md);
-}
-
-.cartlane-type-heading-lg {
-  font-size: var(--cartlane-size-heading-lg);
-}
-
 .cartlane-type-heading-xl {
-  font-family: var(--cartlane-font-heading);
   font-size: var(--cartlane-size-heading-lg);
+}
+
+.cartlane-type-heading-md,
+.cartlane-type-display-md {
+  font-family: var(--cartlane-font-heading);
+  font-size: var(--cartlane-size-heading-md);
   font-weight: var(--cartlane-weight-heading);
-  line-height: var(--cartlane-leading-heading);
-  letter-spacing: var(--cartlane-tracking-heading);
+  line-height: var(--cartlane-leading-snug);
+  letter-spacing: var(--cartlane-tracking-tight);
+  text-wrap: balance;
+}
+
+.cartlane-type-heading-sm {
+  font-family: var(--cartlane-font-heading);
+  font-size: var(--cartlane-size-heading-sm);
+  font-weight: var(--cartlane-weight-heading);
+  line-height: var(--cartlane-leading-snug);
+  letter-spacing: var(--cartlane-tracking-tight);
   text-wrap: balance;
 }
 
@@ -103,21 +111,29 @@
 
 .cartlane-type-meta-xs,
 .cartlane-type-meta-sm,
-.cartlane-type-meta-md {
+.cartlane-type-meta-md,
+.cartlane-type-meta-strong {
   font-family: var(--cartlane-font-meta);
-  font-weight: var(--cartlane-weight-meta);
   line-height: var(--cartlane-leading-meta);
   text-wrap: pretty;
 }
 
 .cartlane-type-meta-xs {
   font-size: var(--cartlane-size-meta-xs);
+  font-weight: var(--cartlane-weight-medium);
 }
 
 .cartlane-type-meta-sm {
   font-size: var(--cartlane-size-meta-sm);
+  font-weight: var(--cartlane-weight-meta);
 }
 
 .cartlane-type-meta-md {
   font-size: var(--cartlane-size-meta-md);
+  font-weight: var(--cartlane-weight-meta);
+}
+
+.cartlane-type-meta-strong {
+  font-size: inherit;
+  font-weight: var(--cartlane-weight-medium);
 }

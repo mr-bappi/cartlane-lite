@@ -31,22 +31,52 @@ h1, h2, h3 {
   font-weight: var(--cartlane-weight-body);
   line-height: var(--cartlane-leading-body);
   background-image: radial-gradient(
-    1000px 460px at 85% -10%,
-    rgba(var(--cartlane-primary-500-rgb), 0.08),
-    transparent 60%
+    920px 420px at 86% -12%,
+    rgba(var(--cartlane-primary-500-rgb), 0.045),
+    transparent 62%
   );
   color: rgb(var(--cartlane-text-rgb));
 }
 
 /* Shared admin route frame. Token scopes never own layout. */
 .cartlane-admin-theme .cartlane-page-frame {
-  --cartlane-page-content-max: 1340px;
+  --cartlane-page-content-max: var(--cartlane-layout-page-max);
   box-sizing: border-box;
+  display: grid;
+  align-content: start;
+  gap: var(--cartlane-layout-page-gap);
   width: 100%;
   max-width: none;
   min-height: 100%;
   margin: 0;
-  padding: 30px 30px 80px;
+  padding:
+    var(--cartlane-layout-page-padding-top)
+    var(--cartlane-layout-page-padding-inline)
+    var(--cartlane-layout-page-padding-bottom);
+}
+
+/* Route width tiers keep dense management workspaces spacious without letting
+ * editorial/configuration surfaces stretch indefinitely on ultrawide screens. */
+:is(
+  .cartlane-orders-page,
+  .cartlane-order-bumps-page,
+  .cartlane-funnels-page,
+  .cartlane-pricing-page,
+  .cartlane-recommendations-page,
+  .cartlane-sidecart-page,
+  .cartlane-checkout-page,
+  .cartlane-upsells-page,
+  .cartlane-ab-tests-page
+) {
+  --cartlane-page-content-max: var(--cartlane-layout-page-max-wide);
+}
+
+:is(
+  .cartlane-settings-page,
+  .cartlane-integrations-page,
+  .cartlane-license-page
+) {
+  --cartlane-page-content-max: var(--cartlane-layout-page-max-compact);
 }
 
 /*
@@ -55,6 +85,7 @@ h1, h2, h3 {
  */
 .cartlane-admin-theme .cartlane-page-frame > * {
   box-sizing: border-box;
+  width: 100%;
   max-width: var(--cartlane-page-content-max);
   margin-right: auto;
   margin-left: auto;
@@ -64,27 +95,31 @@ h1, h2, h3 {
 .cartlane-admin-theme .cartlane-page-width {
   box-sizing: border-box;
   width: 100%;
-  max-width: var(--cartlane-page-content-max, 1340px);
+  max-width: var(--cartlane-page-content-max, var(--cartlane-layout-page-max));
   margin-inline: auto;
 }
 
 @media (max-width: 782px) {
   .cartlane-admin-theme .cartlane-page-frame {
-    padding: 22px 18px 72px;
+    --cartlane-layout-page-padding-inline: 18px;
+    --cartlane-layout-page-padding-top: 22px;
+    --cartlane-layout-page-padding-bottom: 72px;
   }
 }
 
 @media (max-width: 480px) {
   .cartlane-admin-theme .cartlane-page-frame {
-    padding-inline: 14px;
+    --cartlane-layout-page-padding-inline: 14px;
   }
 }
 
+body.cartlane-admin-page,
 body.toplevel_page_cartlane,
 body[class*="cartlane_page_"] {
   overflow: hidden; /* Stop full page scroll */
 }
 
+body.cartlane-admin-page #adminmenuwrap,
 body.toplevel_page_cartlane #adminmenuwrap,
 body[class*="cartlane_page_"] #adminmenuwrap {
   height: calc(100vh - 32px);
@@ -93,6 +128,7 @@ body[class*="cartlane_page_"] #adminmenuwrap {
   scrollbar-width: none;
 }
 
+body.cartlane-admin-page #wpcontent,
 body.toplevel_page_cartlane #wpcontent,
 body[class*="cartlane_page_"] #wpcontent {
   padding-left: 0;
@@ -101,8 +137,10 @@ body[class*="cartlane_page_"] #wpcontent {
 }
 
 @media (max-width: 782px) {
+  body.cartlane-admin-page #adminmenuwrap,
   body.toplevel_page_cartlane #adminmenuwrap,
   body[class*="cartlane_page_"] #adminmenuwrap,
+  body.cartlane-admin-page #wpcontent,
   body.toplevel_page_cartlane #wpcontent,
   body[class*="cartlane_page_"] #wpcontent {
     height: calc(100vh - 46px);
@@ -112,7 +150,7 @@ body[class*="cartlane_page_"] #wpcontent {
 .cartlane-app-sidebar {
   height: auto;
   transform: translateX(-100%);
-  transition-property: transform, width;
+  transition-property: transform;
   transition-duration: 200ms;
   transition-timing-function: ease-out;
 }
@@ -128,17 +166,6 @@ body[class*="cartlane_page_"] #wpcontent {
 .cartlane-mobile-menu-button,
 .cartlane-sidebar-mobile-close {
   display: inline-flex;
-}
-
-.cartlane-sidebar-desktop-toggle {
-  display: none;
-  color: rgba(var(--cartlane-primary-700-rgb), 0.78);
-}
-
-.cartlane-sidebar-desktop-toggle:hover {
-  border-color: rgba(var(--cartlane-primary-200-rgb), 0.95);
-  background-color: rgb(var(--cartlane-primary-50-rgb));
-  color: rgb(var(--cartlane-primary-700-rgb));
 }
 
 @media (min-width: 783px) and (max-width: 1023px) {
@@ -164,35 +191,87 @@ body[class*="cartlane_page_"] #wpcontent {
     width: 5rem;
   }
 
-  .cartlane-app-sidebar.is-collapsed .cartlane-sidebar-header {
-    height: 4rem;
-    justify-content: center;
-    padding: 0 0.75rem;
-    border-bottom: 0;
-    background: transparent;
-    box-shadow: none;
+  .cartlane-sidebar-header,
+  .cartlane-sidebar-nav,
+  .cartlane-sidebar-footer {
+    overflow-x: hidden;
+  }
+
+  .cartlane-sidebar-brand-text,
+  .cartlane-sidebar-label,
+  .cartlane-sidebar-pro-badge,
+  .cartlane-sidebar-nav-group__label {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+    transition:
+      opacity 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s linear;
   }
 
   .cartlane-app-sidebar.is-collapsed .cartlane-sidebar-brand-text,
   .cartlane-app-sidebar.is-collapsed .cartlane-sidebar-label,
   .cartlane-app-sidebar.is-collapsed .cartlane-sidebar-pro-badge {
-    display: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(-2px);
+    transition-delay: 0s, 0s, 180ms;
+  }
+
+  .cartlane-app-sidebar:not(.is-collapsed) .cartlane-sidebar-brand-text,
+  .cartlane-app-sidebar:not(.is-collapsed) .cartlane-sidebar-label,
+  .cartlane-app-sidebar:not(.is-collapsed) .cartlane-sidebar-pro-badge,
+  .cartlane-app-sidebar:not(.is-collapsed) .cartlane-sidebar-nav-group__label {
+    transition-delay: 90ms, 90ms, 0ms;
   }
 
   .cartlane-sidebar-pro-badge {
     font-size: var(--cartlane-size-label);
-    font-weight: 500;
+    font-weight: var(--cartlane-weight-medium);
     line-height: 1.5;
     text-align: center;
     vertical-align: middle;
     display: inline-block;
     user-select: none;
-    transition: all 200ms ease-in-out;
+    transition:
+      opacity 90ms ease,
+      transform 90ms ease,
+      visibility 0s linear;
+  }
+
+  .cartlane-sidebar-count-badge {
+    display: inline-flex;
+    min-width: 22px;
+    height: 20px;
+    margin-left: auto;
+    padding: 0 7px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid color-mix(in srgb, var(--cartlane-color-warning) 22%, var(--cartlane-color-border-soft));
+    border-radius: var(--cartlane-ac-radius-pill, 999px);
+    background: color-mix(in srgb, var(--cartlane-color-warning-soft) 68%, var(--cartlane-color-surface-raised));
+    color: var(--cartlane-color-warning);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--cartlane-weight-semibold);
+    line-height: 1;
+  }
+
+  .cartlane-app-sidebar.is-collapsed .cartlane-sidebar-count-badge {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    font-size: 9px;
   }
 
   .cartlane-sidebar-brand-text p {
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: var(--cartlane-weight-semibold);
   }
 
   .cartlane-sidebar-link {
@@ -264,7 +343,6 @@ body[class*="cartlane_page_"] #wpcontent {
       0 8px 20px rgba(var(--cartlane-text-rgb), 0.06);
   }
 
-  .cartlane-theme-outline-button:focus,
   .cartlane-theme-outline-button:focus-visible {
     border-color: rgba(var(--cartlane-primary-300-rgb), 0.98);
     color: rgb(var(--cartlane-primary-700-rgb));
@@ -275,9 +353,6 @@ body[class*="cartlane_page_"] #wpcontent {
   }
 
   .cartlane-app-sidebar.is-collapsed .cartlane-sidebar-link {
-    justify-content: center;
-    padding-right: 0;
-    padding-left: 0;
     background: transparent;
     border-color: transparent;
     box-shadow: none;
@@ -292,24 +367,6 @@ body[class*="cartlane_page_"] #wpcontent {
 
   .cartlane-app-sidebar.is-collapsed .cartlane-sidebar-nav {
     scrollbar-gutter: auto;
-    padding-right: 0.5rem;
-    padding-left: 0.5rem;
-  }
-
-  .cartlane-app-sidebar.is-collapsed .cartlane-sidebar-desktop-toggle {
-    border-color: rgba(var(--cartlane-primary-200-rgb), 0.95);
-    background-color: rgb(var(--cartlane-primary-50-rgb));
-    color: rgb(var(--cartlane-primary-700-rgb));
-  }
-
-  .cartlane-sidebar-desktop-toggle {
-    display: inline-flex;
-    position: absolute;
-    top: 1rem;
-    right: -1rem;
-    z-index: 60;
-    height: 2rem;
-    width: 2rem;
   }
 
   .cartlane-mobile-menu-button,
@@ -319,12 +376,15 @@ body[class*="cartlane_page_"] #wpcontent {
   }
 }
 
+body.cartlane-admin-page #wpbody-content,
 body.toplevel_page_cartlane #wpbody-content,
 body[class*="cartlane_page_"] #wpbody-content {
   padding-bottom: 0;
   height: 100%;
 }
 
+body.cartlane-admin-page #wpbody-content > .notice,
+body.cartlane-admin-page #wpbody-content > .update-nag,
 body.toplevel_page_cartlane #wpbody-content > .notice,
 body.toplevel_page_cartlane #wpbody-content > .update-nag,
 body[class*="cartlane_page_"] #wpbody-content > .notice,
@@ -332,7 +392,60 @@ body[class*="cartlane_page_"] #wpbody-content > .update-nag {
   display: none !important;
 }
 
+body.cartlane-admin-page #wpfooter,
 body.toplevel_page_cartlane #wpfooter,
 body[class*="cartlane_page_"] #wpfooter {
   display: none;
 }
+
+/* Quick Setup is an immersive, app-owned workflow rather than a normal admin route. */
+html:has(body.cartlane-onboarding-admin-page) {
+  padding-top: 0;
+}
+
+body.cartlane-onboarding-admin-page #wpadminbar,
+body.cartlane-onboarding-admin-page #adminmenumain,
+body.cartlane-onboarding-admin-page #screen-meta-links {
+  display: none;
+}
+
+body.cartlane-onboarding-admin-page #wpcontent {
+  height: 100vh;
+  margin-left: 0;
+}
+
+body.cartlane-onboarding-admin-page #wpbody,
+body.cartlane-onboarding-admin-page #wpbody-content {
+  height: 100%;
+  min-height: 0;
+}
+
+
+.cartlane-sidebar-nav-group {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.cartlane-sidebar-nav-group + .cartlane-sidebar-nav-group {
+  margin-top: 1rem;
+}
+
+.cartlane-sidebar-nav-group__label {
+  padding: 0 0.55rem;
+  color: color-mix(in srgb, var(--cartlane-color-text-subtle) 72%, transparent);
+  font-size: 0.625rem;
+  font-weight: var(--cartlane-weight-semibold);
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.cartlane-sidebar-nav-group__items {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.cartlane-sidebar-nav-group:first-child {
+  gap: 0;
+}
+

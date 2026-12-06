@@ -5,7 +5,7 @@ import * as router from 'react-router-dom';
 import * as ui from '../components/UI/index.jsx';
 import EntitySearchPicker from '../components/EntitySearchPicker.jsx';
 import * as ruleBuilder from '../components/rules/RuleBuilder.jsx';
-import * as analyticsUtils from '../components/analytics/utils.js';
+import { analyticsRuntime } from './analyticsRuntime.js';
 import * as i18n from '../lib/i18n.js';
 import * as proAccess from '../lib/proAccess.js';
 import * as utils from '../lib/utils.js';
@@ -37,6 +37,6 @@ export function registerProAdminRuntime() {
     useAdminPageActions,
     EntitySearchPicker,
     ruleBuilder,
-    analyticsUtils,
+    analyticsUtils: analyticsRuntime,
   });
 }

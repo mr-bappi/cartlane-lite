@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SAVE_BUTTON_ROUTES, getAdminPageForRoute, normalizeAppRoute } from '../../app/routes.js';
@@ -6,16 +6,14 @@ import { useAdminPageActions } from '../../app/adminActions.jsx';
 import { cn } from '../../lib/utils.js';
 import {
   Activity,
+  ArchiveRestore,
   RefreshCw,
   BarChart3,
-  BellRing,
   BadgePercent,
   Check,
+  ClipboardList,
   CreditCard,
   FlaskConical,
-  KeyRound,
-  ChevronsLeftRight,
-  ChevronsRightLeft,
   LayoutDashboard,
   Menu,
   PackagePlus,
@@ -29,30 +27,42 @@ import {
   Rocket
 } from 'lucide-react';
 import { api } from '../../api/index.js';
-import { normalizeAdminColorPreset } from '../../lib/adminTheme.js';
+import { normalizeAdminColorPreset, normalizeAdminFontPreset } from '../../lib/adminTheme.js';
 import { __ } from '../../lib/i18n.js';
 import { useProAccess } from '../../lib/proAccess.js';
+import { Tooltip } from './tooltip.jsx';
+import { StoreAccountMenu } from './StoreAccountMenu.jsx';
 
 const cfg = window.cartlaneAdmin || {};
 
 const navItems = [
-  { path: '/', label: __('Dashboard', 'cartlane'), icon: LayoutDashboard, free: true },
-  { path: '/analytics', label: __('Analytics', 'cartlane'), icon: BarChart3, free: true },
-  { path: '/side-cart', label: __('Side Cart', 'cartlane'), icon: ShoppingCart, free: true },
-  { path: '/checkout', label: __('Checkout', 'cartlane'), icon: CreditCard, free: true },
-  { path: '/order-bumps', label: __('Order Bumps', 'cartlane'), icon: Package, free: true },
-  { path: '/abandoned-cart', label: __('Abandoned Cart', 'cartlane'), icon: BellRing, free: true },
-  { path: '/settings', label: __('Settings', 'cartlane'), icon: Settings, free: true },
-  { path: '/integrations', label: __('Integrations', 'cartlane'), icon: PlugZap, free: true }
+  { path: '/', label: __('Dashboard', 'cartlane'), icon: LayoutDashboard, free: true, group: 'home' },
+  { path: '/orders', label: __('Orders', 'cartlane'), icon: ClipboardList, free: true, group: 'home' },
+  { path: '/abandoned-cart', label: __('Recovery', 'cartlane'), icon: ArchiveRestore, free: true, group: 'growth' },
+  { path: '/order-bumps', label: __('Order Bumps', 'cartlane'), icon: Package, free: true, group: 'growth' },
+  { path: '/recommendations', label: __('Smart Offers', 'cartlane'), icon: PackagePlus, free: true, group: 'growth' },
+  { path: '/pricing', label: __('Pricing', 'cartlane'), icon: BadgePercent, free: true, group: 'growth' },
+  { path: '/funnels', label: __('Funnels', 'cartlane'), icon: Workflow, free: true, group: 'growth' },
+  { path: '/side-cart', label: __('Side Cart', 'cartlane'), icon: ShoppingCart, free: true, group: 'experience' },
+  { path: '/checkout', label: __('Checkout', 'cartlane'), icon: CreditCard, free: true, group: 'experience' },
+  { path: '/analytics', label: __('Analytics', 'cartlane'), icon: BarChart3, free: true, group: 'insights' }
 ];
 
 const proNavItems = [
-  { path: '/funnels', label: __('Funnels', 'cartlane'), icon: Workflow, pro: true },
-  { path: '/upsells', label: __('Upsells', 'cartlane'), icon: Sparkles, pro: true },
-  { path: '/recommendations', label: __('Smart Offers', 'cartlane'), icon: PackagePlus, pro: true },
-  { path: '/ab-tests', label: __('A/B Tests', 'cartlane'), icon: FlaskConical, pro: true },
-  { path: '/pricing', label: __('Pricing', 'cartlane'), icon: BadgePercent, pro: true },
-  { path: '/pro-license', label: __('License', 'cartlane'), icon: KeyRound }
+  { path: '/upsells', label: __('Upsells', 'cartlane'), icon: Sparkles, pro: true, group: 'growth' },
+  { path: '/ab-tests', label: __('A/B Tests', 'cartlane'), icon: FlaskConical, pro: true, group: 'insights' }
+];
+
+const NAV_GROUPS = [
+  { key: 'home', label: null },
+  { key: 'growth', label: __('Revenue', 'cartlane') },
+  { key: 'experience', label: __('Store', 'cartlane') },
+  { key: 'insights', label: __('Insights', 'cartlane') },
+];
+
+const utilityNavItems = [
+  { path: '/integrations', label: __('Integrations', 'cartlane'), icon: PlugZap, free: true },
+  { path: '/settings', label: __('Settings', 'cartlane'), icon: Settings, free: true }
 ];
 
 const upgradeNavItem = {
@@ -62,33 +72,52 @@ const upgradeNavItem = {
   upgrade: true
 };
 
+const hiddenRouteItems = [
+  { path: '/onboarding', label: __('Quick Setup', 'cartlane') }
+];
+
+
+const SIDEBAR_MOTION = Object.freeze({
+  contentDuration: 300,
+  toggleDuration: 300,
+  easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)'
+});
+
 function CartLaneLogo() {
-  return (
-    <svg
-      viewBox="0 0 400 269"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className="h-8 w-12"
-      fill="none"
-    >
-      <path d="M141.662 221.253C136.091 221.253 131.214 217.168 130.39 211.495C129.481 205.266 133.804 199.487 140.037 198.578L288.541 177.015C298.993 176.059 307.47 168.527 309.639 158.271L326.335 79.317C326.981 76.2465 325.654 74.0286 324.804 72.9841C323.954 71.9362 322.06 70.1794 318.916 70.1794L87.9711 71.8253C87.9415 71.8253 87.9158 71.8253 87.8863 71.8253C81.6238 71.8253 76.525 66.7768 76.4808 60.514C76.4363 54.2218 81.5056 49.0846 87.805 49.0368L318.831 47.3945C328.12 47.3945 336.724 51.4908 342.526 58.6357C348.322 65.7766 350.556 75.036 348.654 84.0298L331.962 162.984C327.739 182.975 311.276 197.686 290.947 199.683L143.325 221.135C142.764 221.212 142.209 221.253 141.662 221.253Z" fill="currentColor" />
-      <path d="M141.71 221.258C137.036 221.258 132.654 218.368 130.977 213.722L75.6673 60.4306C73.1327 53.4115 66.4085 48.6913 58.9379 48.6913H11.4092C5.10969 48.6913 0 43.5911 0 37.2951C0 30.9992 5.10969 25.8989 11.4092 25.8989H58.9379C75.9962 25.8989 91.3438 36.6678 97.1335 52.6992L152.443 205.994C154.579 211.914 151.505 218.441 145.578 220.574C144.3 221.039 142.996 221.258 141.71 221.258Z" fill="currentColor" />
-      <path d="M184.384 267.115C193.491 267.115 200.874 259.741 200.874 250.645C200.874 241.549 193.491 234.174 184.384 234.174C175.277 234.174 167.895 241.549 167.895 250.645C167.895 259.741 175.277 267.115 184.384 267.115Z" fill="currentColor" />
-      <path d="M297.877 250.645C297.877 259.741 290.495 267.115 281.387 267.115C272.281 267.115 264.895 259.741 264.895 250.645C264.895 241.547 272.277 234.174 281.387 234.174C290.498 234.174 297.877 241.547 297.877 250.645Z" fill="currentColor" />
-      <path d="M183.3 181.943C178.586 181.943 174.174 179.002 172.53 174.304C170.454 168.362 173.594 161.863 179.543 159.789C304.545 116.19 361.706 72.1662 373.518 45.5025C376.175 39.5053 376.633 34.4014 374.91 29.9249C373.341 27.5262 362.296 16.189 298.271 28.3011C259.071 35.7153 206.916 50.7835 151.411 70.7305C145.485 72.8525 138.945 69.7857 136.817 63.8662C134.685 57.943 137.759 51.4182 143.689 49.2852C200.296 28.9469 253.685 13.5393 294.031 5.91106C352.525 -5.15297 384.716 -0.761331 395.343 19.7283L395.712 20.5143C400.146 30.9361 399.687 42.7677 394.385 54.7286C376.312 95.523 300.746 141.658 187.069 181.308C185.816 181.736 184.549 181.943 183.3 181.943Z" fill="currentColor" />
-      <path d="M78.5462 155.983C60.7525 155.983 50.1856 150.812 45.6856 140.39C31.7048 108.032 76.1483 82.6161 90.7535 74.2644C96.2215 71.1349 103.19 73.0281 106.323 78.4936C109.452 83.9557 107.557 90.9159 102.093 94.0453C86.7113 102.84 61.7131 119.332 66.5679 131.212C67.9571 132.279 91.2965 146.694 255.74 79.2318C261.567 76.8441 268.232 79.6192 270.626 85.4429C273.02 91.2627 270.238 97.9204 264.409 100.312C228.518 115.037 176.832 134.991 134.425 146.454C110.963 152.794 92.5233 155.983 78.5462 155.983Z" fill="currentColor" />
-    </svg>
-  );
+  return <ShoppingCart className="h-4 w-4" aria-hidden="true" strokeWidth={1.8} />;
+}
+
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'cartlane-sidebar-collapsed';
+
+export function getStoredSidebarCollapsed() {
+  if (typeof window === 'undefined') return false;
+  return window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === '1';
+}
+
+export function syncDocumentSidebarCollapsed(isCollapsed) {
+  if (typeof document === 'undefined') return;
+  if (isCollapsed) {
+    document.documentElement.dataset.cartlaneSidebarCollapsed = 'true';
+    return;
+  }
+  delete document.documentElement.dataset.cartlaneSidebarCollapsed;
+}
+
+export function bootstrapSidebarCollapseState() {
+  const isCollapsed = getStoredSidebarCollapsed();
+  syncDocumentSidebarCollapsed(isCollapsed);
+  return isCollapsed;
 }
 
 export default function Layout({ children }) {
   const location = useLocation();
   const queryClient = useQueryClient();
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return window.localStorage.getItem('cartlane-sidebar-collapsed') === '1';
-  });
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(bootstrapSidebarCollapseState);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const sidebarRef = useRef(null);
+  const contentRef = useRef(null);
+  const pendingSidebarGeometryRef = useRef(null);
+  const sidebarAnimationsRef = useRef([]);
   const { data: settings } = useQuery({
     queryKey: ['settings'],
     queryFn: api.getSettings,
@@ -96,9 +125,20 @@ export default function Layout({ children }) {
     gcTime: 5 * 60_000
   });
   const { isPro } = useProAccess('pro');
-  const visibleNavItems = isPro ? [...navItems, ...proNavItems] : navItems;
-  const allNavItems = [...navItems, ...proNavItems, upgradeNavItem];
+  const visibleFeatureNavItems = isPro ? [...navItems, ...proNavItems] : navItems;
+  const visibleUtilityNavItems = utilityNavItems;
+  const allNavItems = [...navItems, ...proNavItems, ...utilityNavItems, upgradeNavItem, ...hiddenRouteItems];
   const currentPath = normalizeAppRoute(location.pathname);
+  const { data: sidebarOrders } = useQuery({
+    queryKey: ['orders', 'list', 'sidebar'],
+    queryFn: () => api.getOrders({ view: 'needs_action', page: 1, per_page: 1 }),
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
+    enabled: currentPath !== '/onboarding'
+  });
+  const ordersNeedsActionCount = Math.max(0, Number(sidebarOrders?.counts?.needs_action) || 0);
+  const ordersNeedsActionLabel = ordersNeedsActionCount > 99 ? '99+' : String(ordersNeedsActionCount);
   const current = allNavItems.find((item) => {
     if (!item?.path) return false;
     if (item.path === '/') return currentPath === '/';
@@ -111,7 +151,12 @@ export default function Layout({ children }) {
   const adminPreset = normalizeAdminColorPreset(
     settings?.cartlane_admin_color_preset || cfg.adminColorPreset
   );
+  const adminFontPreset = normalizeAdminFontPreset(
+    settings?.cartlane_admin_font_preset || cfg.adminFontPreset
+  );
 
+  const isOnboardingRoute = currentPath === '/onboarding';
+  const isFunnelBuilderFocusRoute = Boolean(isPro && currentPath.startsWith('/funnels/'));
   const isReadOnlyIntegrations = currentPath === '/integrations' && !isPro;
   const shouldShowHeaderSaveButton = SAVE_BUTTON_ROUTES.has(currentPath) && !isReadOnlyIntegrations;
   const HeaderSyncIcon = isReadOnlyIntegrations ? RefreshCw : Activity;
@@ -132,6 +177,11 @@ export default function Layout({ children }) {
   } else if (!saved && dirty) {
     headerSaveLabel = __('Save', 'cartlane');
   }
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.cartlaneFontPreset = adminFontPreset;
+  }, [adminFontPreset]);
 
   useEffect(() => {
     setIsMobileSidebarOpen(false);
@@ -159,8 +209,97 @@ export default function Layout({ children }) {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    window.localStorage.setItem('cartlane-sidebar-collapsed', isSidebarCollapsed ? '1' : '0');
+    syncDocumentSidebarCollapsed(isSidebarCollapsed);
+    window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, isSidebarCollapsed ? '1' : '0');
   }, [isSidebarCollapsed]);
+
+  const cancelSidebarAnimations = useCallback(() => {
+    sidebarAnimationsRef.current.forEach((animation) => animation?.cancel?.());
+    sidebarAnimationsRef.current = [];
+  }, []);
+
+  const canAnimateSidebar = useCallback(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    if (!window.matchMedia('(min-width: 1024px)').matches) return false;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    return typeof contentRef.current?.animate === 'function';
+  }, []);
+
+  const captureSidebarGeometry = useCallback(() => {
+    const sidebar = sidebarRef.current;
+    const content = contentRef.current;
+    if (!sidebar || !content) return null;
+
+    const toggle = sidebar.querySelector('.cartlane-sidebar-edge-toggle');
+
+    return {
+      contentLeft: content.getBoundingClientRect().left,
+      toggleLeft: toggle?.getBoundingClientRect().left ?? null
+    };
+  }, []);
+
+  const handleSidebarToggle = useCallback(() => {
+    cancelSidebarAnimations();
+    pendingSidebarGeometryRef.current = canAnimateSidebar() ? captureSidebarGeometry() : null;
+    setIsSidebarCollapsed((collapsed) => {
+      const nextCollapsed = !collapsed;
+      syncDocumentSidebarCollapsed(nextCollapsed);
+      return nextCollapsed;
+    });
+  }, [canAnimateSidebar, cancelSidebarAnimations, captureSidebarGeometry]);
+
+  useLayoutEffect(() => {
+    const geometry = pendingSidebarGeometryRef.current;
+    pendingSidebarGeometryRef.current = null;
+    if (!geometry || !canAnimateSidebar()) return;
+
+    const content = contentRef.current;
+    const sidebar = sidebarRef.current;
+    const animations = [];
+
+    if (content && typeof content.animate === 'function') {
+      const nextLeft = content.getBoundingClientRect().left;
+      const deltaX = geometry.contentLeft - nextLeft;
+
+      if (Math.abs(deltaX) > 0.5) {
+        animations.push(content.animate(
+          [
+            { transform: `translateX(${deltaX}px)` },
+            { transform: 'translateX(0)' }
+          ],
+          {
+            duration: SIDEBAR_MOTION.contentDuration,
+            easing: SIDEBAR_MOTION.easing
+          }
+        ));
+      }
+    }
+
+    const toggle = sidebar?.querySelector('.cartlane-sidebar-edge-toggle');
+    if (toggle && geometry.toggleLeft !== null && typeof toggle.animate === 'function') {
+      const nextLeft = toggle.getBoundingClientRect().left;
+      const deltaX = geometry.toggleLeft - nextLeft;
+
+      if (Math.abs(deltaX) > 0.5) {
+        animations.push(toggle.animate(
+          [
+            { transform: `translateX(${deltaX}px) translateY(-50%)` },
+            { transform: 'translateX(0) translateY(-50%)' }
+          ],
+          {
+            duration: SIDEBAR_MOTION.toggleDuration,
+            easing: SIDEBAR_MOTION.easing
+          }
+        ));
+      }
+    }
+
+    sidebarAnimationsRef.current = animations;
+  }, [canAnimateSidebar, cancelSidebarAnimations, isSidebarCollapsed]);
+
+  useEffect(() => () => {
+    cancelSidebarAnimations();
+  }, [cancelSidebarAnimations]);
 
   useEffect(() => {
     if (!isMobileSidebarOpen || typeof window === 'undefined') return;
@@ -195,12 +334,10 @@ export default function Layout({ children }) {
     const IconComp = item.icon;
     const linkPath = item.path;
 
-    return (
+    const link = (
       <NavLink
-        key={item.path}
         to={linkPath}
         end={linkPath === '/'}
-        title={isSidebarCollapsed ? item.label : undefined}
         aria-label={isSidebarCollapsed ? item.label : undefined}
         onMouseDown={(event) => {
           if (event.button === 0) {
@@ -209,8 +346,8 @@ export default function Layout({ children }) {
         }}
         className={({ isActive }) =>
           cn(
-            'cartlane-sidebar-link cartlane-theme-sidebar-link group relative flex h-11 min-w-0 items-center gap-2 overflow-hidden rounded-2xl border text-sm font-medium no-underline transition-all duration-150 ease-out',
-            item.upgrade ? 'px-2.5' : 'pl-1.5 pr-2.5',
+            'cartlane-sidebar-link cartlane-theme-sidebar-link group relative flex h-10 min-w-0 items-center gap-2.5 overflow-hidden rounded-lg border text-sm font-medium no-underline transition-colors duration-200 ease-out',
+            item.upgrade ? 'px-2.5' : 'px-2',
             isActive && 'is-active',
             item.upgrade && 'is-upgrade',
             extraClassName
@@ -221,17 +358,25 @@ export default function Layout({ children }) {
           <>
             {item.upgrade ? (
               <>
-                <span className="cartlane-sidebar-label cartlane-type-body min-w-0 truncate whitespace-nowrap">{item.label}</span>
+                <span className="cartlane-sidebar-label cartlane-type-navigation min-w-0 truncate whitespace-nowrap">{item.label}</span>
                 <IconComp className="cartlane-sidebar-upgrade-icon ml-auto h-[17px] w-[17px] shrink-0 text-inherit" aria-hidden="true" />
               </>
             ) : (
               <>
-                <span className={cn('cartlane-sidebar-link-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition-all duration-150', isActive && 'is-active')}>
-                  <IconComp className="h-[17px] w-[17px] text-inherit" />
+                <span className={cn('cartlane-sidebar-link-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors duration-200', isActive && 'is-active')}>
+                  <IconComp className="h-4 w-4 text-inherit" aria-hidden="true" />
                 </span>
-                <span className="cartlane-sidebar-label cartlane-type-body min-w-0 truncate whitespace-nowrap">{item.label}</span>
+                <span className="cartlane-sidebar-label cartlane-type-navigation min-w-0 truncate whitespace-nowrap">{item.label}</span>
               </>
             )}
+            {item.path === '/orders' && ordersNeedsActionCount > 0 ? (
+              <span
+                className="cartlane-sidebar-count-badge cartlane-type-meta-xs"
+                aria-label={`${ordersNeedsActionCount} ${__('orders need action', 'cartlane')}`}
+              >
+                {ordersNeedsActionLabel}
+              </span>
+            ) : null}
             {item.pro && !isPro && (
               <span className="cartlane-sidebar-pro-badge cartlane-type-code ml-auto rounded-md border px-1.5 py-0.5 uppercase">
                 {__('Pro', 'cartlane')}
@@ -241,17 +386,60 @@ export default function Layout({ children }) {
         )}
       </NavLink>
     );
+
+    if (!isSidebarCollapsed) {
+      return (
+        <span key={item.path} className="cartlane-sidebar-tooltip-wrap">
+          {link}
+        </span>
+      );
+    }
+
+    return (
+      <Tooltip
+        key={item.path}
+        className="cartlane-sidebar-tooltip-wrap"
+        contentClassName="cartlane-sidebar-tooltip-content"
+        label={item.label}
+        placement="right"
+        portal
+      >
+        {link}
+      </Tooltip>
+    );
   };
+
+  if (isOnboardingRoute) {
+    return (
+      <div
+        className="cartlane-admin-theme cartlane-admin-shell cartlane-admin-shell--onboarding sticky top-0 flex h-screen overflow-hidden"
+        data-cartlane-preset={adminPreset}
+        data-cartlane-font-preset={adminFontPreset}
+      >
+        <main className="cartlane-admin-main cartlane-onboarding-admin-main min-h-0 min-w-0 flex-1 overflow-hidden">
+          {children}
+        </main>
+      </div>
+    );
+  }
 
   const SidebarNav = (
     <>
-      <div className="cartlane-sidebar-header flex h-16 items-center justify-between gap-3 px-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="cartlane-logo-mark flex h-10 w-10 shrink-0 items-center justify-center">
+      <div className="cartlane-sidebar-header flex h-16 shrink-0 items-center justify-between gap-2 px-3">
+        <div className="cartlane-sidebar-brand-wrap flex min-w-0 items-center gap-2.5">
+          <div className="cartlane-logo-mark flex h-9 w-9 shrink-0 items-center justify-center">
             <CartLaneLogo />
           </div>
           <div className="cartlane-sidebar-brand-text flex min-w-0 items-center gap-2">
             <p className="cartlane-sidebar-brand cartlane-type-label truncate">{__('CartLane', 'cartlane')}</p>
+            {isPro ? (
+              <span
+                className="cartlane-sidebar-brand-pro-badge cartlane-type-label"
+                aria-label={__('CartLane Pro active', 'cartlane')}
+              >
+                {__('Pro', 'cartlane')}
+              </span>
+            ) : null}
           </div>
         </div>
 
@@ -265,15 +453,34 @@ export default function Layout({ children }) {
         </button>
       </div>
 
-      <nav className="cartlane-sidebar-nav cartlane-scrollbar cartlane-scrollbar--slim flex flex-1 flex-col gap-2 overflow-y-auto px-3 py-4">
-        {visibleNavItems.filter(Boolean).map((item) => renderSidebarLink(item))}
+      <nav className="cartlane-sidebar-nav cartlane-scrollbar cartlane-scrollbar--slim flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-3">
+        {NAV_GROUPS.map((group) => {
+          const groupItems = visibleFeatureNavItems.filter((item) => item.group === group.key);
+          if (!groupItems.length) return null;
+          return (
+            <div className="cartlane-sidebar-nav-group" key={group.key}>
+              {group.label && (
+                <span className="cartlane-sidebar-nav-group__label cartlane-type-meta-xs">{isSidebarCollapsed ? null : group.label}</span>
+              )}
+              <div className="cartlane-sidebar-nav-group__items">
+                {groupItems.map((item) => renderSidebarLink(item))}
+              </div>
+            </div>
+          );
+        })}
+        <div className="cartlane-sidebar-nav-group cartlane-sidebar-nav-group--utility">
+          <span className="cartlane-sidebar-nav-group__label cartlane-type-meta-xs">{isSidebarCollapsed ? null : __('Workspace', 'cartlane')}</span>
+          <div className="cartlane-sidebar-nav-group__items">
+            {visibleUtilityNavItems.map((item) => renderSidebarLink(item))}
+          </div>
+        </div>
       </nav>
 
-      {!isPro && (
-        <div className="cartlane-sidebar-footer px-3 py-4">
+      {!isPro ? (
+        <div className="cartlane-sidebar-footer shrink-0 px-4 py-3">
           {renderSidebarLink(upgradeNavItem)}
         </div>
-      )}
+      ) : null}
     </>
   );
 
@@ -281,8 +488,9 @@ export default function Layout({ children }) {
     <div
       className="cartlane-admin-theme cartlane-admin-shell sticky top-[46px] flex h-[calc(100vh-46px)] overflow-hidden md:top-8 md:h-[calc(100vh-32px)]"
       data-cartlane-preset={adminPreset}
+      data-cartlane-font-preset={adminFontPreset}
     >
-      {isMobileSidebarOpen && (
+      {!isFunnelBuilderFocusRoute && isMobileSidebarOpen && (
         <button
           type="button"
           className="cartlane-sidebar-overlay fixed inset-x-0 bottom-0 z-40 lg:hidden"
@@ -291,7 +499,10 @@ export default function Layout({ children }) {
         />
       )}
 
+      {!isFunnelBuilderFocusRoute ? (
       <aside
+        ref={sidebarRef}
+        id="cartlane-navigation-sidebar"
         className={cn(
           'cartlane-app-sidebar fixed bottom-0 top-[46px] z-50 flex w-[min(20rem,calc(100vw-3rem))] shrink-0 flex-col backdrop-blur transition-transform duration-200 ease-out md:top-8 lg:static lg:z-auto lg:h-full lg:translate-x-0',
           isMobileSidebarOpen && 'is-mobile-open',
@@ -302,16 +513,21 @@ export default function Layout({ children }) {
         {SidebarNav}
         <button
           type="button"
-          onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-          className="cartlane-sidebar-desktop-toggle cartlane-admin-icon-button hidden h-9 w-9 items-center justify-center rounded-full transition lg:inline-flex"
+          onClick={handleSidebarToggle}
+          className="cartlane-sidebar-edge-toggle"
           aria-label={isSidebarCollapsed ? __('Expand navigation', 'cartlane') : __('Collapse navigation', 'cartlane')}
+          aria-controls="cartlane-navigation-sidebar"
           aria-expanded={!isSidebarCollapsed}
         >
-          {isSidebarCollapsed ? <ChevronsLeftRight className="h-4 w-4" /> : <ChevronsRightLeft className="h-4 w-4" />}
+          <span className="sr-only">
+            {isSidebarCollapsed ? __('Expand navigation', 'cartlane') : __('Collapse navigation', 'cartlane')}
+          </span>
         </button>
       </aside>
+      ) : null}
 
-      <div className="flex h-full min-w-0 flex-1 flex-col">
+      <div ref={contentRef} className="cartlane-admin-content flex h-full min-w-0 flex-1 flex-col">
+        {!isFunnelBuilderFocusRoute ? (
         <header className="cartlane-admin-header z-30 shrink-0">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-5 lg:px-7">
             <div className="cartlane-admin-header-leading flex min-w-0 items-center gap-2">
@@ -338,16 +554,18 @@ export default function Layout({ children }) {
             </div>
 
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              <button
-                type="button"
-                onClick={handleHeaderSync}
-                disabled={syncing}
-                aria-busy={syncing}
-                className="cartlane-theme-outline-button cartlane-type-button inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 disabled:cursor-wait disabled:opacity-70"
-              >
-                <HeaderSyncIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                {headerSyncLabel}
-              </button>
+              {!isOnboardingRoute && (
+                <button
+                  type="button"
+                  onClick={handleHeaderSync}
+                  disabled={syncing}
+                  aria-busy={syncing}
+                  className="cartlane-theme-outline-button cartlane-type-button inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 disabled:cursor-wait disabled:opacity-70"
+                >
+                  <HeaderSyncIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {headerSyncLabel}
+                </button>
+              )}
               {shouldShowHeaderSaveButton && (
                 <button
                   type="button"
@@ -359,11 +577,20 @@ export default function Layout({ children }) {
                   {headerSaveLabel}
                 </button>
               )}
+              <StoreAccountMenu config={cfg} />
             </div>
           </div>
         </header>
+        ) : null}
 
-        <main className="cartlane-admin-main cartlane-scrollbar min-w-0 flex-1 overflow-y-auto">{children}</main>
+        <main
+          className={cn(
+            'cartlane-admin-main cartlane-scrollbar min-w-0 flex-1 overflow-y-auto',
+            isFunnelBuilderFocusRoute && 'is-funnel-builder-route'
+          )}
+        >
+          {children}
+        </main>
       </div>
     </div>
   );

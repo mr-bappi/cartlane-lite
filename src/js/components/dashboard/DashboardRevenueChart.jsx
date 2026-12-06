@@ -1,8 +1,13 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { Icon } from '../UI/index.jsx';
 import { cn } from '../../lib/utils.js';
 import { __ } from '../../lib/i18n.js';
-import { errorMessage, getDashboardTrendHighlights, periodLabel } from './utils.js';
+import {
+  errorMessage,
+  formatInt,
+  periodLabel,
+  replaceCount,
+} from './utils.js';
 import { LoadingPanel } from './LoadingPanel.jsx';
 import { DashboardCardHeader } from './DashboardCardHeader.jsx';
 
@@ -10,20 +15,16 @@ const DashboardRevenueChartPlot = lazy(() =>
   import('./DashboardRevenueChartPlot.jsx').then((module) => ({ default: module.DashboardRevenueChartPlot }))
 );
 
-const TREND_MODES = [
-  { key: 'revenue', label: __('Revenue', 'cartlane') },
-  { key: 'orders', label: __('Orders', 'cartlane') },
-];
+const SPARSE_DAILY_THRESHOLD = 0.6;
+const WEEKLY_GROUP_SIZE = 7;
 
 export function DashboardRevenueChart({ revenueSeries, days, loadingChart, chartError }) {
-  const [mode, setMode] = useState('revenue');
-  const preparedChartSeries = normalizeChartRows(revenueSeries);
-  const hasMeasuredData = preparedChartSeries.some((row) => hasMeasuredMetric(row, mode));
+  const presentation = prepareDashboardTrend(revenueSeries, days);
+  const hasMeasuredData = presentation.rows.some(hasMeasuredMetric);
   const unavailable = !loadingChart && !chartError && revenueSeries?.status === 'unavailable';
   const empty = !loadingChart && !chartError && revenueSeries?.status === 'empty';
-  const partial = revenueSeries?.status === 'partial_coverage';
-  const presentation = trendPresentation(mode);
-  const highlights = getDashboardTrendHighlights(revenueSeries, mode);
+  const partial = revenueSeries?.status === 'partial_coverage'
+    || presentation.rows.some((row) => row.current_state !== 'measured');
   let chartContent;
 
   if (loadingChart) {
@@ -31,17 +32,17 @@ export function DashboardRevenueChart({ revenueSeries, days, loadingChart, chart
   } else if (chartError) {
     chartContent = <DashboardInlineError message={errorMessage(chartError)} />;
   } else if (unavailable) {
-    chartContent = <DashboardChartUnavailable mode={mode} />;
+    chartContent = <DashboardChartUnavailable />;
   } else if (hasMeasuredData) {
     chartContent = (
       <Suspense fallback={<LoadingPanel compact />}>
-        <DashboardRevenueChartPlot chartSeries={preparedChartSeries} mode={mode} />
+        <DashboardRevenueChartPlot chartSeries={presentation.rows} />
       </Suspense>
     );
   } else if (empty) {
-    chartContent = <DashboardChartEmpty mode={mode} />;
+    chartContent = <DashboardChartEmpty />;
   } else {
-    chartContent = <DashboardChartUnavailable mode={mode} />;
+    chartContent = <DashboardChartUnavailable />;
   }
 
   return (
@@ -49,92 +50,49 @@ export function DashboardRevenueChart({ revenueSeries, days, loadingChart, chart
       <DashboardCardHeader
         action={(
           <div className="cartlane-dashboard-chart__header-actions">
-            <TrendModeControl mode={mode} onChange={setMode} />
+            {presentation.adaptive ? (
+              <div className="cartlane-dashboard-card__badge is-adaptive cartlane-type-label">
+                {__('Weekly view', 'cartlane')}
+              </div>
+            ) : null}
             <div className="cartlane-dashboard-card__badge cartlane-type-label">{periodLabel(days)}</div>
           </div>
         )}
         className="cartlane-dashboard-card__header--chart"
-        icon={mode === 'orders' ? 'orders' : 'revenue'}
-        meta={presentation.meta}
-        title={presentation.title}
-        tooltip={presentation.tooltip}
+        icon="revenue"
+        title={__('Revenue and orders trend', 'cartlane')}
+        tooltip={__('Revenue is shown as a line and orders as bars. Missing measurements are never treated as zero.', 'cartlane')}
       />
       <div className={cn('cartlane-dashboard-chart', !loadingChart && !chartError && !hasMeasuredData && 'is-empty')}>
         {chartContent}
         {partial && hasMeasuredData ? (
-          <p className="cartlane-dashboard-chart__coverage-note cartlane-type-meta-sm" role="status">
-            {__('Some time buckets have no verified measurement and are shown as gaps.', 'cartlane')}
-          </p>
+          <details className="cartlane-dashboard-chart__coverage-details">
+            <summary className="cartlane-type-meta-xs">{coverageSummary(revenueSeries, presentation)}</summary>
+            <p className="cartlane-dashboard-chart__coverage-note cartlane-type-meta-sm" role="status">
+              {coverageMessage(revenueSeries, presentation)}
+            </p>
+          </details>
         ) : null}
       </div>
-      {!loadingChart && !chartError && hasMeasuredData ? (
-        <div className="cartlane-dashboard-chart__highlights" aria-label={presentation.summaryLabel}>
-          {highlights.map((highlight, index) => (
-            <ChartHighlight
-              key={highlight.label}
-              label={highlight.label}
-              value={highlight.value}
-              meta={highlight.meta}
-              tone={index === 0 ? 'primary' : 'default'}
-            />
-          ))}
-        </div>
-      ) : null}
     </article>
   );
 }
 
-function TrendModeControl({ mode, onChange }) {
-  return (
-    <div className="cartlane-dashboard-chart-mode" role="group" aria-label={__('Trend metric', 'cartlane')}>
-      {TREND_MODES.map((option) => (
-        <button
-          key={option.key}
-          type="button"
-          className={cn('cartlane-dashboard-chart-mode__button cartlane-type-label', mode === option.key && 'is-active')}
-          aria-pressed={mode === option.key}
-          onClick={() => onChange(option.key)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function DashboardChartUnavailable({ mode }) {
-  const label = mode === 'orders'
-    ? __('Order series unavailable', 'cartlane')
-    : __('Revenue series unavailable', 'cartlane');
-
+function DashboardChartUnavailable() {
   return (
     <div className="cartlane-dashboard-chart__empty" role="status">
       <span className="cartlane-dashboard-chart__empty-icon" aria-hidden="true"><Icon name="info" size={20} /></span>
-      <strong className="cartlane-type-heading-sm">{label}</strong>
-      <p className="cartlane-type-body">{__('This range does not have a verified trend series.', 'cartlane')}</p>
+      <strong className="cartlane-type-heading-sm">{__('Trend series unavailable', 'cartlane')}</strong>
+      <p className="cartlane-type-body">{__('This range does not have a verified revenue and order trend series.', 'cartlane')}</p>
     </div>
   );
 }
 
-function ChartHighlight({ label, value, meta, tone = 'default' }) {
-  return (
-    <div className={cn('cartlane-dashboard-chart__highlight', tone === 'primary' && 'is-primary')}>
-      <span className="cartlane-type-label">{label}</span>
-      <strong className="cartlane-type-heading-sm cartlane-type-number">{value}</strong>
-      <small className="cartlane-type-meta-xs">{meta}</small>
-    </div>
-  );
-}
-
-function DashboardChartEmpty({ mode }) {
-  const title = mode === 'orders'
-    ? __('No tracked orders in this range', 'cartlane')
-    : __('No tracked order revenue in this range', 'cartlane');
-
+function DashboardChartEmpty() {
   return (
     <div className="cartlane-dashboard-chart__empty" role="status">
-      <span className="cartlane-dashboard-chart__empty-icon" aria-hidden="true"><Icon name={mode === 'orders' ? 'orders' : 'revenue'} size={20} /></span>
-      <strong className="cartlane-type-heading-sm">{title}</strong>
+      <span className="cartlane-dashboard-chart__empty-icon" aria-hidden="true"><Icon name="revenue" size={20} /></span>
+      <strong className="cartlane-type-heading-sm">{__('No tracked revenue or orders in this range', 'cartlane')}</strong>
       <p className="cartlane-type-body">{__('The trend will appear after CartLane records a completed order event.', 'cartlane')}</p>
     </div>
   );
@@ -149,30 +107,67 @@ function DashboardInlineError({ message }) {
   );
 }
 
-function trendPresentation(mode) {
-  if (mode === 'orders') {
-    return {
-      title: __('Order volume trend', 'cartlane'),
-      meta: __('Source-backed completed order volume for the current and previous equal periods.', 'cartlane'),
-      tooltip: __('This chart compares tracked completed order counts. Missing buckets remain gaps and are not assumed to be zero.', 'cartlane'),
-      summaryLabel: __('Order trend summary', 'cartlane'),
-    };
-  }
-
-  return {
-    title: __('Store revenue trend', 'cartlane'),
-    meta: __('Source-backed completed order revenue for the current and previous equal periods.', 'cartlane'),
-    tooltip: __('This chart compares tracked gross order revenue captured by CartLane. Missing buckets remain gaps and are not assumed to be zero.', 'cartlane'),
-    summaryLabel: __('Revenue trend summary', 'cartlane'),
-  };
+function hasMeasuredMetric(row) {
+  return row.store_revenue !== null || row.orders !== null;
 }
 
-function hasMeasuredMetric(row, mode) {
-  if (mode === 'orders') {
-    return row.orders !== null || row.previous_orders !== null;
-  }
+function coverageCounts(series) {
+  const measured = Number(
+    series?.coverage?.current?.measured_buckets
+    ?? series?.summary?.current?.measured_buckets
+    ?? 0
+  );
+  const missing = Number(
+    series?.coverage?.current?.missing_buckets
+    ?? series?.summary?.current?.missing_buckets
+    ?? 0
+  );
 
-  return row.store_revenue !== null || row.previous_store_revenue !== null;
+  return { measured, total: Math.max(0, measured + missing) };
+}
+
+function coverageSummary(series, presentation) {
+  const { measured, total } = coverageCounts(series);
+  if (presentation.adaptive) return __('Verified days grouped weekly', 'cartlane');
+  if (total <= 0) return __('Coverage details', 'cartlane');
+
+  return replaceCount(
+    /* translators: 1: verified days, 2: total days in the selected range. */
+    __('%1$s of %2$s days verified', 'cartlane'),
+    [formatInt(measured), formatInt(total)]
+  );
+}
+
+function coverageMessage(series, presentation) {
+  const { measured, total } = coverageCounts(series);
+  if (presentation.adaptive) {
+    return __('Sparse daily data is grouped weekly. Only verified days are included; missing days are shown as gaps, not zero.', 'cartlane');
+  }
+  if (total <= 0) return __('Missing days are shown as gaps, not zero.', 'cartlane');
+
+  return replaceCount(
+    /* translators: 1: verified days, 2: total days in the selected range. */
+    __('Revenue data is available for %1$s of the last %2$s days. Missing days are shown as gaps, not zero.', 'cartlane'),
+    [formatInt(measured), formatInt(total)]
+  );
+}
+
+export function prepareDashboardTrend(series, days) {
+  const rows = normalizeChartRows(series);
+  const granularity = String(series?.granularity || defaultGranularity(days));
+  const measuredRows = rows.filter(hasMeasuredMetric).length;
+  const coverageRatio = rows.length > 0 ? measuredRows / rows.length : 0;
+  const adaptive = Number(days) === 30
+    && granularity === 'day'
+    && rows.length >= 21
+    && measuredRows > 0
+    && coverageRatio < SPARSE_DAILY_THRESHOLD;
+
+  return {
+    adaptive,
+    granularity: adaptive ? '7_day' : granularity,
+    rows: adaptive ? aggregateChartRows(rows, WEEKLY_GROUP_SIZE) : rows,
+  };
 }
 
 export function normalizeChartRows(series) {
@@ -204,6 +199,70 @@ export function normalizeChartRows(series) {
         : null,
       current_state: currentMeasured ? 'measured' : 'missing',
       previous_state: previousMeasured ? 'measured' : 'missing',
+      source_bucket_count: 1,
+      measured_bucket_count: currentMeasured ? 1 : 0,
+      missing_bucket_count: currentMeasured ? 0 : 1,
     };
   });
+}
+
+export function aggregateChartRows(rows, groupSize = WEEKLY_GROUP_SIZE) {
+  const groups = [];
+
+  for (let offset = 0; offset < rows.length; offset += groupSize) {
+    const group = rows.slice(offset, offset + groupSize);
+    const currentMeasured = group.filter((row) => row.current_state === 'measured');
+    const previousMeasured = group.filter((row) => row.previous_state === 'measured');
+    const first = group[0] || {};
+    const last = group[group.length - 1] || first;
+
+    groups.push({
+      index: groups.length,
+      label: rangeLabel(first.label, last.label),
+      previous_label: rangeLabel(first.previous_label, last.previous_label),
+      store_revenue: summedMetric(currentMeasured, 'store_revenue'),
+      previous_store_revenue: summedMetric(previousMeasured, 'previous_store_revenue'),
+      orders: summedMetric(currentMeasured, 'orders'),
+      previous_orders: summedMetric(previousMeasured, 'previous_orders'),
+      current_state: aggregateState(currentMeasured.length, group.length),
+      previous_state: aggregateState(previousMeasured.length, group.length),
+      source_bucket_count: group.length,
+      measured_bucket_count: currentMeasured.length,
+      missing_bucket_count: Math.max(0, group.length - currentMeasured.length),
+    });
+  }
+
+  return groups;
+}
+
+function summedMetric(rows, key) {
+  const values = rows
+    .map((row) => Number(row?.[key]))
+    .filter((value) => Number.isFinite(value));
+
+  return values.length > 0 ? values.reduce((total, value) => total + value, 0) : null;
+}
+
+function aggregateState(measured, total) {
+  if (measured === 0) {
+    return 'missing';
+  }
+
+  return measured === total ? 'measured' : 'partial';
+}
+
+function rangeLabel(from, to) {
+  if (!from) {
+    return String(to || '');
+  }
+
+  return !to || from === to ? String(from) : `${from}–${to}`;
+}
+
+function defaultGranularity(days) {
+  if (Number(days) <= 30) {
+    return 'day';
+  }
+
+  return Number(days) <= 90 ? '7_day' : '30_day';
 }

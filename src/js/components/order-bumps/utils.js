@@ -1,4 +1,5 @@
 import { setWindowAppRoute } from "../../app/routes.js";
+import { buildUpgradePath } from "../upgrade/context.js";
 import { decodeHtmlEntities, normalizeWhitespace, stripHtmlTags } from "../../lib/utils.js";
 import { __ } from "../../lib/i18n.js";
 import { DEFAULT_DISPLAY_ORDER, FREE_ORDER_BUMP_TEMPLATES, TEMPLATES, CONDITIONS } from "./config.js";
@@ -14,39 +15,41 @@ export function isFreeBumpTemplate(template) {
   return FREE_ORDER_BUMP_TEMPLATES.includes(String(template || ''));
 }
 
-export function getSafeBumpTemplate(template, isPro) {
+export function getSafeBumpTemplate(template, capabilities = {}) {
   const value = String(template || 'classic');
-  if (isPro || isFreeBumpTemplate(value)) {
+  if (capabilities.highlight_template || isFreeBumpTemplate(value)) {
     return value;
   }
   return 'classic';
 }
 
-export function normalizeFreeDisplaySettings(settings, isPro) {
+export function normalizeFreeDisplaySettings(settings, capabilities = {}) {
   const nextSettings = {
     ...settings,
     display_order: normalizeDisplayOrder(settings?.display_order)
   };
 
-  if (isPro) {
-    return nextSettings;
+  const normalized = { ...nextSettings };
+
+  if (!capabilities.custom_display_order) {
+    normalized.display_order = DEFAULT_DISPLAY_ORDER;
   }
 
-  return {
-    ...nextSettings,
-    display_order: DEFAULT_DISPLAY_ORDER,
-    timer_mode: 'off',
-    timer_enabled: false,
-    timer_minutes: 10,
-    timer_expiry_behavior: 'hide'
-  };
+  if (!capabilities.countdown_timer) {
+    normalized.timer_mode = 'off';
+    normalized.timer_enabled = false;
+    normalized.timer_minutes = 10;
+    normalized.timer_expiry_behavior = 'hide';
+  }
+
+  return normalized;
 }
 
-export function normalizeFreeBumpPayload(form, isPro) {
+export function normalizeFreeBumpPayload(form, capabilities = {}) {
   return {
     ...form,
-    template: getSafeBumpTemplate(form.template, isPro),
-    display_settings: normalizeFreeDisplaySettings(form.display_settings || {}, isPro)
+    template: getSafeBumpTemplate(form.template, capabilities),
+    display_settings: normalizeFreeDisplaySettings(form.display_settings || {}, capabilities)
   };
 }
 
@@ -64,7 +67,7 @@ export function getConditionLabel(value) {
 }
 
 export function openUpgradePage() {
-  setWindowAppRoute('/upgrade');
+  setWindowAppRoute(buildUpgradePath('order_bumps', '/order-bumps'));
 }
 
 export function scrollAdminContentToTop() {

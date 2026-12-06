@@ -1,50 +1,33 @@
 {
   "schema": 1,
   "plugin": "cartlane",
-  "version": "1.1.4",
-  "sourceRoot": "cartlane-1.1.4-source",
+  "version": "1.1.9",
+  "sourceRoot": "cartlane-1.1.9-source",
   "installableArchive": "cartlane.zip",
-  "installableSha256": "689b57052a192d408b647f0afda0aa214804e18c07fe8c5f6df569bcd5d9a0d8",
+  "installableSha256": "8779e34bbd20747682b6cfebb0bceb23cb02cf85ae34079531569fdbe75d966d",
   "buildCommand": "npm ci && npm run build:assets",
   "compiledAssets": {
-    "assets/css/892.5aa8627e.admin-app.css": {
-      "sha256": "4bd6cfae56e37b1d4b8fccd4257d449a5a97a3c01bab9ffa8c7b34a2096fc9d7",
-      "unminifiedAsset": "unminified-assets/css/629.admin-app.css",
+    "assets/css/840.5de012d7.admin-app.css": {
+      "sha256": "e2b5c5ee3d75a5d900485fe44a774f13b0a5e79088f0593a4bd4e558ac91b282",
+      "unminifiedAsset": "unminified-assets/css/900.admin-app.css",
       "sourceFiles": [
-        "src/css/routes/analytics.css",
-        "src/js/components/analytics/AnalyticsDisclosure.jsx",
-        "src/js/components/analytics/AnalyticsEventTable.jsx",
-        "src/js/components/analytics/AnalyticsEvents.jsx",
-        "src/js/components/analytics/AnalyticsNav.jsx",
-        "src/js/components/analytics/EventExecutiveSummary.jsx",
-        "src/js/components/analytics/EventIntelligenceContext.jsx",
-        "src/js/components/analytics/EventIntelligenceDrawer.jsx",
-        "src/js/components/analytics/InvestigationInsights.jsx",
-        "src/js/components/analytics/InvestigationOverview.jsx",
-        "src/js/components/analytics/InvestigationPanel.jsx",
-        "src/js/components/analytics/JourneyPanel.jsx",
-        "src/js/components/analytics/RelatedObjectsPanel.jsx",
-        "src/js/components/analytics/SessionPanel.jsx",
-        "src/js/components/analytics/SimilarSessionsPanel.jsx",
-        "src/js/components/analytics/config.js",
-        "src/js/components/analytics/eventConfig.jsx",
-        "src/js/components/analytics/eventDetails.js",
-        "src/js/components/analytics/useEventDrawerFocus.js"
+        "src/css/components/store-experience-shell.css"
       ],
       "packages": [
-        "babel-loader",
         "css-loader",
         "postcss-loader"
       ]
     },
     "assets/css/admin-app.css": {
-      "sha256": "30cd011a71012d0acf6e96bb7958dc82e871ed63307fe44d455c73ed9a2a7847",
+      "sha256": "2756e4d33604e99dfd8b45ca18bac59e18c91e15c4f34b8335fc4b82469fdb1f",
       "unminifiedAsset": "unminified-assets/css/admin-app.css",
       "sourceFiles": [
+        "src/css/components/admin-rail-layout.css",
         "src/css/globals.css",
         "src/js/api/index.js",
         "src/js/app/App.jsx",
         "src/js/app/adminActions.jsx",
+        "src/js/app/analyticsRuntime.js",
         "src/js/app/main.jsx",
         "src/js/app/proExtensions.jsx",
         "src/js/app/proRuntime.js",
@@ -56,28 +39,35 @@
         "src/js/components/UI/Icon.jsx",
         "src/js/components/UI/Layout.jsx",
         "src/js/components/UI/LoadingSpinner.jsx",
+        "src/js/components/UI/StoreAccountMenu.jsx",
         "src/js/components/UI/badge.jsx",
         "src/js/components/UI/button.jsx",
         "src/js/components/UI/card.jsx",
+        "src/js/components/UI/confirm-dialog.jsx",
         "src/js/components/UI/data-table.jsx",
         "src/js/components/UI/dialog.jsx",
         "src/js/components/UI/editor.jsx",
         "src/js/components/UI/empty-state.jsx",
+        "src/js/components/UI/filter-toolbar.jsx",
         "src/js/components/UI/form.jsx",
         "src/js/components/UI/index.jsx",
         "src/js/components/UI/input.jsx",
         "src/js/components/UI/layout-primitives.jsx",
         "src/js/components/UI/pro-feature-lock.jsx",
+        "src/js/components/UI/row-actions-menu.jsx",
         "src/js/components/UI/search-field.jsx",
+        "src/js/components/UI/segmented-control.jsx",
         "src/js/components/UI/skeleton.jsx",
         "src/js/components/UI/switch.jsx",
         "src/js/components/UI/tabs.jsx",
         "src/js/components/UI/tooltip.jsx",
-        "src/js/components/analytics/utils.js",
+        "src/js/components/analytics/shared/utils.js",
+        "src/js/components/layout/AdminRailLayout.jsx",
         "src/js/components/rules/ConditionGroup.jsx",
         "src/js/components/rules/ConditionRow.jsx",
         "src/js/components/rules/RuleBuilder.jsx",
         "src/js/components/rules/RuleSummary.jsx",
+        "src/js/components/upgrade/context.js",
         "src/js/lib/adminTheme.js",
         "src/js/lib/i18n.js",
         "src/js/lib/numberFormat.js",
@@ -133,8 +123,21 @@
         "use-sidecar"
       ]
     },
+    "assets/css/deactivation-feedback.css": {
+      "sha256": "38af6d0ea14f36cafd221f29c281ba9ce9d83812658d0bbf3266361d0b5d54f1",
+      "unminifiedAsset": "unminified-assets/css/deactivation-feedback.css",
+      "sourceFiles": [
+        "src/css/admin/deactivation-feedback.css",
+        "src/js/admin/deactivation-feedback.js"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
     "assets/css/email-recovery.css": {
-      "sha256": "5d0b2b5a07cddd60ebc59985dbee51f52f2c4019bdc120885caa56178fad984a",
+      "sha256": "37b23f46ee7e539187ea9fc599b9a44fe16a44029c356d96adf5b04fb3a58a8b",
       "unminifiedAsset": "unminified-assets/css/email-recovery.css",
       "sourceFiles": [
         "assets/css/email-recovery.css"
@@ -142,7 +145,7 @@
       "packages": []
     },
     "assets/css/frontend.css": {
-      "sha256": "487ac00b48c87fa28f6f8e30dba9af22ee9a375b64d1b30fa30079d15257c86f",
+      "sha256": "0ddc046cde0f93b7108963af201ecb77e65ec8e5a0fc6631f43f677990ee39cb",
       "unminifiedAsset": "unminified-assets/css/frontend.css",
       "sourceFiles": [
         "src/css/frontend/base.css",
@@ -155,18 +158,19 @@
       ],
       "packages": []
     },
-    "assets/css/route-abandoned-cart.83f0378f.admin-app.css": {
-      "sha256": "d7dca56c197af44cf575a03a0320d28b2b46cd1e451d2cc4e29092c8a5d8df28",
+    "assets/css/route-abandoned-cart.3b673551.admin-app.css": {
+      "sha256": "2ad89b2d709ea90f3d40a6af8079d800ec3e77d1a2771efa1d7d958af482471e",
       "unminifiedAsset": "unminified-assets/css/route-abandoned-cart.admin-app.css",
       "sourceFiles": [
         "src/css/routes/abandoned-cart.css",
         "src/js/components/AbandonedCartEditor.jsx",
+        "src/js/components/abandoned-cart/AbandonedCartLoadingSkeleton.jsx",
         "src/js/components/abandoned-cart/AbandonedCartModals.jsx",
         "src/js/components/abandoned-cart/AbandonedCartStatusBadge.jsx",
         "src/js/components/abandoned-cart/RecentCartsSection.jsx",
         "src/js/components/abandoned-cart/RecoveryOverview.jsx",
         "src/js/components/abandoned-cart/RecoverySettingsSequence.jsx",
-        "src/js/components/abandoned-cart/RecoverySidebar.jsx",
+        "src/js/components/abandoned-cart/RecoveryWorkspace.jsx",
         "src/js/components/abandoned-cart/abandonedCartUtils.js",
         "src/js/components/abandoned-cart/useAbandonedCartController.js"
       ],
@@ -176,18 +180,14 @@
         "postcss-loader"
       ]
     },
-    "assets/css/route-checkout.09737e38.admin-app.css": {
-      "sha256": "453bea6c764889a2f915d7b9b01a77e23f8a674dcddb8a2e0ea7b25cf8385d99",
-      "unminifiedAsset": "unminified-assets/css/route-checkout.admin-app.css",
+    "assets/css/route-analytics-events.574c30c8.admin-app.css": {
+      "sha256": "a250e6f42412e24bdbe2be2be42b04313bb3495b8fc170cbf379c6a6804fe703",
+      "unminifiedAsset": "unminified-assets/css/route-analytics-events.admin-app.css",
       "sourceFiles": [
-        "src/css/routes/checkout.css",
-        "src/js/components/CheckoutEditor.jsx",
-        "src/js/components/UI/PreviewDeviceFrame.jsx",
-        "src/js/components/checkout/CheckoutPanels.jsx",
-        "src/js/components/checkout/CheckoutPreview.jsx",
-        "src/js/components/checkout/CheckoutShared.jsx",
-        "src/js/components/checkout/config.js",
-        "src/js/components/checkout/utils.js"
+        "src/css/routes/analytics.css",
+        "src/css/routes/analytics/access.css",
+        "src/css/routes/analytics/events.css",
+        "src/js/components/analytics/events/EventsPage.jsx"
       ],
       "packages": [
         "babel-loader",
@@ -195,21 +195,72 @@
         "postcss-loader"
       ]
     },
-    "assets/css/route-dashboard.ef9ad36b.admin-app.css": {
-      "sha256": "03d5c9286f70193dbf54b12f70f533d1c87031a857d012ef537cdef296e0ae7e",
+    "assets/css/route-analytics.8139916a.admin-app.css": {
+      "sha256": "626c4539aa52af6cd288ff02976003df35acd49f3470a146a92de407da3adc33",
+      "unminifiedAsset": "unminified-assets/css/route-analytics.admin-app.css",
+      "sourceFiles": [
+        "src/css/routes/analytics.css",
+        "src/css/routes/analytics/access.css",
+        "src/css/routes/analytics/events.css",
+        "src/css/routes/analytics/overview.css",
+        "src/js/components/Analytics.jsx",
+        "src/js/components/activation/ActivationPrompt.jsx",
+        "src/js/components/analytics/core/Modules.jsx",
+        "src/js/components/analytics/core/Overview.jsx",
+        "src/js/components/analytics/core/RevenueOverview.jsx",
+        "src/js/components/analytics/core/Summary.jsx",
+        "src/js/components/analytics/shared/TrendChart.jsx"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/css/route-checkout.079f2b1a.admin-app.css": {
+      "sha256": "d6986cdc0d7f2fa12abebd2bcfeb3f44a8c579779c1935a569427d71bbce1dc2",
+      "unminifiedAsset": "unminified-assets/css/route-checkout.admin-app.css",
+      "sourceFiles": [
+        "src/css/routes/checkout.css",
+        "src/js/components/CheckoutEditor.jsx",
+        "src/js/components/UI/PreviewDeviceFrame.jsx",
+        "src/js/components/checkout/CheckoutFieldsPanel.jsx",
+        "src/js/components/checkout/CheckoutPanels.jsx",
+        "src/js/components/checkout/CheckoutPreview.jsx",
+        "src/js/components/checkout/CheckoutShared.jsx",
+        "src/js/components/checkout/config.js",
+        "src/js/components/checkout/utils.js",
+        "src/js/components/store-experience/StoreExperienceShell.jsx",
+        "src/js/components/store-experience/StoreInspectorControls.jsx"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/css/route-dashboard.c6b038f8.admin-app.css": {
+      "sha256": "c03d88aaee12ee9e08341ae5cedb52c69e7edfa0dd4f0b300e0d09aec0d972b3",
       "unminifiedAsset": "unminified-assets/css/route-dashboard.admin-app.css",
       "sourceFiles": [
         "src/css/routes/dashboard.css",
         "src/js/components/Dashboard.jsx",
+        "src/js/components/activation/FirstValueMilestoneList.jsx",
+        "src/js/components/dashboard/DashboardActionCenter.jsx",
+        "src/js/components/dashboard/DashboardActivationJourney.jsx",
         "src/js/components/dashboard/DashboardCardHeader.jsx",
+        "src/js/components/dashboard/DashboardCommandGrid.jsx",
+        "src/js/components/dashboard/DashboardFirstValueMilestones.jsx",
         "src/js/components/dashboard/DashboardHeader.jsx",
         "src/js/components/dashboard/DashboardMetricSparkline.jsx",
+        "src/js/components/dashboard/DashboardOrdersCard.jsx",
         "src/js/components/dashboard/DashboardOutcomePanels.jsx",
         "src/js/components/dashboard/DashboardRevenueChart.jsx",
-        "src/js/components/dashboard/DashboardSideStack.jsx",
         "src/js/components/dashboard/DashboardStats.jsx",
         "src/js/components/dashboard/DashboardSystemStatus.jsx",
         "src/js/components/dashboard/LoadingPanel.jsx",
+        "src/js/components/dashboard/actionCenter.js",
+        "src/js/components/dashboard/cache.js",
         "src/js/components/dashboard/config.jsx",
         "src/js/components/dashboard/utils.js"
       ],
@@ -219,15 +270,33 @@
         "postcss-loader"
       ]
     },
-    "assets/css/route-integrations.0b0ae088.admin-app.css": {
-      "sha256": "bcd439390fa4985f6ad6ec0caf5c0c23e01cefdfa5b2e0b28bc468faaa6e418f",
+    "assets/css/route-funnels.fc83e514.admin-app.css": {
+      "sha256": "929a74b2375b0fca4f62bcf15238d2a1c724edeebda8adc19c9a8da0f7106afd",
+      "unminifiedAsset": "unminified-assets/css/route-funnels.admin-app.css",
+      "sourceFiles": [
+        "src/css/routes/funnels.css",
+        "src/js/components/Funnels.jsx",
+        "src/js/components/funnels/FunnelCreateMenu.jsx",
+        "src/js/components/funnels/FunnelGuidance.jsx",
+        "src/js/components/funnels/FunnelRow.jsx",
+        "src/js/components/funnels/FunnelsList.jsx",
+        "src/js/components/funnels/config.js",
+        "src/js/components/funnels/utils.js"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/css/route-integrations.f1459d3b.admin-app.css": {
+      "sha256": "966724b578e437f2a6f001a16388322b7e2e23f8a41c5f97a164aee78cf09b92",
       "unminifiedAsset": "unminified-assets/css/route-integrations.admin-app.css",
       "sourceFiles": [
         "src/css/routes/integrations.css",
         "src/js/components/Integrations.jsx",
         "src/js/components/integrations/IntegrationsGatewayWorkspace.jsx",
         "src/js/components/integrations/IntegrationsOverview.jsx",
-        "src/js/components/integrations/IntegrationsProviders.jsx",
         "src/js/components/integrations/integrationsUtils.js"
       ],
       "packages": [
@@ -236,12 +305,33 @@
         "postcss-loader"
       ]
     },
-    "assets/css/route-order-bumps.35bee3da.admin-app.css": {
-      "sha256": "12224237dab947360bf8f2a3e6cd1bdc1b96d5624b43eca541ab2dc6a531f237",
+    "assets/css/route-onboarding.bc813b97.admin-app.css": {
+      "sha256": "d83079274b5cf68c18eb74116efbb1cca617a35b4e23360b5cb2ec9eb1b2a1b9",
+      "unminifiedAsset": "unminified-assets/css/route-onboarding.admin-app.css",
+      "sourceFiles": [
+        "src/css/routes/onboarding.css",
+        "src/js/components/Onboarding.jsx",
+        "src/js/components/onboarding/EssentialsPanel.jsx",
+        "src/js/components/onboarding/GoLivePanel.jsx",
+        "src/js/components/onboarding/OnboardingCompletionHub.jsx",
+        "src/js/components/onboarding/OnboardingProgress.jsx",
+        "src/js/components/onboarding/OrderBumpQuickSetupDrawer.jsx",
+        "src/js/components/onboarding/StoreReadinessPanel.jsx",
+        "src/js/components/onboarding/TestFlowPanel.jsx"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/css/route-order-bumps.6fb32b5a.admin-app.css": {
+      "sha256": "faa94fae2b37437642c8e8d2d8be5230fa1df65883673801fa58e76d8e7c19ce",
       "unminifiedAsset": "unminified-assets/css/route-order-bumps.admin-app.css",
       "sourceFiles": [
         "src/css/routes/order-bumps.css",
         "src/js/components/OrderBumpManager.jsx",
+        "src/js/components/activation/ActivationPrompt.jsx",
         "src/js/components/order-bumps/OrderBumpEditor.jsx",
         "src/js/components/order-bumps/OrderBumpsListPage.jsx",
         "src/js/components/order-bumps/OrderBumpsShared.jsx",
@@ -254,8 +344,55 @@
         "postcss-loader"
       ]
     },
-    "assets/css/route-settings.a03a9d66.admin-app.css": {
-      "sha256": "7275b9d2a64f629079e0fdb93e8937c8b191f98acb4090950c63190e89399a28",
+    "assets/css/route-orders.d2237f00.admin-app.css": {
+      "sha256": "65501f70e437f15e77209c86757406f552fd1120e3536291ad71c5b1f06154c8",
+      "unminifiedAsset": "unminified-assets/css/route-orders.admin-app.css",
+      "sourceFiles": [
+        "src/css/routes/orders.css",
+        "src/js/components/Orders.jsx",
+        "src/js/components/orders/OrderActionDialog.jsx",
+        "src/js/components/orders/OrderDetailsDrawer.jsx",
+        "src/js/components/orders/OrderStatusBadge.jsx",
+        "src/js/components/orders/OrdersBulkActionDialog.jsx",
+        "src/js/components/orders/OrdersBulkActions.jsx",
+        "src/js/components/orders/OrdersFilters.jsx",
+        "src/js/components/orders/OrdersSkeletons.jsx",
+        "src/js/components/orders/OrdersStatusNav.jsx",
+        "src/js/components/orders/OrdersTable.jsx",
+        "src/js/components/orders/OrdersWorkspace.jsx",
+        "src/js/components/orders/ordersUtils.js",
+        "src/js/components/orders/useOrderDetailController.js",
+        "src/js/components/orders/useOrdersBulkActions.js",
+        "src/js/components/orders/useOrdersController.js"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/css/route-pricing.580ff408.admin-app.css": {
+      "sha256": "5113d6685dd6156b008c8dd586856e78a0a9deddafb2ab1d80685606ce0d1013",
+      "unminifiedAsset": "unminified-assets/css/route-pricing.admin-app.css",
+      "sourceFiles": [
+        "src/css/routes/pricing.css",
+        "src/js/components/Pricing.jsx",
+        "src/js/components/pricing/PricingHero.jsx",
+        "src/js/components/pricing/PricingRuleForm.jsx",
+        "src/js/components/pricing/PricingRuleRow.jsx",
+        "src/js/components/pricing/PricingRulesLibrary.jsx",
+        "src/js/components/pricing/PricingSidebar.jsx",
+        "src/js/components/pricing/config.js",
+        "src/js/components/pricing/utils.js"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/css/route-settings.d8b620fc.admin-app.css": {
+      "sha256": "3d34bb00498a51410782ddab864128e01569fe2fbc98ddb095f6fd0acfbb5587",
       "unminifiedAsset": "unminified-assets/css/route-settings.admin-app.css",
       "sourceFiles": [
         "src/css/routes/settings.css",
@@ -272,8 +409,8 @@
         "postcss-loader"
       ]
     },
-    "assets/css/route-side-cart.282a5e1c.admin-app.css": {
-      "sha256": "1ff6cf677bba99e7133a795a29162fa242fb4fbf1b77f92fcc270da78cb7ae0e",
+    "assets/css/route-side-cart.8f224b7c.admin-app.css": {
+      "sha256": "0b0610f72d6cc13323acd8a216743a4aa08148daddb2b4fd174ab65fe88b6783",
       "unminifiedAsset": "unminified-assets/css/route-side-cart.admin-app.css",
       "sourceFiles": [
         "src/css/routes/side-cart.css",
@@ -283,7 +420,9 @@
         "src/js/components/side-cart/SideCartPreview.jsx",
         "src/js/components/side-cart/SideCartShared.jsx",
         "src/js/components/side-cart/config.js",
-        "src/js/components/side-cart/utils.js"
+        "src/js/components/side-cart/utils.js",
+        "src/js/components/store-experience/StoreExperienceShell.jsx",
+        "src/js/components/store-experience/StoreInspectorControls.jsx"
       ],
       "packages": [
         "babel-loader",
@@ -291,21 +430,38 @@
         "postcss-loader"
       ]
     },
-    "assets/css/route-upgrade.c73cbfe8.admin-app.css": {
-      "sha256": "1f08a4ddfb5824cd369f814a9707ed455e3eb7b0df029a0950140abe45e8d8a7",
+    "assets/css/route-smart-offers.964b9616.admin-app.css": {
+      "sha256": "1f5e9bdd7932660136e4f69c6b6f632585d70766c5bf141ee95bd06507e9c84a",
+      "unminifiedAsset": "unminified-assets/css/route-smart-offers.admin-app.css",
+      "sourceFiles": [
+        "src/css/routes/smart-offers.css",
+        "src/js/components/SmartOffers.jsx",
+        "src/js/components/smartOffers/OfferTemplateLibrary.jsx",
+        "src/js/components/smartOffers/ProductPicker.jsx",
+        "src/js/components/smartOffers/RecommendationEditorDrawer.jsx",
+        "src/js/components/smartOffers/SmartOffersLibrary.jsx",
+        "src/js/components/smartOffers/recipes.js",
+        "src/js/components/smartOffers/templates.js"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/css/route-upgrade.21c7fc2e.admin-app.css": {
+      "sha256": "d28aeb836d2e30a0252a34d251a7c3691f528480eb6386aebfaeaacbd62d11e5",
       "unminifiedAsset": "unminified-assets/css/route-upgrade.admin-app.css",
       "sourceFiles": [
         "src/css/routes/upgrade.css",
         "src/js/components/UpgradePage.jsx",
         "src/js/components/upgrade/UpgradeAssuranceFaq.jsx",
         "src/js/components/upgrade/UpgradeComparison.jsx",
-        "src/js/components/upgrade/UpgradeFeatureShowcase.jsx",
-        "src/js/components/upgrade/UpgradeFeatureVisuals.jsx",
         "src/js/components/upgrade/UpgradeHero.jsx",
         "src/js/components/upgrade/UpgradeOutcomes.jsx",
         "src/js/components/upgrade/UpgradePrimitives.jsx",
+        "src/js/components/upgrade/UpgradePurchase.jsx",
         "src/js/components/upgrade/UpgradeSections.jsx",
-        "src/js/components/upgrade/UpgradeStickyCta.jsx",
         "src/js/components/upgrade/config.js"
       ],
       "packages": [
@@ -314,8 +470,27 @@
         "postcss-loader"
       ]
     },
-    "assets/js/604.a60cf90e.js": {
-      "sha256": "79aa39737fd2ecea1d13a320eb2d95d2992add2a56542782c49efd16d8d1a72f",
+    "assets/js/558.a8f7f1e6.js": {
+      "sha256": "737e273d8b852c64f9a3dcb6267086cac45ff1b20dc846ef0522374ec9a5edbe",
+      "unminifiedAsset": "unminified-assets/js/842.js",
+      "sourceFiles": [
+        "src/js/components/analytics/core/AccessGate.jsx",
+        "src/js/components/analytics/core/Header.jsx",
+        "src/js/components/analytics/core/Nav.jsx",
+        "src/js/components/analytics/core/config.js",
+        "src/js/components/analytics/events/EventTable.jsx",
+        "src/js/components/analytics/events/Events.jsx",
+        "src/js/components/analytics/events/IntelligenceDrawer.jsx",
+        "src/js/components/analytics/events/config.jsx",
+        "src/js/components/analytics/events/details.js",
+        "src/js/components/analytics/events/useDrawerFocus.js"
+      ],
+      "packages": [
+        "babel-loader"
+      ]
+    },
+    "assets/js/604.34ceddb0.js": {
+      "sha256": "7a08b3256d7f10c558419101b1fad8b0df04446f70bc4b73ac46b454655eb324",
       "unminifiedAsset": "unminified-assets/js/796.js",
       "sourceFiles": [],
       "packages": [
@@ -340,8 +515,8 @@
         "victory-vendor"
       ]
     },
-    "assets/js/632.4e717b51.js": {
-      "sha256": "dbb85a6c594ee30e93fbd57f20a629e8fe60ed4ada628a86c5413e36a815a363",
+    "assets/js/632.2ea3e051.js": {
+      "sha256": "30cdfdb173352e0241f6accfd8c6faba57dea169f7639ce216850a9c45cb72e4",
       "unminifiedAsset": "unminified-assets/js/632.js",
       "sourceFiles": [
         "src/js/components/dashboard/DashboardRevenueChartPlot.jsx"
@@ -350,44 +525,16 @@
         "babel-loader"
       ]
     },
-    "assets/js/892.f000ffc9.js": {
-      "sha256": "971b7ca0bce5953b912a489ae6dfff1a5c933a1022ef92ca4633d05172f7fa8f",
-      "unminifiedAsset": "unminified-assets/js/629.js",
-      "sourceFiles": [
-        "src/css/routes/analytics.css",
-        "src/js/components/analytics/AnalyticsDisclosure.jsx",
-        "src/js/components/analytics/AnalyticsEventTable.jsx",
-        "src/js/components/analytics/AnalyticsEvents.jsx",
-        "src/js/components/analytics/AnalyticsNav.jsx",
-        "src/js/components/analytics/EventExecutiveSummary.jsx",
-        "src/js/components/analytics/EventIntelligenceContext.jsx",
-        "src/js/components/analytics/EventIntelligenceDrawer.jsx",
-        "src/js/components/analytics/InvestigationInsights.jsx",
-        "src/js/components/analytics/InvestigationOverview.jsx",
-        "src/js/components/analytics/InvestigationPanel.jsx",
-        "src/js/components/analytics/JourneyPanel.jsx",
-        "src/js/components/analytics/RelatedObjectsPanel.jsx",
-        "src/js/components/analytics/SessionPanel.jsx",
-        "src/js/components/analytics/SimilarSessionsPanel.jsx",
-        "src/js/components/analytics/config.js",
-        "src/js/components/analytics/eventConfig.jsx",
-        "src/js/components/analytics/eventDetails.js",
-        "src/js/components/analytics/useEventDrawerFocus.js"
-      ],
-      "packages": [
-        "babel-loader",
-        "css-loader",
-        "postcss-loader"
-      ]
-    },
     "assets/js/admin-app.js": {
-      "sha256": "88e47ba9cd01438eb903a2b21c0aec72b034edd1809a1119329496ceae2c63bc",
+      "sha256": "12798c8d83cf95417459787cfbfc312dd7864ef292cedadb619f53ac554cd9f7",
       "unminifiedAsset": "unminified-assets/js/admin-app.js",
       "sourceFiles": [
+        "src/css/components/admin-rail-layout.css",
         "src/css/globals.css",
         "src/js/api/index.js",
         "src/js/app/App.jsx",
         "src/js/app/adminActions.jsx",
+        "src/js/app/analyticsRuntime.js",
         "src/js/app/main.jsx",
         "src/js/app/proExtensions.jsx",
         "src/js/app/proRuntime.js",
@@ -399,28 +546,35 @@
         "src/js/components/UI/Icon.jsx",
         "src/js/components/UI/Layout.jsx",
         "src/js/components/UI/LoadingSpinner.jsx",
+        "src/js/components/UI/StoreAccountMenu.jsx",
         "src/js/components/UI/badge.jsx",
         "src/js/components/UI/button.jsx",
         "src/js/components/UI/card.jsx",
+        "src/js/components/UI/confirm-dialog.jsx",
         "src/js/components/UI/data-table.jsx",
         "src/js/components/UI/dialog.jsx",
         "src/js/components/UI/editor.jsx",
         "src/js/components/UI/empty-state.jsx",
+        "src/js/components/UI/filter-toolbar.jsx",
         "src/js/components/UI/form.jsx",
         "src/js/components/UI/index.jsx",
         "src/js/components/UI/input.jsx",
         "src/js/components/UI/layout-primitives.jsx",
         "src/js/components/UI/pro-feature-lock.jsx",
+        "src/js/components/UI/row-actions-menu.jsx",
         "src/js/components/UI/search-field.jsx",
+        "src/js/components/UI/segmented-control.jsx",
         "src/js/components/UI/skeleton.jsx",
         "src/js/components/UI/switch.jsx",
         "src/js/components/UI/tabs.jsx",
         "src/js/components/UI/tooltip.jsx",
-        "src/js/components/analytics/utils.js",
+        "src/js/components/analytics/shared/utils.js",
+        "src/js/components/layout/AdminRailLayout.jsx",
         "src/js/components/rules/ConditionGroup.jsx",
         "src/js/components/rules/ConditionRow.jsx",
         "src/js/components/rules/RuleBuilder.jsx",
         "src/js/components/rules/RuleSummary.jsx",
+        "src/js/components/upgrade/context.js",
         "src/js/lib/adminTheme.js",
         "src/js/lib/i18n.js",
         "src/js/lib/numberFormat.js",
@@ -476,21 +630,22 @@
         "use-sidecar"
       ]
     },
-    "assets/js/analytics-forecast-simulator.df71c789.js": {
-      "sha256": "95c5836f6aa6a40b22f0fea17612b051bc29439e1c4ef0ff487e56a47bb2108a",
-      "unminifiedAsset": "unminified-assets/js/analytics-forecast-simulator.js",
+    "assets/js/checkout-blocks.js": {
+      "sha256": "17eb0627f5fd063703f476f430c1562a174e3ae5f81df861db8a0d566a38a6d2",
+      "unminifiedAsset": "unminified-assets/js/checkout-blocks.js",
       "sourceFiles": [
-        "src/js/components/analytics/RevenueForecastAssumptionControl.jsx",
-        "src/js/components/analytics/RevenueForecastSimulator.jsx",
-        "src/js/components/analytics/RevenueForecastStates.jsx",
-        "src/js/components/analytics/revenueForecastConfig.js"
+        "src/js/frontend/checkout-blocks.jsx",
+        "src/js/frontend/checkout-blocks/CartLaneCheckoutExtensions.jsx",
+        "src/js/frontend/checkout-blocks/useCartLaneExtensionData.js",
+        "src/js/lib/i18n.js"
       ],
       "packages": [
-        "babel-loader"
+        "babel-loader",
+        "react"
       ]
     },
     "assets/js/checkout.js": {
-      "sha256": "1577bef8a05994a1a20c39ad8162fda9b0f3d810406494ad104d4b2dfc4dc004",
+      "sha256": "47142a7c7b303c75c925a665b5f57acf58481297c22fb75f3f53878921be6ee7",
       "unminifiedAsset": "unminified-assets/js/checkout.js",
       "sourceFiles": [
         "src/js/frontend/checkout.js",
@@ -500,18 +655,32 @@
         "babel-loader"
       ]
     },
-    "assets/js/route-abandoned-cart.97e3ca90.js": {
-      "sha256": "0355347a2cabb76eab51a3972645d582cb8b323d7982076a7c63f1c53aa3fc1f",
+    "assets/js/deactivation-feedback.js": {
+      "sha256": "07b9d34cecaedc507daa70c99ec4f82b436035f6c04e955e05c3e0faa0a1e452",
+      "unminifiedAsset": "unminified-assets/js/deactivation-feedback.js",
+      "sourceFiles": [
+        "src/css/admin/deactivation-feedback.css",
+        "src/js/admin/deactivation-feedback.js"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/js/route-abandoned-cart.59b515b6.js": {
+      "sha256": "1ce3942a24a3eff54b488376cdb414677f0771a3e96891ba651523002e5394d9",
       "unminifiedAsset": "unminified-assets/js/route-abandoned-cart.js",
       "sourceFiles": [
         "src/css/routes/abandoned-cart.css",
         "src/js/components/AbandonedCartEditor.jsx",
+        "src/js/components/abandoned-cart/AbandonedCartLoadingSkeleton.jsx",
         "src/js/components/abandoned-cart/AbandonedCartModals.jsx",
         "src/js/components/abandoned-cart/AbandonedCartStatusBadge.jsx",
         "src/js/components/abandoned-cart/RecentCartsSection.jsx",
         "src/js/components/abandoned-cart/RecoveryOverview.jsx",
         "src/js/components/abandoned-cart/RecoverySettingsSequence.jsx",
-        "src/js/components/abandoned-cart/RecoverySidebar.jsx",
+        "src/js/components/abandoned-cart/RecoveryWorkspace.jsx",
         "src/js/components/abandoned-cart/abandonedCartUtils.js",
         "src/js/components/abandoned-cart/useAbandonedCartController.js"
       ],
@@ -521,51 +690,14 @@
         "postcss-loader"
       ]
     },
-    "assets/js/route-analytics-events.93d9657b.js": {
-      "sha256": "045ed89953aae3cc0dc12d9e0043a87d23ea7a0e790e5180691d15303662d055",
+    "assets/js/route-analytics-events.affa296f.js": {
+      "sha256": "0e45ec21fb8cc6f5b5ec0b435fef8cba7a89f823eed9bed7d3b062d36243f9fd",
       "unminifiedAsset": "unminified-assets/js/route-analytics-events.js",
       "sourceFiles": [
-        "src/js/components/analytics/AnalyticsEventFilters.jsx",
-        "src/js/components/analytics/AnalyticsEventsPage.jsx",
-        "src/js/components/analytics/export.js"
-      ],
-      "packages": [
-        "babel-loader"
-      ]
-    },
-    "assets/js/route-analytics.f93873d7.js": {
-      "sha256": "2dec6764936cc5824db8965176a5f6f2b5ac50ed06461e6f23a8451e38b9d7fe",
-      "unminifiedAsset": "unminified-assets/js/route-analytics.js",
-      "sourceFiles": [
-        "src/js/components/Analytics.jsx",
-        "src/js/components/analytics/AnalyticsHeader.jsx",
-        "src/js/components/analytics/AnalyticsModules.jsx",
-        "src/js/components/analytics/AnalyticsSidebar.jsx",
-        "src/js/components/analytics/AnalyticsSummary.jsx",
-        "src/js/components/analytics/AnalyticsTrendChart.jsx",
-        "src/js/components/analytics/CustomerSegmentTrend.jsx",
-        "src/js/components/analytics/CustomerSegmentsPanel.jsx",
-        "src/js/components/analytics/OfferPerformancePanel.jsx",
-        "src/js/components/analytics/RevenueIntelligencePanel.jsx",
-        "src/js/components/analytics/StoreTimelinePanel.jsx",
-        "src/js/components/analytics/revenueIntelligenceCopy.js"
-      ],
-      "packages": [
-        "babel-loader"
-      ]
-    },
-    "assets/js/route-checkout.1c99614c.js": {
-      "sha256": "8c179d8468f15cdd1c6fedd6d94a042da0af252099d8ce5f193e170ea2d3dbbb",
-      "unminifiedAsset": "unminified-assets/js/route-checkout.js",
-      "sourceFiles": [
-        "src/css/routes/checkout.css",
-        "src/js/components/CheckoutEditor.jsx",
-        "src/js/components/UI/PreviewDeviceFrame.jsx",
-        "src/js/components/checkout/CheckoutPanels.jsx",
-        "src/js/components/checkout/CheckoutPreview.jsx",
-        "src/js/components/checkout/CheckoutShared.jsx",
-        "src/js/components/checkout/config.js",
-        "src/js/components/checkout/utils.js"
+        "src/css/routes/analytics.css",
+        "src/css/routes/analytics/access.css",
+        "src/css/routes/analytics/events.css",
+        "src/js/components/analytics/events/EventsPage.jsx"
       ],
       "packages": [
         "babel-loader",
@@ -573,21 +705,72 @@
         "postcss-loader"
       ]
     },
-    "assets/js/route-dashboard.85166600.js": {
-      "sha256": "9273ca7cd15c74931bec537230a9724e828933cbef06bc1a8cd8cc140ca4c574",
+    "assets/js/route-analytics.926e398f.js": {
+      "sha256": "38df835c81db98a967d7d84c26a67bdf79ff0b7ff72a0942d0a75a88fa72f532",
+      "unminifiedAsset": "unminified-assets/js/route-analytics.js",
+      "sourceFiles": [
+        "src/css/routes/analytics.css",
+        "src/css/routes/analytics/access.css",
+        "src/css/routes/analytics/events.css",
+        "src/css/routes/analytics/overview.css",
+        "src/js/components/Analytics.jsx",
+        "src/js/components/activation/ActivationPrompt.jsx",
+        "src/js/components/analytics/core/Modules.jsx",
+        "src/js/components/analytics/core/Overview.jsx",
+        "src/js/components/analytics/core/RevenueOverview.jsx",
+        "src/js/components/analytics/core/Summary.jsx",
+        "src/js/components/analytics/shared/TrendChart.jsx"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/js/route-checkout.2f7a9f5f.js": {
+      "sha256": "68e015e6d9badd02e5087353b215129d0bb2622ff50e7252b911360a0cbdf04e",
+      "unminifiedAsset": "unminified-assets/js/route-checkout.js",
+      "sourceFiles": [
+        "src/css/routes/checkout.css",
+        "src/js/components/CheckoutEditor.jsx",
+        "src/js/components/UI/PreviewDeviceFrame.jsx",
+        "src/js/components/checkout/CheckoutFieldsPanel.jsx",
+        "src/js/components/checkout/CheckoutPanels.jsx",
+        "src/js/components/checkout/CheckoutPreview.jsx",
+        "src/js/components/checkout/CheckoutShared.jsx",
+        "src/js/components/checkout/config.js",
+        "src/js/components/checkout/utils.js",
+        "src/js/components/store-experience/StoreExperienceShell.jsx",
+        "src/js/components/store-experience/StoreInspectorControls.jsx"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/js/route-dashboard.e0048eaf.js": {
+      "sha256": "7d801850beb1e5eb5c301be31bc4597e68c2ae84a7f9df5ea38e8db0d0024f85",
       "unminifiedAsset": "unminified-assets/js/route-dashboard.js",
       "sourceFiles": [
         "src/css/routes/dashboard.css",
         "src/js/components/Dashboard.jsx",
+        "src/js/components/activation/FirstValueMilestoneList.jsx",
+        "src/js/components/dashboard/DashboardActionCenter.jsx",
+        "src/js/components/dashboard/DashboardActivationJourney.jsx",
         "src/js/components/dashboard/DashboardCardHeader.jsx",
+        "src/js/components/dashboard/DashboardCommandGrid.jsx",
+        "src/js/components/dashboard/DashboardFirstValueMilestones.jsx",
         "src/js/components/dashboard/DashboardHeader.jsx",
         "src/js/components/dashboard/DashboardMetricSparkline.jsx",
+        "src/js/components/dashboard/DashboardOrdersCard.jsx",
         "src/js/components/dashboard/DashboardOutcomePanels.jsx",
         "src/js/components/dashboard/DashboardRevenueChart.jsx",
-        "src/js/components/dashboard/DashboardSideStack.jsx",
         "src/js/components/dashboard/DashboardStats.jsx",
         "src/js/components/dashboard/DashboardSystemStatus.jsx",
         "src/js/components/dashboard/LoadingPanel.jsx",
+        "src/js/components/dashboard/actionCenter.js",
+        "src/js/components/dashboard/cache.js",
         "src/js/components/dashboard/config.jsx",
         "src/js/components/dashboard/utils.js"
       ],
@@ -597,15 +780,33 @@
         "postcss-loader"
       ]
     },
-    "assets/js/route-integrations.432816b0.js": {
-      "sha256": "0ff9dd87938f00647102a035de5695e00442d9c0ad183444182605616764784b",
+    "assets/js/route-funnels.3acc427b.js": {
+      "sha256": "8c015b934d7b4ccad602aa8004009d5c3364f18feacd76d22073b189cbcb5dbf",
+      "unminifiedAsset": "unminified-assets/js/route-funnels.js",
+      "sourceFiles": [
+        "src/css/routes/funnels.css",
+        "src/js/components/Funnels.jsx",
+        "src/js/components/funnels/FunnelCreateMenu.jsx",
+        "src/js/components/funnels/FunnelGuidance.jsx",
+        "src/js/components/funnels/FunnelRow.jsx",
+        "src/js/components/funnels/FunnelsList.jsx",
+        "src/js/components/funnels/config.js",
+        "src/js/components/funnels/utils.js"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/js/route-integrations.47276d10.js": {
+      "sha256": "cfcad85ae781eb7563d9f912a487453eba6134ff64728e1b8d6a08ba76e1cc34",
       "unminifiedAsset": "unminified-assets/js/route-integrations.js",
       "sourceFiles": [
         "src/css/routes/integrations.css",
         "src/js/components/Integrations.jsx",
         "src/js/components/integrations/IntegrationsGatewayWorkspace.jsx",
         "src/js/components/integrations/IntegrationsOverview.jsx",
-        "src/js/components/integrations/IntegrationsProviders.jsx",
         "src/js/components/integrations/integrationsUtils.js"
       ],
       "packages": [
@@ -614,12 +815,33 @@
         "postcss-loader"
       ]
     },
-    "assets/js/route-order-bumps.c127d156.js": {
-      "sha256": "8bc39fc9ca9c6d54283416e1d2a8429377f10c4bcd2ce304424cabb0d1daf267",
+    "assets/js/route-onboarding.428cf7eb.js": {
+      "sha256": "870f4d1fb093deb4695beed1680f78c0aff893895658d619c0e48d64d4cb1819",
+      "unminifiedAsset": "unminified-assets/js/route-onboarding.js",
+      "sourceFiles": [
+        "src/css/routes/onboarding.css",
+        "src/js/components/Onboarding.jsx",
+        "src/js/components/onboarding/EssentialsPanel.jsx",
+        "src/js/components/onboarding/GoLivePanel.jsx",
+        "src/js/components/onboarding/OnboardingCompletionHub.jsx",
+        "src/js/components/onboarding/OnboardingProgress.jsx",
+        "src/js/components/onboarding/OrderBumpQuickSetupDrawer.jsx",
+        "src/js/components/onboarding/StoreReadinessPanel.jsx",
+        "src/js/components/onboarding/TestFlowPanel.jsx"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/js/route-order-bumps.4f50ce17.js": {
+      "sha256": "3c91a7f71103b5dcb2e101e9e27727df4f72977f286fe9f23f8658dbd65f9b99",
       "unminifiedAsset": "unminified-assets/js/route-order-bumps.js",
       "sourceFiles": [
         "src/css/routes/order-bumps.css",
         "src/js/components/OrderBumpManager.jsx",
+        "src/js/components/activation/ActivationPrompt.jsx",
         "src/js/components/order-bumps/OrderBumpEditor.jsx",
         "src/js/components/order-bumps/OrderBumpsListPage.jsx",
         "src/js/components/order-bumps/OrderBumpsShared.jsx",
@@ -632,8 +854,55 @@
         "postcss-loader"
       ]
     },
-    "assets/js/route-settings.a5558b58.js": {
-      "sha256": "3d09c6084b42347bb490651c49093f7ed3181a7805af8fd1a5e9bc32b1f16ce4",
+    "assets/js/route-orders.d56b2d53.js": {
+      "sha256": "cb627626ec8401642868b969b4e9d213bd6c0442cd4ef9a829bb0cf3784149ea",
+      "unminifiedAsset": "unminified-assets/js/route-orders.js",
+      "sourceFiles": [
+        "src/css/routes/orders.css",
+        "src/js/components/Orders.jsx",
+        "src/js/components/orders/OrderActionDialog.jsx",
+        "src/js/components/orders/OrderDetailsDrawer.jsx",
+        "src/js/components/orders/OrderStatusBadge.jsx",
+        "src/js/components/orders/OrdersBulkActionDialog.jsx",
+        "src/js/components/orders/OrdersBulkActions.jsx",
+        "src/js/components/orders/OrdersFilters.jsx",
+        "src/js/components/orders/OrdersSkeletons.jsx",
+        "src/js/components/orders/OrdersStatusNav.jsx",
+        "src/js/components/orders/OrdersTable.jsx",
+        "src/js/components/orders/OrdersWorkspace.jsx",
+        "src/js/components/orders/ordersUtils.js",
+        "src/js/components/orders/useOrderDetailController.js",
+        "src/js/components/orders/useOrdersBulkActions.js",
+        "src/js/components/orders/useOrdersController.js"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/js/route-pricing.6a44bc23.js": {
+      "sha256": "20425b3dade7fa024c98ebb6d8bdef28d5fbc11efed1e7b5895fefb37b2191fa",
+      "unminifiedAsset": "unminified-assets/js/route-pricing.js",
+      "sourceFiles": [
+        "src/css/routes/pricing.css",
+        "src/js/components/Pricing.jsx",
+        "src/js/components/pricing/PricingHero.jsx",
+        "src/js/components/pricing/PricingRuleForm.jsx",
+        "src/js/components/pricing/PricingRuleRow.jsx",
+        "src/js/components/pricing/PricingRulesLibrary.jsx",
+        "src/js/components/pricing/PricingSidebar.jsx",
+        "src/js/components/pricing/config.js",
+        "src/js/components/pricing/utils.js"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/js/route-settings.c598e9c7.js": {
+      "sha256": "c1e777443c37b5cbbb2404e305ef334c02d488d7bd000a0120b19c9233414e91",
       "unminifiedAsset": "unminified-assets/js/route-settings.js",
       "sourceFiles": [
         "src/css/routes/settings.css",
@@ -650,8 +919,8 @@
         "postcss-loader"
       ]
     },
-    "assets/js/route-side-cart.f9d3dde6.js": {
-      "sha256": "79741a85a0d84481cad12c626c0acdbd4f14f411ca78250bb15ee6b24087cbc0",
+    "assets/js/route-side-cart.aa4f088f.js": {
+      "sha256": "fcd32cb8a6cc67ef26d8f346ca2ea03c6ec29474fde1a451bcf9d7feddda3b1d",
       "unminifiedAsset": "unminified-assets/js/route-side-cart.js",
       "sourceFiles": [
         "src/css/routes/side-cart.css",
@@ -661,7 +930,9 @@
         "src/js/components/side-cart/SideCartPreview.jsx",
         "src/js/components/side-cart/SideCartShared.jsx",
         "src/js/components/side-cart/config.js",
-        "src/js/components/side-cart/utils.js"
+        "src/js/components/side-cart/utils.js",
+        "src/js/components/store-experience/StoreExperienceShell.jsx",
+        "src/js/components/store-experience/StoreInspectorControls.jsx"
       ],
       "packages": [
         "babel-loader",
@@ -669,21 +940,38 @@
         "postcss-loader"
       ]
     },
-    "assets/js/route-upgrade.62d8d576.js": {
-      "sha256": "5efa613d24127c097812137d34b763ebf199f8db4a1b4d9b9f656170bd461522",
+    "assets/js/route-smart-offers.6a405efc.js": {
+      "sha256": "2821c7d4c425a9f206a623044ca58b20bac77a936c2701092a8037b6071d8050",
+      "unminifiedAsset": "unminified-assets/js/route-smart-offers.js",
+      "sourceFiles": [
+        "src/css/routes/smart-offers.css",
+        "src/js/components/SmartOffers.jsx",
+        "src/js/components/smartOffers/OfferTemplateLibrary.jsx",
+        "src/js/components/smartOffers/ProductPicker.jsx",
+        "src/js/components/smartOffers/RecommendationEditorDrawer.jsx",
+        "src/js/components/smartOffers/SmartOffersLibrary.jsx",
+        "src/js/components/smartOffers/recipes.js",
+        "src/js/components/smartOffers/templates.js"
+      ],
+      "packages": [
+        "babel-loader",
+        "css-loader",
+        "postcss-loader"
+      ]
+    },
+    "assets/js/route-upgrade.81fe623a.js": {
+      "sha256": "1d3d980914762fdfef0f2c70fc8e0e34352917330e609e450ca53f07f2d2bea6",
       "unminifiedAsset": "unminified-assets/js/route-upgrade.js",
       "sourceFiles": [
         "src/css/routes/upgrade.css",
         "src/js/components/UpgradePage.jsx",
         "src/js/components/upgrade/UpgradeAssuranceFaq.jsx",
         "src/js/components/upgrade/UpgradeComparison.jsx",
-        "src/js/components/upgrade/UpgradeFeatureShowcase.jsx",
-        "src/js/components/upgrade/UpgradeFeatureVisuals.jsx",
         "src/js/components/upgrade/UpgradeHero.jsx",
         "src/js/components/upgrade/UpgradeOutcomes.jsx",
         "src/js/components/upgrade/UpgradePrimitives.jsx",
+        "src/js/components/upgrade/UpgradePurchase.jsx",
         "src/js/components/upgrade/UpgradeSections.jsx",
-        "src/js/components/upgrade/UpgradeStickyCta.jsx",
         "src/js/components/upgrade/config.js"
       ],
       "packages": [
@@ -693,7 +981,7 @@
       ]
     },
     "assets/js/side-cart.js": {
-      "sha256": "41eedf20ff51cecb5b7c5a1d7cfe317b31555a73841c49e41ef27bb3f3eea354",
+      "sha256": "f6663e1bc26c8472536dd56232122b3b3e81fe0f74ed1c8fdd151d2f736de00d",
       "unminifiedAsset": "unminified-assets/js/side-cart.js",
       "sourceFiles": [
         "src/js/frontend/side-cart.js",
@@ -704,16 +992,16 @@
         "babel-loader"
       ]
     },
-    "assets/js/vendor-icons.709a50e5.js": {
-      "sha256": "e3e14a76e9b316f998bf1cb367b62f6d0d8ce677b6223a6376a8f1d38682b693",
+    "assets/js/vendor-icons.a3417cef.js": {
+      "sha256": "2e7c388225aeb47904f9eca2e84c53d372095dc414bd6456fd31206c66d749bc",
       "unminifiedAsset": "unminified-assets/js/vendor-icons.js",
       "sourceFiles": [],
       "packages": [
         "lucide-react"
       ]
     },
-    "assets/js/vendor-recharts.8c2c201c.js": {
-      "sha256": "d0d092815928e72b714cc2793b3682981cf0776b1291d1e2419d929453417089",
+    "assets/js/vendor-recharts.f6e8f3bf.js": {
+      "sha256": "fc66db62e0eddcaa2be114e9138a6543ef458afaa8ffb20692037b733d06effa",
       "unminifiedAsset": "unminified-assets/js/vendor-recharts.js",
       "sourceFiles": [],
       "packages": [

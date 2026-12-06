@@ -333,8 +333,38 @@ import { __ } from '../lib/i18n.js';
     }
   };
 
+  const focusRecoveryNotice = () => {
+    const url = new window.URL(window.location.href);
+    if (url.searchParams.get('cartlane_recovery_result') !== '1') return;
+
+    const notice = Array.from(document.querySelectorAll([
+      '.woocommerce-notices-wrapper',
+      '.woocommerce-message',
+      '.woocommerce-error',
+      '.woocommerce-info',
+      '.wc-block-components-notice-banner'
+    ].join(','))).find((element) => String(element.textContent || '').trim() !== '');
+
+    if (!notice) return;
+
+    if (!notice.hasAttribute('tabindex')) {
+      notice.setAttribute('tabindex', '-1');
+    }
+    notice.focus({ preventScroll: true });
+
+    url.searchParams.delete('cartlane_recovery_result');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  };
+
   const init = () => {
+    focusRecoveryNotice();
     trackCheckoutView();
+
+    // Checkout Blocks own bump/add-on mutations through extensionCartUpdate.
+    // Do not bind the legacy DOM transport to the React-rendered storefront anatomy.
+    if (document.querySelector('.wp-block-woocommerce-checkout')) {
+      return;
+    }
 
     // 1. Global checkout countdown
     initCheckoutCountdown();
@@ -363,7 +393,8 @@ import { __ } from '../lib/i18n.js';
       }
     });
 
-    // 4. Abandoned Cart
+    // 4. Abandoned Cart. Checkout Blocks use the Store API cart-store bridge.
+
     const emailField = document.querySelector([
       '#billing_email',
       'input[name="billing_email"]',

@@ -44,9 +44,23 @@ class Cart_API extends REST_Controller {
                     ],
                     'quantity'      => [
                         'required'          => true,
-                        'sanitize_callback' => 'absint',
-                        'validate_callback' => function( $value ) {
-                            return (int) $value >= 0 && (int) $value <= 999;
+                        'sanitize_callback' => static function( $value ) {
+                            if ( is_int( $value ) ) {
+                                return $value;
+                            }
+
+                            if ( is_string( $value ) && 1 === preg_match( '/^-?\d+$/', trim( $value ) ) ) {
+                                return (int) $value;
+                            }
+
+                            return $value;
+                        },
+                        'validate_callback' => static function( $value ) {
+                            if ( is_string( $value ) && 1 === preg_match( '/^-?\d+$/', trim( $value ) ) ) {
+                                $value = (int) $value;
+                            }
+
+                            return is_int( $value ) && $value >= 0 && $value <= 999;
                         },
                     ],
                 ],
@@ -215,6 +229,10 @@ class Cart_API extends REST_Controller {
         $cart_product = $bump_module->resolve_bump_cart_product( $bump );
         if ( null === $cart_product || (int) $product_id !== (int) $cart_product['product_id'] ) {
             return $this->error( cartlane_i18n_text( 'Product not available.', 'cartlane' ), 400 );
+        }
+
+        if ( ! $bump_module->can_add_bump_to_cart( $bump ) ) {
+            return $this->error( cartlane_i18n_text( 'This offer is no longer available for your cart.', 'cartlane' ), 403 );
         }
 
         $key = WC()->cart->add_to_cart(

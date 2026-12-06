@@ -1,7 +1,13 @@
 import React from 'react';
-import { Button } from './index.jsx';
+import { Alert, Button, PageShell } from './index.jsx';
 import { __ } from "../../lib/i18n.js";
 import { setWindowAppRoute } from '../../app/routes.js';
+
+const CHUNK_LOAD_ERROR_PATTERN = /(Loading (?:CSS )?chunk .* failed|ChunkLoadError|Failed to fetch dynamically imported module)/i;
+
+function isChunkLoadError(message) {
+  return CHUNK_LOAD_ERROR_PATTERN.test(String(message || ''));
+}
 
 export default class AppErrorBoundary extends React.Component {
   constructor(props) {
@@ -25,20 +31,57 @@ export default class AppErrorBoundary extends React.Component {
   render() {
     if (!this.state.hasError) return this.props.children;
 
-    return (
-      <div className="mx-auto mt-16 max-w-xl rounded-xl border border-[color:var(--cartlane-color-danger)] bg-[color:var(--cartlane-color-danger-soft)] p-6 text-center">
-        <h2 className="mb-2 text-lg font-bold text-[color:var(--cartlane-color-danger)]">{__("CartLane page failed to load", "cartlane")}</h2>
-        <p className="mb-4 text-sm text-[color:var(--cartlane-color-danger)]">{__("A rendering error occurred on this admin route. You can return to dashboard and retry.", "cartlane")}
+    const chunkLoadError = isChunkLoadError(this.state.errorMessage);
 
-        </p>
-        <p className="mb-4 break-words rounded bg-[color:var(--cartlane-color-surface)] px-3 py-2 text-xs text-[color:var(--cartlane-color-danger)]">
-          {this.state.errorMessage}
-        </p>
-        <div className="flex justify-center gap-2">
-          <Button variant="danger" onClick={this.handleRecover}>{__("Go to Dashboard", "cartlane")}</Button>
-          <Button variant="secondary" onClick={() => window.location.reload()}>{__("Reload Page", "cartlane")}</Button>
-        </div>
-      </div>);
+    return (
+      <PageShell className="cartlane-app-error-page">
+        <Alert
+          type={chunkLoadError ? 'warning' : 'error'}
+          className="cartlane-app-error-boundary__alert"
+        >
+          <div className="cartlane-app-error-boundary__content">
+            <div className="cartlane-app-error-boundary__copy">
+              <span className="cartlane-type-label">
+                {chunkLoadError ? __("Asset refresh required", "cartlane") : __("Route error", "cartlane")}
+              </span>
+              <h2 className="cartlane-type-heading-md">
+                {chunkLoadError
+                  ? __("CartLane needs to reload the latest admin assets", "cartlane")
+                  : __("CartLane page failed to load", "cartlane")}
+              </h2>
+              <p className="cartlane-type-body">
+                {chunkLoadError
+                  ? __("This page is still referencing an older CartLane asset. Reload once to sync the current build.", "cartlane")
+                  : __("A rendering error occurred on this admin route. You can return to the dashboard and retry.", "cartlane")}
+              </p>
+            </div>
+            <div className="cartlane-app-error-boundary__details">
+              <span className="cartlane-type-meta-xs">{__("Technical details", "cartlane")}</span>
+              <code className="cartlane-app-error-boundary__message cartlane-type-meta-xs">
+                {this.state.errorMessage}
+              </code>
+            </div>
+            <div className="cartlane-app-error-boundary__actions">
+              {chunkLoadError ? (
+                <Button onClick={() => window.location.reload()}>
+                  {__("Reload latest assets", "cartlane")}
+                </Button>
+              ) : (
+                <Button variant="danger" onClick={this.handleRecover}>
+                  {__("Go to Dashboard", "cartlane")}
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                onClick={chunkLoadError ? this.handleRecover : () => window.location.reload()}
+              >
+                {chunkLoadError ? __("Go to Dashboard", "cartlane") : __("Reload Page", "cartlane")}
+              </Button>
+            </div>
+          </div>
+        </Alert>
+      </PageShell>
+    );
 
   }
 }

@@ -8,13 +8,12 @@ const STATUS_ORDER = {
   healthy: 2,
 };
 
-export function DashboardSystemStatus({ health, loading = false }) {
+export function DashboardSystemStatus({ health }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
   const triggerRef = useRef(null);
   const panelId = useId();
   const status = normalizeHealthStatus(health?.status);
-  const presentation = healthPresentation(status);
   const checks = normalizeHealthChecks(health?.checks);
 
   useEffect(() => {
@@ -41,16 +40,11 @@ export function DashboardSystemStatus({ health, loading = false }) {
     };
   }, [open]);
 
-  if (loading) {
-    return (
-      <div className="cartlane-dashboard-health-trigger is-loading" role="status">
-        <span className="cartlane-dashboard-health-trigger__icon" aria-hidden="true">
-          <Icon name="settings" size={14} />
-        </span>
-        <span className="cartlane-type-label">{__('Checking systems', 'cartlane')}</span>
-      </div>
-    );
+  if (status === 'healthy') {
+    return null;
   }
+
+  const presentation = healthPresentation(status);
 
   return (
     <div className={`cartlane-dashboard-health is-${status}`} ref={containerRef}>
@@ -65,7 +59,7 @@ export function DashboardSystemStatus({ health, loading = false }) {
         <span className="cartlane-dashboard-health-trigger__icon" aria-hidden="true">
           <Icon name={presentation.icon} size={14} />
         </span>
-        <span className="cartlane-type-label">{presentation.label}</span>
+        <span className="cartlane-type-meta-sm cartlane-type-meta-strong">{presentation.label}</span>
       </button>
 
       {open ? (
@@ -88,7 +82,7 @@ export function DashboardSystemStatus({ health, loading = false }) {
           <div className="cartlane-dashboard-health-panel__checks">
             {checks.length > 0 ? checks.map((check) => (
               <div className="cartlane-dashboard-health-panel__check" key={check.key}>
-                <span className="cartlane-type-meta-sm">{healthCheckLabel(check.key)}</span>
+                <span className="cartlane-type-meta-sm cartlane-type-meta-strong">{healthCheckLabel(check.key)}</span>
                 <strong className={`is-${check.status} cartlane-type-label`}>
                   {healthCheckStatusLabel(check.status, check.reason_code)}
                 </strong>
@@ -121,15 +115,6 @@ function normalizeHealthChecks(checks) {
 }
 
 function healthPresentation(status) {
-  if (status === 'healthy') {
-    return {
-      icon: 'check',
-      label: __('Systems healthy', 'cartlane'),
-      shortLabel: __('Healthy', 'cartlane'),
-      description: __('All monitored CartLane services are operational.', 'cartlane'),
-    };
-  }
-
   if (status === 'issue') {
     return {
       icon: 'bolt',

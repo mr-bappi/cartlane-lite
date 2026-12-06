@@ -7,7 +7,10 @@ class Admin_Menu {
 
     public function __construct() {
         add_action( 'admin_menu', [ $this, 'register_menus' ] );
+        add_action( 'admin_init', [ $this, 'maybe_redirect_to_onboarding' ] );
+        add_action( 'admin_notices', [ $this, 'render_onboarding_fallback_notice' ] );
         add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_assets' ] );
+        add_filter( 'admin_body_class', [ $this, 'add_admin_body_class' ] );
     }
 
     public function register_menus(): void {
@@ -25,14 +28,17 @@ class Admin_Menu {
         // Sub pages (they all render the same SPA, React Router handles routing)
         $sub_pages = [
             'cartlane'               => cartlane_i18n_text( 'Dashboard', 'cartlane' ),
+            'cartlane-orders'        => cartlane_i18n_text( 'Orders', 'cartlane' ),
             'cartlane-side-cart'     => cartlane_i18n_text( 'Side Cart', 'cartlane' ),
             'cartlane-checkout'      => cartlane_i18n_text( 'Checkout', 'cartlane' ),
             'cartlane-order-bumps'   => cartlane_i18n_text( 'Order Bumps', 'cartlane' ),
-            'cartlane-abandoned-cart'=> cartlane_i18n_text( 'Abandoned Cart', 'cartlane' ),
+            'cartlane-abandoned-cart'=> cartlane_i18n_text( 'Recovery', 'cartlane' ),
             'cartlane-analytics'     => cartlane_i18n_text( 'Analytics', 'cartlane' ),
             'cartlane-settings'      => cartlane_i18n_text( 'Settings', 'cartlane' ),
             'cartlane-integrations'  => cartlane_i18n_text( 'Integrations', 'cartlane' ),
             'cartlane-recommendations' => cartlane_i18n_text( 'Smart Offers', 'cartlane' ),
+            'cartlane-pricing'         => cartlane_i18n_text( 'Pricing', 'cartlane' ),
+            'cartlane-funnels'         => cartlane_i18n_text( 'Funnels', 'cartlane' ),
             'cartlane-upgrade'       => cartlane_i18n_text( 'Upgrade to Pro', 'cartlane' ),
         ];
 
@@ -46,15 +52,103 @@ class Admin_Menu {
                 add_submenu_page( 'cartlane', $title, $title, 'manage_woocommerce', $slug, [ $this, 'render_spa' ] );
             }
         }
+
+        add_submenu_page(
+            null,
+            cartlane_i18n_text( 'Quick Setup', 'cartlane' ),
+            cartlane_i18n_text( 'Quick Setup', 'cartlane' ),
+            'manage_woocommerce',
+            'cartlane-onboarding',
+            [ $this, 'render_spa' ]
+        );
+    }
+
+    public function maybe_redirect_to_onboarding(): void {
+        if ( ! current_user_can( 'manage_woocommerce' )
+            || wp_doing_ajax()
+            || wp_doing_cron()
+            || is_network_admin()
+            || ( defined( 'WP_CLI' ) && WP_CLI )
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only activation context guard.
+            || isset( $_GET['activate-multi'] ) ) {
+            return;
+        }
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin page routing guard.
+        $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+        if ( 'cartlane-onboarding' === $page ) {
+            \CartLane\Core\Onboarding_State::mark_redirect_consumed();
+            return;
+        }
+
+        if ( ! \CartLane\Core\Onboarding_State::should_redirect() ) {
+            return;
+        }
+
+        $url = add_query_arg( 'page', 'cartlane-onboarding', admin_url( 'admin.php' ) ) . '#/onboarding';
+        if ( wp_safe_redirect( $url ) ) {
+            exit;
+        }
+    }
+
+    /**
+     * Shows a safe fallback when another admin integration blocks redirects.
+     */
+    public function render_onboarding_fallback_notice(): void {
+        if ( ! current_user_can( 'manage_woocommerce' )
+            || ! \CartLane\Core\Onboarding_State::should_redirect() ) {
+            return;
+        }
+
+        $url = add_query_arg( 'page', 'cartlane-onboarding', admin_url( 'admin.php' ) ) . '#/onboarding';
+        ?>
+        <div class="notice notice-info">
+            <p>
+                <strong><?php esc_html_e( 'CartLane setup is ready.', 'cartlane' ); ?></strong>
+                <?php esc_html_e( 'Complete the guided setup to verify your store and launch the core conversion flow.', 'cartlane' ); ?>
+            </p>
+            <p>
+                <a class="button button-primary" href="<?php echo esc_url( $url ); ?>">
+                    <?php esc_html_e( 'Open CartLane Quick Setup', 'cartlane' ); ?>
+                </a>
+            </p>
+        </div>
+        <?php
+    }
+
+    /**
+     * Adds one stable body class to every CartLane admin screen.
+     *
+     * Hidden screens such as Quick Setup use the WordPress `admin_page_*`
+     * body-class family instead of `cartlane_page_*`. A stable class keeps the
+     * SPA viewport contract identical across visible and hidden routes.
+     */
+    public function add_admin_body_class( string $classes ): string {
+        $screen = get_current_screen();
+        if ( ! $screen || false === strpos( (string) $screen->id, 'cartlane' ) ) {
+            return $classes;
+        }
+
+        $class_list = preg_split( '/\s+/', trim( $classes ) );
+        $class_list = is_array( $class_list ) ? array_filter( $class_list ) : [];
+        $class_list[] = 'cartlane-admin-page';
+
+        if ( 'admin_page_cartlane-onboarding' === (string) $screen->id ) {
+            $class_list[] = 'cartlane-onboarding-admin-page';
+        }
+
+        return implode( ' ', array_values( array_unique( $class_list ) ) );
     }
 
     public function render_spa(): void {
         $admin_color_preset = $this->get_admin_color_preset();
+        $admin_font_preset  = $this->get_admin_font_preset();
         ?>
         <div
             id="cartlane-admin-app"
             class="cartlane-admin-wrapper cartlane-admin-theme"
             data-cartlane-preset="<?php echo esc_attr( $admin_color_preset ); ?>"
+            data-cartlane-font-preset="<?php echo esc_attr( $admin_font_preset ); ?>"
         >
             <div class="cartlane-loading-screen">
                 <div class="cartlane-spinner"></div>
@@ -130,22 +224,40 @@ class Admin_Menu {
     }
 
     private function get_script_data(): array {
+        $current_user = wp_get_current_user();
+        $avatar_url   = get_avatar_url( $current_user->ID, [ 'size' => 64 ] );
+        $shop_url     = function_exists( 'wc_get_page_permalink' )
+            ? wc_get_page_permalink( 'shop' )
+            : get_post_type_archive_link( 'product' );
+
         return [
             'apiUrl'           => rest_url( 'cartlane/v1' ),
             'ajaxUrl'          => admin_url( 'admin-ajax.php' ),
             'nonce'            => wp_create_nonce( 'wp_rest' ),
             'noticeNonce'      => wp_create_nonce( 'cartlane_nonce' ),
-            'isProInstalled' => defined( 'CARTLANE_PRO_VERSION' ),
+            'isProInstalled'   => cartlane_is_pro_installed(),
+            'proLicenseUrl'    => cartlane_pro_license_url(),
             'isPro'            => cartlane_is_pro(),
             'plan'             => cartlane_is_pro() ? 'pro' : 'free',
             'features'         => cartlane_feature_access_map(),
             'upgradeUrl'       => \CartLane\Core\Feature_Access::upgrade_url(),
-            'docsUrl'          => 'https://wordpress.org/plugins/cartlane/',
+            'codecanyonUrl'    => \CartLane\Core\Feature_Access::codecanyon_url(),
+            'docsUrl'          => 'https://cartlane.tophive.dev/docs/',
             'pluginUrl'        => CARTLANE_URL,
             'version'          => CARTLANE_VERSION,
             'adminUrl'         => admin_url( 'admin.php' ),
             'siteUrl'          => get_site_url(),
+            'shopUrl'          => is_string( $shop_url ) ? esc_url_raw( $shop_url ) : '',
+            'siteName'         => wp_strip_all_tags( get_bloginfo( 'name' ) ),
+            'currentUser'      => [
+                'displayName' => sanitize_text_field( $current_user->display_name ),
+                'email'       => sanitize_email( $current_user->user_email ),
+                'avatarUrl'   => is_string( $avatar_url ) ? esc_url_raw( $avatar_url ) : '',
+                'profileUrl'  => esc_url_raw( get_edit_profile_url( $current_user->ID ) ),
+            ],
+            'onboardingUrl'    => add_query_arg( 'page', 'cartlane-onboarding', admin_url( 'admin.php' ) ) . '#/onboarding',
             'adminColorPreset' => $this->get_admin_color_preset(),
+            'adminFontPreset'  => $this->get_admin_font_preset(),
             'currency'         => \CartLane\Core\Currency::meta(),
             'woocommerce'      => [
                 'active'  => class_exists( 'WooCommerce' ),
@@ -165,6 +277,13 @@ class Admin_Menu {
         $allowed = [ 'emerald', 'sky', 'violet', 'amber', 'rose' ];
 
         return in_array( $preset, $allowed, true ) ? $preset : 'emerald';
+    }
+
+    private function get_admin_font_preset(): string {
+        $preset  = sanitize_key( (string) get_option( 'cartlane_admin_font_preset', 'editorial' ) );
+        $allowed = [ 'editorial', 'modern', 'system' ];
+
+        return in_array( $preset, $allowed, true ) ? $preset : 'editorial';
     }
 
     private function get_menu_icon(): string {

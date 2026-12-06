@@ -13,33 +13,32 @@ class Field_Editor {
     public function modify_checkout_fields( array $fields ): array {
         $settings = get_option( 'cartlane_field_settings', [] );
 
-        if ( empty( $settings ) ) {
+        if ( empty( $settings ) || ! is_array( $settings ) ) {
             return $fields;
         }
 
         foreach ( $fields as $group => $group_fields ) {
             foreach ( $group_fields as $key => $field ) {
-                $field_key = $group . '_' . $key;
+                $setting_keys = $this->setting_keys( (string) $group, (string) $key );
 
-                // Hidden fields
-                if ( ! empty( $settings['hidden'][ $field_key ] ) ) {
+                if ( $this->setting_enabled( $settings, 'hidden', $setting_keys ) ) {
                     unset( $fields[ $group ][ $key ] );
                     continue;
                 }
 
-                // Required override
-                if ( isset( $settings['required'][ $field_key ] ) ) {
-                    $fields[ $group ][ $key ]['required'] = (bool) $settings['required'][ $field_key ];
+                $required = $this->setting_value( $settings, 'required', $setting_keys );
+                if ( $required['found'] ) {
+                    $fields[ $group ][ $key ]['required'] = (bool) $required['value'];
                 }
 
-                // Label override
-                if ( ! empty( $settings['labels'][ $field_key ] ) ) {
-                    $fields[ $group ][ $key ]['label'] = sanitize_text_field( $settings['labels'][ $field_key ] );
+                $label = $this->setting_value( $settings, 'labels', $setting_keys );
+                if ( $label['found'] && '' !== trim( (string) $label['value'] ) ) {
+                    $fields[ $group ][ $key ]['label'] = sanitize_text_field( (string) $label['value'] );
                 }
 
-                // Priority (order) override
-                if ( isset( $settings['priority'][ $field_key ] ) ) {
-                    $fields[ $group ][ $key ]['priority'] = (int) $settings['priority'][ $field_key ];
+                $priority = $this->setting_value( $settings, 'priority', $setting_keys );
+                if ( $priority['found'] ) {
+                    $fields[ $group ][ $key ]['priority'] = (int) $priority['value'];
                 }
             }
         }
@@ -68,5 +67,49 @@ class Field_Editor {
         }
 
         return $fields;
+    }
+
+    /**
+     * Return the CartLane field-editor operations supported by stable Checkout Blocks APIs.
+     *
+     * Classic checkout keeps full field customization. Checkout Blocks do not expose
+     * stable equivalents for these stored classic operations in this runtime, so the
+     * Block path reports them as unsupported instead of attempting DOM mutations.
+     *
+     * @return array<string,bool>
+     */
+    public function blocks_capabilities(): array {
+        return [
+            'hidden'   => false,
+            'required' => false,
+            'label'    => false,
+            'priority' => false,
+        ];
+    }
+
+    private function setting_keys( string $group, string $key ): array {
+        $canonical = str_starts_with( $key, $group . '_' ) ? $key : $group . '_' . $key;
+        $legacy    = $group . '_' . $key;
+
+        return array_values( array_unique( [ $canonical, $legacy ] ) );
+    }
+
+    private function setting_enabled( array $settings, string $section, array $keys ): bool {
+        $value = $this->setting_value( $settings, $section, $keys );
+        return $value['found'] && ! empty( $value['value'] );
+    }
+
+    private function setting_value( array $settings, string $section, array $keys ): array {
+        if ( ! isset( $settings[ $section ] ) || ! is_array( $settings[ $section ] ) ) {
+            return [ 'found' => false, 'value' => null ];
+        }
+
+        foreach ( $keys as $key ) {
+            if ( array_key_exists( $key, $settings[ $section ] ) ) {
+                return [ 'found' => true, 'value' => $settings[ $section ][ $key ] ];
+            }
+        }
+
+        return [ 'found' => false, 'value' => null ];
     }
 }

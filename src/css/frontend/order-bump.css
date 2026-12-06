@@ -3,7 +3,7 @@
 .cartlane-order-bump {
   overflow: hidden;
   border: 1px solid #e2e8f0;
-  border-radius: 18px;
+  border-radius: var(--cartlane-storefront-radius-card, 16px);
   padding: 18px;
   margin: 16px 0;
   position: relative;
@@ -102,7 +102,7 @@
   width: 64px;
   height: 64px;
   object-fit: cover;
-  border-radius: 18px;
+  border-radius: var(--cartlane-storefront-radius-card, 16px);
   border: 1px solid #e2e8f0;
   background: #f8fafc;
 }
@@ -239,7 +239,7 @@
 
 .cartlane-bump-minimal {
   border: 1px solid var(--cartlane-checkout-primary-border);
-  border-radius: 12px;
+  border-radius: var(--cartlane-storefront-radius-control, 12px);
   background: #fff;
   padding: 12px 14px;
   box-shadow: none;
@@ -320,7 +320,7 @@
 .woocommerce-checkout .woocommerce-checkout-payment #place_order {
   min-height: 48px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--cartlane-storefront-radius-control, 12px);
   background: linear-gradient(135deg, var(--cartlane-checkout-primary), var(--cartlane-checkout-green));
   color: #fff;
   font-weight: 800;

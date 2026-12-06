@@ -54,11 +54,23 @@ class Side_Cart {
     }
 
     public function update_cart_fragments( array $fragments ): array {
-        ob_start();
-        $this->render_cart_items_html();
-        $fragments['.cartlane-cart-items']  = ob_get_clean();
-        $fragments['.cartlane-cart-count']  = '<span class="cartlane-cart-count">' . esc_html( (string) WC()->cart->get_cart_contents_count() ) . '</span>';
-        $fragments['.cartlane-cart-total']  = '<span class="cartlane-cart-total">' . wp_kses_post( WC()->cart->get_cart_total() ) . '</span>';
+        $cart_count = WC()->cart ? WC()->cart->get_cart_contents_count() : 0;
+
+        $fragments['.cartlane-cart-count-badge'] = sprintf(
+            '<span class="cartlane-cart-count-badge">%s</span>',
+            esc_html( (string) $cart_count )
+        );
+
+        if ( $cart_count > 0 ) {
+            $fragments['.cartlane-cart-count'] = sprintf(
+                '<span class="cartlane-cart-count" aria-label="%1$s %2$s">%1$s</span>',
+                esc_html( (string) $cart_count ),
+                esc_attr__( 'items in cart', 'cartlane' )
+            );
+        } else {
+            $fragments['.cartlane-cart-count'] = '<span class="cartlane-cart-count" hidden aria-hidden="true"></span>';
+        }
+
         return $fragments;
     }
 
@@ -211,8 +223,8 @@ class Side_Cart {
         /**
          * Filters a requested Side Cart recommendation before it is added.
          *
-         * Premium extensions may return the canonical recommendation payload.
-         * CartLane Free does not own or load recommendation implementation code.
+         * CartLane Free validates the basic Smart Offers payload. Pro extensions may
+         * resolve advanced recommendation strategies through the same contract.
          *
          * @param array|null $recommended Recommended product payload or null.
          * @param int        $product_id   Requested product ID.
@@ -349,7 +361,7 @@ class Side_Cart {
 
     private function get_recommendations_data(): array {
         /**
-         * Filters Side Cart recommendation payloads supplied by extensions.
+         * Filters Side Cart recommendation payloads supplied by CartLane Free or extensions.
          *
          * @param array $recommendations Recommendation payloads.
          * @param int   $limit           Maximum requested recommendations.
@@ -417,19 +429,5 @@ class Side_Cart {
     private function cart_item_exists( string $cart_item_key ): bool {
         $cart_item = WC()->cart ? WC()->cart->get_cart_item( $cart_item_key ) : null;
         return is_array( $cart_item ) && ! empty( $cart_item );
-    }
-
-    private function render_cart_items_html(): void {
-        // Used for WC fragments - outputs cart item list
-        echo '<div class="cartlane-cart-items">';
-        foreach ( WC()->cart->get_cart() as $key => $item ) {
-            $product = $item['data'];
-            if ( $product ) {
-                echo '<div class="cartlane-cart-item" data-key="' . esc_attr( $key ) . '">';
-                echo esc_html( $product->get_name() );
-                echo '</div>';
-            }
-        }
-        echo '</div>';
     }
 }

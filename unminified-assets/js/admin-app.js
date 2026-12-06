@@ -52,7 +52,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   stripBasename: () => (/* binding */ stripBasename)
 /* harmony export */ });
 /**
- * @remix-run/router v1.23.3
+ * @remix-run/router v1.23.4
  *
  * Copyright (c) Remix Software Inc.
  *
@@ -934,8 +934,6 @@ function stripBasename(pathname, basename) {
   }
   return pathname.slice(startIndex) || "/";
 }
-const ABSOLUTE_URL_REGEX$1 = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
-const isAbsoluteUrl = url => ABSOLUTE_URL_REGEX$1.test(url);
 /**
  * Returns a resolved path object relative to the given pathname.
  *
@@ -952,19 +950,11 @@ function resolvePath(to, fromPathname) {
   } = typeof to === "string" ? parsePath(to) : to;
   let pathname;
   if (toPathname) {
-    if (isAbsoluteUrl(toPathname)) {
-      pathname = toPathname;
+    toPathname = removeDoubleSlashes(toPathname);
+    if (toPathname.startsWith("/")) {
+      pathname = resolvePathname(toPathname.substring(1), "/");
     } else {
-      if (toPathname.includes("//")) {
-        let oldPathname = toPathname;
-        toPathname = removeDoubleSlashes(toPathname);
-        warning(false, "Pathnames cannot have embedded double slashes - normalizing " + (oldPathname + " -> " + toPathname));
-      }
-      if (toPathname.startsWith("/")) {
-        pathname = resolvePathname(toPathname.substring(1), "/");
-      } else {
-        pathname = resolvePathname(toPathname, fromPathname);
-      }
+      pathname = resolvePathname(toPathname, fromPathname);
     }
   } else {
     pathname = fromPathname;
@@ -5404,60 +5394,70 @@ function toQuery(params = {}) {
 const api = {
   getSettings: () => request('GET', '/settings'),
   getFeatures: () => request('GET', '/features'),
+  getOnboarding: () => request('GET', '/onboarding'),
+  updateOnboarding: data => request('POST', '/onboarding', data),
   saveSettings: data => request('POST', '/settings', data),
   getIntegrations: () => request('GET', '/integrations'),
-  searchProducts: q => request('GET', `/products/search?q=${encodeURIComponent(q)}`),
+  searchProducts: q => request('GET', `/products/search${toQuery(typeof q === 'object' ? q : {
+    q
+  })}`),
+  searchProductPage: (params = {}) => request('GET', `/products/search${toQuery({
+    ...params,
+    mode: 'page'
+  })}`),
+  getOrders: (params = {}) => request('GET', `/orders${toQuery(params)}`),
+  getOrder: id => request('GET', `/orders/${encodeURIComponent(String(id))}`),
+  runOrderAction: (id, action) => request('POST', `/orders/${encodeURIComponent(String(id))}/actions`, {
+    action
+  }),
   getBumps: () => request('GET', '/bumps'),
   getBump: id => request('GET', `/bumps/${id}`),
   createBump: data => request('POST', '/bumps', data),
   updateBump: (id, data) => request('PUT', `/bumps/${id}`, data),
   deleteBump: id => request('DELETE', `/bumps/${id}`),
+  getRecommendations: (params = {}) => request('GET', `/recommendations${toQuery(params)}`),
+  getRecommendation: id => request('GET', `/recommendations/${id}`),
+  createRecommendation: data => request('POST', '/recommendations', data),
+  updateRecommendation: (id, data) => request('PUT', `/recommendations/${id}`, data),
+  deleteRecommendation: id => request('DELETE', `/recommendations/${id}`),
+  duplicateRecommendation: id => request('POST', `/recommendations/${id}/duplicate`),
+  archiveRecommendation: id => request('POST', `/recommendations/${id}/archive`),
+  previewRecommendation: data => request('POST', '/recommendations/preview', data),
+  getRecommendationAnalytics: (days = 30) => request('GET', `/recommendations/analytics?days=${encodeURIComponent(days)}`),
+  getPricingRules: (params = {}) => request('GET', `/pricing/rules${toQuery(params)}`),
+  getPricingRule: id => request('GET', `/pricing/rules/${id}`),
+  createPricingRule: data => request('POST', '/pricing/rules', data),
+  updatePricingRule: (id, data) => request('PUT', `/pricing/rules/${id}`, data),
+  deletePricingRule: id => request('DELETE', `/pricing/rules/${id}`),
+  duplicatePricingRule: id => request('POST', `/pricing/rules/${id}/duplicate`),
+  archivePricingRule: id => request('POST', `/pricing/rules/${id}/archive`),
+  getFunnels: (params = {}) => request('GET', `/funnels${toQuery(params)}`),
+  getFunnel: id => request('GET', `/funnels/${id}`),
+  createFunnel: data => request('POST', '/funnels', data),
+  updateFunnel: (id, data) => request('PUT', `/funnels/${id}`, data),
+  deleteFunnel: id => request('DELETE', `/funnels/${id}`),
+  duplicateFunnel: id => request('POST', `/funnels/${id}/duplicate`),
+  archiveFunnel: id => request('POST', `/funnels/${id}/archive`),
   getOverview: (days = 7) => request('GET', `/analytics/overview?days=${days}`),
+  getOverviewComparison: (days = 7) => request('GET', `/analytics/overview/comparison?days=${days}`),
   getDashboardOverview: (days = 7) => request('GET', `/dashboard/overview?days=${days}`),
-  getRevenueIntelligence: (days = 7, segment = '') => request('GET', `/analytics/intelligence${toQuery({
-    days,
-    segment
-  })}`),
-  getOfferPerformance: (days = 30) => request('GET', `/analytics/offer-performance${toQuery({
-    days
-  })}`),
-  getRevenueForecast: (params = {}) => request('GET', `/analytics/forecast${toQuery({
-    days: 30,
-    checkout_conversion_points: 0,
-    order_bump_acceptance_points: 0,
-    recovery_rate_points: 0,
-    aov_percent: 0,
-    offer_coverage_percent: 0,
-    combine: false,
-    ...params
-  })}`),
-  getStoreTimeline: (params = {}) => request('GET', `/analytics/timeline${toQuery({
-    days: 30,
-    page: 1,
-    per_page: 5,
-    category: 'all',
-    ...params
-  })}`),
-  getCustomerSegments: (days = 30, segment = '') => request('GET', `/analytics/segments${toQuery({
-    days,
-    segment
-  })}`),
-  recordRevenueOpportunityTelemetry: (id, event, days = 7) => request('POST', `/analytics/opportunities/${encodeURIComponent(String(id))}/telemetry`, {
-    event,
-    days
+  getRevenueRescueHealth: () => request('GET', '/revenue-rescue/health'),
+  runRevenueRescueAction: action => request('POST', '/revenue-rescue/action', {
+    action
   }),
-  getRevenueOpportunityHistory: (params = {}) => request('GET', `/analytics/opportunities/history${toQuery(params)}`),
-  updateRevenueOpportunityLifecycle: (id, data) => request('POST', `/analytics/opportunities/${encodeURIComponent(String(id))}/lifecycle`, data),
+  applyRevenueRescueAutopilot: () => request('POST', '/revenue-rescue/autopilot'),
+  runRevenueRescueTest: (email = '') => request('POST', '/revenue-rescue/test', email ? {
+    email
+  } : {}),
   getRevenue: (days = 7) => request('GET', `/analytics/revenue?days=${days}`),
-  getEvents: (days = 7, segment = '') => request('GET', `/analytics/events${toQuery({
-    days,
-    segment
+  getTimelinePreview: (days = 30) => request('GET', `/analytics/timeline?days=${days}`),
+  getEvents: (days = 7) => request('GET', `/analytics/events${toQuery({
+    days
   })}`),
   getAnalyticsEvents: (params = {}) => request('GET', `/analytics/events${toQuery({
     mode: 'list',
     ...params
   })}`),
-  getAnalyticsEventContext: id => request('GET', `/analytics/events/${encodeURIComponent(String(id))}/context`),
   getAbandoned: (params = {}) => request('GET', `/abandoned${toQuery(params)}`),
   getAbandonedCart: id => request('GET', `/abandoned/${encodeURIComponent(String(id))}`),
   deleteAbandonedCart: id => request('DELETE', `/abandoned/${encodeURIComponent(String(id))}`),
@@ -5471,8 +5471,7 @@ const api = {
     email,
     email_number: num
   }),
-  getCart: () => request('GET', '/cart'),
-  getProLicense: () => request('GET', '/pro/license')
+  getCart: () => request('GET', '/cart')
 };
 
 /***/ },
@@ -5719,6 +5718,46 @@ function useAdminPageActions() {
 
 /***/ },
 
+/***/ 66650
+/*!****************************************!*\
+  !*** ./src/js/app/analyticsRuntime.js ***!
+  \****************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   analyticsRuntime: () => (/* binding */ analyticsRuntime)
+/* harmony export */ });
+/* harmony import */ var _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../components/analytics/shared/utils.js */ 86523);
+
+
+/**
+ * Stable Analytics formatting contract exposed to CartLane Pro.
+ *
+ * Data engines and premium presentation remain outside this adapter. Only
+ * shared, deterministic formatters used by both editions are exposed.
+ */
+const analyticsRuntime = Object.freeze({
+  checkoutCohortPresentation: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.checkoutCohortPresentation,
+  clamp: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.clamp,
+  eventLabel: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.eventLabel,
+  eventShortLabel: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.eventShortLabel,
+  formatDate: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.formatDate,
+  formatInt: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.formatInt,
+  formatMoney: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.formatMoney,
+  formatNumber: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.formatNumber,
+  formatPercent: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.formatPercent,
+  healthCopy: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.healthCopy,
+  insightCopy: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.insightCopy,
+  insightTitle: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.insightTitle,
+  periodLabel: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.periodLabel,
+  progressClass: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.progressClass,
+  ratio: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.ratio,
+  sprintfSafe: _components_analytics_shared_utils_js__WEBPACK_IMPORTED_MODULE_0__.sprintfSafe
+});
+
+/***/ },
+
 /***/ 52171
 /*!**************************************!*\
   !*** ./src/js/app/proExtensions.jsx ***!
@@ -5732,9 +5771,13 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ 41594);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
-/* harmony import */ var _components_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../components/UI/index.jsx */ 57692);
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../lib/i18n.js */ 13758);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+/* harmony import */ var react_router_dom__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react-router-dom */ 47767);
+/* harmony import */ var _components_UI_index_jsx__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../components/UI/index.jsx */ 57692);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../lib/i18n.js */ 13758);
+/* harmony import */ var _components_upgrade_context_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../components/upgrade/context.js */ 31929);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
+
 
 
 
@@ -5781,22 +5824,31 @@ function ProAdminRoute({
   description
 }) {
   const Component = useProAdminComponent('routes', routeKey);
+  const navigate = (0,react_router_dom__WEBPACK_IMPORTED_MODULE_1__.useNavigate)();
+  const location = (0,react_router_dom__WEBPACK_IMPORTED_MODULE_1__.useLocation)();
   const cfg = window.cartlaneAdmin || {};
   if (Component) {
-    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Component, {});
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(Component, {});
   }
   const installed = Boolean(cfg.isProInstalled);
-  const lockDescription = installed ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('CartLane Pro is active, but its admin route bundle is unavailable. Rebuild or reactivate CartLane Pro.', 'cartlane') : description;
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)(_components_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.PageShell, {
+  const lockDescription = installed ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('CartLane Pro access needs attention. Manage Pro access to continue.', 'cartlane') : description;
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)(_components_UI_index_jsx__WEBPACK_IMPORTED_MODULE_2__.PageShell, {
     className: "cartlane-pro-route-placeholder",
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_components_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.PageHeader, {
-      eyebrow: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('CartLane Pro', 'cartlane'),
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_components_UI_index_jsx__WEBPACK_IMPORTED_MODULE_2__.PageHeader, {
       title: title,
       description: description
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_components_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.ProFeatureLock, {
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_components_UI_index_jsx__WEBPACK_IMPORTED_MODULE_2__.ProFeatureLock, {
       feature: feature,
-      title: installed ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('CartLane Pro admin assets are unavailable.', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('This workspace requires CartLane Pro.', 'cartlane'),
-      description: lockDescription
+      title: installed ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('CartLane Pro admin assets are unavailable.', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('This workspace requires CartLane Pro.', 'cartlane'),
+      description: lockDescription,
+      actionLabel: installed ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Open license activation', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Explore CartLane Pro', 'cartlane'),
+      onAction: () => {
+        if (installed && cfg.proLicenseUrl) {
+          window.location.assign(cfg.proLicenseUrl);
+          return;
+        }
+        navigate((0,_components_upgrade_context_js__WEBPACK_IMPORTED_MODULE_4__.buildUpgradePath)(feature, `${location.pathname}${location.search}`));
+      }
     })]
   });
 }
@@ -5822,7 +5874,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _components_UI_index_jsx__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../components/UI/index.jsx */ 57692);
 /* harmony import */ var _components_EntitySearchPicker_jsx__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ../components/EntitySearchPicker.jsx */ 46324);
 /* harmony import */ var _components_rules_RuleBuilder_jsx__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ../components/rules/RuleBuilder.jsx */ 32476);
-/* harmony import */ var _components_analytics_utils_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ../components/analytics/utils.js */ 67959);
+/* harmony import */ var _analyticsRuntime_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./analyticsRuntime.js */ 66650);
 /* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ../lib/i18n.js */ 13758);
 /* harmony import */ var _lib_proAccess_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ../lib/proAccess.js */ 289);
 /* harmony import */ var _lib_utils_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ../lib/utils.js */ 29629);
@@ -5865,7 +5917,7 @@ function registerProAdminRuntime() {
     useAdminPageActions: _adminActions_jsx__WEBPACK_IMPORTED_MODULE_12__.useAdminPageActions,
     EntitySearchPicker: _components_EntitySearchPicker_jsx__WEBPACK_IMPORTED_MODULE_5__["default"],
     ruleBuilder: _components_rules_RuleBuilder_jsx__WEBPACK_IMPORTED_MODULE_6__,
-    analyticsUtils: _components_analytics_utils_js__WEBPACK_IMPORTED_MODULE_7__
+    analyticsUtils: _analyticsRuntime_js__WEBPACK_IMPORTED_MODULE_7__.analyticsRuntime
   });
 }
 
@@ -5884,139 +5936,120 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ 41594);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var react_router_dom__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react-router-dom */ 47767);
-/* harmony import */ var _components_UI_index_jsx__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../components/UI/index.jsx */ 57692);
-/* harmony import */ var _proExtensions_jsx__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./proExtensions.jsx */ 52171);
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../lib/i18n.js */ 13758);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+/* harmony import */ var _proExtensions_jsx__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./proExtensions.jsx */ 52171);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../lib/i18n.js */ 13758);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
 
 
 
 
 
-
-const Dashboard = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => __webpack_require__.e(/*! import() | route-dashboard */ 965).then(__webpack_require__.bind(__webpack_require__, /*! ../components/Dashboard */ 84711)));
-const SideCartEditor = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-side-cart */[__webpack_require__.e(916), __webpack_require__.e(149)]).then(__webpack_require__.bind(__webpack_require__, /*! ../components/SideCartEditor */ 86835)));
-const CheckoutEditor = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-checkout */[__webpack_require__.e(916), __webpack_require__.e(783)]).then(__webpack_require__.bind(__webpack_require__, /*! ../components/CheckoutEditor */ 8180)));
-const OrderBumpManager = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-order-bumps */[__webpack_require__.e(916), __webpack_require__.e(617)]).then(__webpack_require__.bind(__webpack_require__, /*! ../components/OrderBumpManager */ 11630)));
-const AbandonedCart = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-abandoned-cart */[__webpack_require__.e(916), __webpack_require__.e(80)]).then(__webpack_require__.bind(__webpack_require__, /*! ../components/AbandonedCartEditor */ 73878)));
-const Analytics = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-analytics */[__webpack_require__.e(514), __webpack_require__.e(916), __webpack_require__.e(796), __webpack_require__.e(629), __webpack_require__.e(69)]).then(__webpack_require__.bind(__webpack_require__, /*! ../components/Analytics */ 95519)));
-const AnalyticsEventsPage = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-analytics-events */[__webpack_require__.e(916), __webpack_require__.e(629), __webpack_require__.e(737)]).then(__webpack_require__.bind(__webpack_require__, /*! ../components/analytics/AnalyticsEventsPage.jsx */ 87340)));
-const Settings = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => __webpack_require__.e(/*! import() | route-settings */ 396).then(__webpack_require__.bind(__webpack_require__, /*! ../components/Settings */ 85244)));
-const Integrations = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-integrations */[__webpack_require__.e(916), __webpack_require__.e(618)]).then(__webpack_require__.bind(__webpack_require__, /*! ../components/Integrations */ 76754)));
-const UpgradePage = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-upgrade */[__webpack_require__.e(916), __webpack_require__.e(465)]).then(__webpack_require__.bind(__webpack_require__, /*! ../components/UpgradePage */ 38574)));
+const Dashboard = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => __webpack_require__.e(/*! import() | route-dashboard */ 965).then(() => (__webpack_require__(/*! ../components/Dashboard.jsx */ 84711))));
+const Orders = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-orders */[__webpack_require__.e(916), __webpack_require__.e(952)]).then(() => (__webpack_require__(/*! ../components/Orders.jsx */ 15904))));
+const SideCartEditor = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-side-cart */[__webpack_require__.e(916), __webpack_require__.e(900), __webpack_require__.e(149)]).then(() => (__webpack_require__(/*! ../components/SideCartEditor.jsx */ 86835))));
+const CheckoutEditor = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-checkout */[__webpack_require__.e(916), __webpack_require__.e(900), __webpack_require__.e(783)]).then(() => (__webpack_require__(/*! ../components/CheckoutEditor.jsx */ 8180))));
+const OrderBumpManager = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-order-bumps */[__webpack_require__.e(916), __webpack_require__.e(617)]).then(() => (__webpack_require__(/*! ../components/OrderBumpManager.jsx */ 11630))));
+const AbandonedCart = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-abandoned-cart */[__webpack_require__.e(916), __webpack_require__.e(80)]).then(() => (__webpack_require__(/*! ../components/AbandonedCartEditor.jsx */ 73878))));
+const Analytics = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-analytics */[__webpack_require__.e(514), __webpack_require__.e(916), __webpack_require__.e(796), __webpack_require__.e(842), __webpack_require__.e(69)]).then(() => (__webpack_require__(/*! ../components/Analytics.jsx */ 95519))));
+const AnalyticsEventsPage = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-analytics-events */[__webpack_require__.e(916), __webpack_require__.e(842), __webpack_require__.e(737)]).then(() => (__webpack_require__(/*! ../components/analytics/events/EventsPage.jsx */ 39270))));
+const Settings = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => __webpack_require__.e(/*! import() | route-settings */ 396).then(() => (__webpack_require__(/*! ../components/Settings.jsx */ 85244))));
+const Integrations = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-integrations */[__webpack_require__.e(916), __webpack_require__.e(618)]).then(() => (__webpack_require__(/*! ../components/Integrations.jsx */ 76754))));
+const SmartOffers = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-smart-offers */[__webpack_require__.e(916), __webpack_require__.e(818)]).then(() => (__webpack_require__(/*! ../components/SmartOffers.jsx */ 46749))));
+const Pricing = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-pricing */[__webpack_require__.e(916), __webpack_require__.e(19)]).then(() => (__webpack_require__(/*! ../components/Pricing.jsx */ 2337))));
+const Funnels = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-funnels */[__webpack_require__.e(916), __webpack_require__.e(718)]).then(() => (__webpack_require__(/*! ../components/Funnels.jsx */ 52496))));
+const UpgradePage = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => Promise.all(/*! import() | route-upgrade */[__webpack_require__.e(916), __webpack_require__.e(465)]).then(() => (__webpack_require__(/*! ../components/UpgradePage.jsx */ 38574))));
+const Onboarding = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.lazy)(() => __webpack_require__.e(/*! import() | route-onboarding */ 60).then(() => (__webpack_require__(/*! ../components/Onboarding.jsx */ 77980))));
 function RouteFallback() {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("div", {
-    className: "flex justify-center p-16",
-    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_components_UI_index_jsx__WEBPACK_IMPORTED_MODULE_2__.Spinner, {})
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+    className: "cartlane-route-fallback",
+    "aria-hidden": "true"
   });
 }
 function ProRoute(props) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_proExtensions_jsx__WEBPACK_IMPORTED_MODULE_3__.ProAdminRoute, {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_proExtensions_jsx__WEBPACK_IMPORTED_MODULE_2__.ProAdminRoute, {
     ...props
   });
 }
 function AppRoutes() {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react__WEBPACK_IMPORTED_MODULE_0__.Suspense, {
-    fallback: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(RouteFallback, {}),
-    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Routes, {
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react__WEBPACK_IMPORTED_MODULE_0__.Suspense, {
+    fallback: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(RouteFallback, {}),
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Routes, {
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(Dashboard, {})
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(Dashboard, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/dashboard",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Navigate, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Navigate, {
           to: "/",
           replace: true
         })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        path: "/orders",
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(Orders, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/side-cart",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(SideCartEditor, {})
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(SideCartEditor, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/checkout",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(CheckoutEditor, {})
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(CheckoutEditor, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/order-bumps",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(OrderBumpManager, {})
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(OrderBumpManager, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/order-bumps/:id",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(OrderBumpManager, {})
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(OrderBumpManager, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/abandoned-cart",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(AbandonedCart, {})
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(AbandonedCart, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/analytics",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(Analytics, {})
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(Analytics, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/analytics/events",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(AnalyticsEventsPage, {})
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(AnalyticsEventsPage, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/settings",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(Settings, {})
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(Settings, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/integrations",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(Integrations, {})
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(Integrations, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        path: "/onboarding",
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(Onboarding, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/funnels",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(ProRoute, {
-          routeKey: "funnels",
-          feature: "funnels",
-          title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Funnels', 'cartlane'),
-          description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Build checkout and post-purchase customer journeys.', 'cartlane')
-        })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(Funnels, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/funnels/:id",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(ProRoute, {
-          routeKey: "funnelBuilder",
-          feature: "funnel_builder",
-          title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Funnel Builder', 'cartlane'),
-          description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Design and publish conversion flows.', 'cartlane')
-        })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(Funnels, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/upsells",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(ProRoute, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(ProRoute, {
           routeKey: "upsells",
           feature: "upsells",
-          title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Upsells', 'cartlane'),
-          description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Create post-purchase offers and revenue flows.', 'cartlane')
+          title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Upsells', 'cartlane'),
+          description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Create post-purchase offers and revenue flows.', 'cartlane')
         })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/recommendations",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(ProRoute, {
-          routeKey: "recommendations",
-          feature: "smart_offers",
-          title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Smart Offers', 'cartlane'),
-          description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Create targeted product recommendation campaigns.', 'cartlane')
-        })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(SmartOffers, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/ab-tests",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(ProRoute, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(ProRoute, {
           routeKey: "abTests",
           feature: "ab_tests",
-          title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('A/B Tests', 'cartlane'),
-          description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Compare offer variants with deterministic experiments.', 'cartlane')
+          title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('A/B Tests', 'cartlane'),
+          description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Compare offer variants with deterministic experiments.', 'cartlane')
         })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/pricing",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(ProRoute, {
-          routeKey: "pricing",
-          feature: "pricing",
-          title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Pricing', 'cartlane'),
-          description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Build dynamic pricing and discount campaigns.', 'cartlane')
-        })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
-        path: "/pro-license",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(ProRoute, {
-          routeKey: "license",
-          feature: "pro",
-          title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('License', 'cartlane'),
-          description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Activate and manage CartLane Pro.', 'cartlane')
-        })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(Pricing, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "/upgrade",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(UpgradePage, {})
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(UpgradePage, {})
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Route, {
         path: "*",
-        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Navigate, {
+        element: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Navigate, {
           to: "/",
           replace: true
         })
@@ -6044,6 +6077,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 const ADMIN_PAGE_ROUTE_MAP = {
   cartlane: '/',
+  'cartlane-orders': '/orders',
   'cartlane-side-cart': '/side-cart',
   'cartlane-checkout': '/checkout',
   'cartlane-order-bumps': '/order-bumps',
@@ -6051,12 +6085,12 @@ const ADMIN_PAGE_ROUTE_MAP = {
   'cartlane-analytics': '/analytics',
   'cartlane-settings': '/settings',
   'cartlane-integrations': '/integrations',
+  'cartlane-onboarding': '/onboarding',
   'cartlane-funnels': '/funnels',
   'cartlane-upsells': '/upsells',
   'cartlane-recommendations': '/recommendations',
   'cartlane-ab-tests': '/ab-tests',
   'cartlane-pricing': '/pricing',
-  'cartlane-pro-license': '/pro-license',
   'cartlane-upgrade': '/upgrade'
 };
 const ROUTE_ADMIN_PAGE_MAP = Object.entries(ADMIN_PAGE_ROUTE_MAP).reduce((map, [page, route]) => {
@@ -6159,13 +6193,14 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ 41594);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var _tanstack_react_query__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @tanstack/react-query */ 97286);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! lucide-react */ 40799);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! lucide-react */ 69237);
-/* harmony import */ var _lib_utils_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../lib/utils.js */ 29629);
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ../lib/i18n.js */ 13758);
-/* harmony import */ var _lib_useDebouncedValue_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ../lib/useDebouncedValue.js */ 27205);
-/* harmony import */ var _UI_index_jsx__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./UI/index.jsx */ 57692);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+/* harmony import */ var _tanstack_react_query__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @tanstack/react-query */ 85402);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! lucide-react */ 40799);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! lucide-react */ 69237);
+/* harmony import */ var _lib_utils_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ../lib/utils.js */ 29629);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ../lib/i18n.js */ 13758);
+/* harmony import */ var _lib_useDebouncedValue_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ../lib/useDebouncedValue.js */ 27205);
+/* harmony import */ var _UI_index_jsx__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./UI/index.jsx */ 57692);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
 
 
 
@@ -6176,12 +6211,12 @@ __webpack_require__.r(__webpack_exports__);
 
 function getEntityLabel(type) {
   if (type === 'page') {
-    return (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.__)('Page', 'cartlane');
+    return (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Page', 'cartlane');
   }
   if (type === 'product') {
-    return (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.__)('Product', 'cartlane');
+    return (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Product', 'cartlane');
   }
-  return (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.__)('Item', 'cartlane');
+  return (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Item', 'cartlane');
 }
 function EntitySearchPicker({
   label,
@@ -6197,7 +6232,7 @@ function EntitySearchPicker({
   const generatedId = (0,react__WEBPACK_IMPORTED_MODULE_0__.useId)();
   const fieldId = `cartlane-entity-search-${String(generatedId).replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const listboxId = `${fieldId}-results`;
-  const debouncedQuery = (0,_lib_useDebouncedValue_js__WEBPACK_IMPORTED_MODULE_6__.useDebouncedValue)(query, 220);
+  const debouncedQuery = (0,_lib_useDebouncedValue_js__WEBPACK_IMPORTED_MODULE_7__.useDebouncedValue)(query, 220);
   const entityLabel = getEntityLabel(type);
   const trimmedQuery = debouncedQuery.trim();
   const queryFn = typeof search === 'function' ? search : null;
@@ -6214,66 +6249,94 @@ function EntitySearchPicker({
   });
   const {
     data: searchData,
-    isLoading
-  } = (0,_tanstack_react_query__WEBPACK_IMPORTED_MODULE_1__.useQuery)({
+    error: searchError,
+    isError,
+    isLoading,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage
+  } = (0,_tanstack_react_query__WEBPACK_IMPORTED_MODULE_2__.useInfiniteQuery)({
     queryKey: ['entity-search', type, debouncedQuery],
-    queryFn: () => queryFn({
-      q: debouncedQuery
+    queryFn: ({
+      pageParam
+    }) => queryFn({
+      q: debouncedQuery,
+      page: pageParam
     }),
-    enabled: Boolean(queryFn) && isOpen && trimmedQuery.length >= 1,
+    initialPageParam: 1,
+    getNextPageParam: lastPage => lastPage?.hasMore ? (Number(lastPage.page) || 1) + 1 : undefined,
+    enabled: Boolean(queryFn) && isOpen && (type === 'product' || trimmedQuery.length >= 1),
     staleTime: 10_000,
     gcTime: 2 * 60_000
   });
   const selectedItem = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => selectionData?.items?.[0] || null, [selectionData?.items]);
-  const items = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => searchData?.items || [], [searchData?.items]);
-  const showResults = isOpen && trimmedQuery.length >= 1;
-  const inputPlaceholder = selectedItem && !query ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.sprintf)(/* translators: %s is an entity type such as product or page. */
-  (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.__)('Search another %s...', 'cartlane'), String(entityLabel).toLowerCase()) : placeholder;
+  const items = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => Array.from(new Map((searchData?.pages || []).flatMap(page => page?.items || []).map(item => [String(item.id), item])).values()), [searchData?.pages]);
+  const showResults = isOpen && (type === 'product' || trimmedQuery.length >= 1);
+  const inputPlaceholder = selectedItem && !query ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.sprintf)(/* translators: %s is an entity type such as product or page. */
+  (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Search another %s...', 'cartlane'), String(entityLabel).toLowerCase()) : placeholder;
   let searchResults;
   if (isLoading) {
-    searchResults = /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)("div", {
+    searchResults = /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("div", {
       className: "cartlane-entity-search__message cartlane-type-body",
-      children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.__)('Searching...', 'cartlane')
+      children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Searching...', 'cartlane')
+    });
+  } else if (isError) {
+    searchResults = /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("div", {
+      className: "cartlane-entity-search__message cartlane-type-body",
+      role: "alert",
+      children: searchError?.message || (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Search is temporarily unavailable.', 'cartlane')
     });
   } else if (items.length === 0) {
-    searchResults = /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)("div", {
+    searchResults = /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("div", {
       className: "cartlane-entity-search__message cartlane-type-body",
-      children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.__)('No results found.', 'cartlane')
+      children: [hasNextPage ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('No visible results on this page.', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('No results found.', 'cartlane'), hasNextPage && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("button", {
+        type: "button",
+        className: "cartlane-entity-search__more cartlane-type-button",
+        onClick: () => fetchNextPage(),
+        disabled: isFetchingNextPage,
+        children: isFetchingNextPage ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Loading more products...', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Load more products', 'cartlane')
+      })]
     });
   } else {
-    searchResults = /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)("div", {
+    searchResults = /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("div", {
       className: "cartlane-entity-search__list",
-      children: items.map(item => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsxs)("button", {
+      children: [items.map(item => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("button", {
         type: "button",
         onClick: () => {
           onChange(item.id);
           setQuery('');
           setIsOpen(false);
         },
-        className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_4__.cn)('cartlane-entity-search__option', String(item.id) === String(value) && 'is-selected'),
+        className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_5__.cn)('cartlane-entity-search__option', String(item.id) === String(value) && 'is-selected'),
         role: "option",
         "aria-selected": String(item.id) === String(value),
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsxs)("span", {
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("span", {
           className: "cartlane-entity-search__option-copy",
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)("span", {
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("span", {
             className: "cartlane-entity-search__option-title cartlane-type-button",
             children: item.title
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)("span", {
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("span", {
             className: "cartlane-entity-search__option-meta cartlane-type-meta-xs",
             children: item.meta || `#${item.id}`
           })]
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_7__.Badge, {
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_8__.Badge, {
           className: "cartlane-entity-search__option-id",
           variant: "neutral",
           rounded: "full",
           size: "xs",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.sprintf)(/* translators: %s is an entity ID. */
-          (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.__)('#%s', 'cartlane'), item.id)
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.sprintf)(/* translators: %s is an entity ID. */
+          (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('#%s', 'cartlane'), item.id)
         })]
-      }, item.id))
+      }, item.id)), hasNextPage && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("button", {
+        type: "button",
+        className: "cartlane-entity-search__more cartlane-type-button",
+        onClick: () => fetchNextPage(),
+        disabled: isFetchingNextPage,
+        children: isFetchingNextPage ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Loading more products...', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Load more products', 'cartlane')
+      })]
     });
   }
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  ;(0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
     if (!isOpen) return undefined;
     function handlePointerDown(event) {
       if (!rootRef.current?.contains(event.target)) {
@@ -6285,39 +6348,39 @@ function EntitySearchPicker({
       document.removeEventListener('mousedown', handlePointerDown);
     };
   }, [isOpen]);
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsxs)("div", {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("div", {
     ref: rootRef,
     className: "cartlane-entity-search",
-    children: [label && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)("label", {
+    children: [label && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("label", {
       htmlFor: fieldId,
       className: "cartlane-entity-search__label cartlane-type-label",
       children: label
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsxs)("div", {
-      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_4__.cn)('cartlane-entity-search__panel', isOpen && 'is-open'),
-      children: [selectedItem && !query && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsxs)("div", {
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("div", {
+      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_5__.cn)('cartlane-entity-search__panel', isOpen && 'is-open'),
+      children: [selectedItem && !query && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("div", {
         className: "cartlane-entity-search__selected",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsxs)("div", {
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("div", {
           className: "cartlane-entity-search__selected-copy",
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsxs)("div", {
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("div", {
             className: "cartlane-entity-search__selected-meta",
-            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_7__.Badge, {
+            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_8__.Badge, {
               className: "cartlane-entity-search__badge",
               variant: "neutral",
               rounded: "full",
               size: "xs",
               children: entityLabel
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)("span", {
+            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("span", {
               className: "cartlane-entity-search__state cartlane-type-meta-xs",
-              children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.__)('Selected', 'cartlane')
+              children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Selected', 'cartlane')
             })]
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)("div", {
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("div", {
             className: "cartlane-entity-search__title cartlane-type-button",
             children: selectedItem.title
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)("div", {
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("div", {
             className: "cartlane-entity-search__meta cartlane-type-meta-xs",
             children: selectedItem.meta || `#${selectedItem.id}`
           })]
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)("button", {
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("button", {
           type: "button",
           onClick: () => {
             onChange(null);
@@ -6325,18 +6388,18 @@ function EntitySearchPicker({
             setIsOpen(false);
           },
           className: "cartlane-entity-search__clear",
-          "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.__)('Clear selection', 'cartlane'),
-          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_3__["default"], {
+          "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Clear selection', 'cartlane'),
+          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_4__["default"], {
             className: "h-4 w-4",
             "aria-hidden": "true"
           })
         })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsxs)("div", {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("div", {
         className: "cartlane-entity-search__input-shell",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_2__["default"], {
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_3__["default"], {
           className: "cartlane-entity-search__icon",
           "aria-hidden": "true"
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)("input", {
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("input", {
           id: fieldId,
           name: fieldId,
           value: query,
@@ -6353,10 +6416,10 @@ function EntitySearchPicker({
           "aria-autocomplete": "list",
           "aria-controls": showResults ? listboxId : undefined,
           "aria-expanded": showResults,
-          "aria-label": label || (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.sprintf)(/* translators: %s is an entity type such as product or page. */
-          (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.__)('%s search', 'cartlane'), entityLabel)
+          "aria-label": label || (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.sprintf)(/* translators: %s is an entity type such as product or page. */
+          (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('%s search', 'cartlane'), entityLabel)
         })]
-      }), showResults && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)("div", {
+      }), showResults && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("div", {
         id: listboxId,
         className: "cartlane-entity-search__results",
         role: "listbox",
@@ -6390,6 +6453,10 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
+const CHUNK_LOAD_ERROR_PATTERN = /(Loading (?:CSS )?chunk .* failed|ChunkLoadError|Failed to fetch dynamically imported module)/i;
+function isChunkLoadError(message) {
+  return CHUNK_LOAD_ERROR_PATTERN.test(String(message || ''));
+}
 class AppErrorBoundary extends (react__WEBPACK_IMPORTED_MODULE_0___default().Component) {
   constructor(props) {
     super(props);
@@ -6416,29 +6483,52 @@ class AppErrorBoundary extends (react__WEBPACK_IMPORTED_MODULE_0___default().Com
   };
   render() {
     if (!this.state.hasError) return this.props.children;
-    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
-      className: "mx-auto mt-16 max-w-xl rounded-xl border border-[color:var(--cartlane-color-danger)] bg-[color:var(--cartlane-color-danger-soft)] p-6 text-center",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("h2", {
-        className: "mb-2 text-lg font-bold text-[color:var(--cartlane-color-danger)]",
-        children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("CartLane page failed to load", "cartlane")
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("p", {
-        className: "mb-4 text-sm text-[color:var(--cartlane-color-danger)]",
-        children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("A rendering error occurred on this admin route. You can return to dashboard and retry.", "cartlane")
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("p", {
-        className: "mb-4 break-words rounded bg-[color:var(--cartlane-color-surface)] px-3 py-2 text-xs text-[color:var(--cartlane-color-danger)]",
-        children: this.state.errorMessage
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
-        className: "flex justify-center gap-2",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Button, {
-          variant: "danger",
-          onClick: this.handleRecover,
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("Go to Dashboard", "cartlane")
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Button, {
-          variant: "secondary",
-          onClick: () => window.location.reload(),
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("Reload Page", "cartlane")
-        })]
-      })]
+    const chunkLoadError = isChunkLoadError(this.state.errorMessage);
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_index_jsx__WEBPACK_IMPORTED_MODULE_1__.PageShell, {
+      className: "cartlane-app-error-page",
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Alert, {
+        type: chunkLoadError ? 'warning' : 'error',
+        className: "cartlane-app-error-boundary__alert",
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+          className: "cartlane-app-error-boundary__content",
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+            className: "cartlane-app-error-boundary__copy",
+            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+              className: "cartlane-type-label",
+              children: chunkLoadError ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("Asset refresh required", "cartlane") : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("Route error", "cartlane")
+            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("h2", {
+              className: "cartlane-type-heading-md",
+              children: chunkLoadError ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("CartLane needs to reload the latest admin assets", "cartlane") : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("CartLane page failed to load", "cartlane")
+            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("p", {
+              className: "cartlane-type-body",
+              children: chunkLoadError ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("This page is still referencing an older CartLane asset. Reload once to sync the current build.", "cartlane") : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("A rendering error occurred on this admin route. You can return to the dashboard and retry.", "cartlane")
+            })]
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+            className: "cartlane-app-error-boundary__details",
+            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+              className: "cartlane-type-meta-xs",
+              children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("Technical details", "cartlane")
+            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("code", {
+              className: "cartlane-app-error-boundary__message cartlane-type-meta-xs",
+              children: this.state.errorMessage
+            })]
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+            className: "cartlane-app-error-boundary__actions",
+            children: [chunkLoadError ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Button, {
+              onClick: () => window.location.reload(),
+              children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("Reload latest assets", "cartlane")
+            }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Button, {
+              variant: "danger",
+              onClick: this.handleRecover,
+              children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("Go to Dashboard", "cartlane")
+            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Button, {
+              variant: "secondary",
+              onClick: chunkLoadError ? this.handleRecover : () => window.location.reload(),
+              children: chunkLoadError ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("Go to Dashboard", "cartlane") : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("Reload Page", "cartlane")
+            })]
+          })]
+        })
+      })
     });
   }
 }
@@ -6462,7 +6552,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
 
 
-const ICON_NAMES = ['dashboard', 'cart', 'checkout', 'gift', 'email', 'analytics', 'funnel', 'upsell', 'abtest', 'pricing', 'settings', 'bolt', 'lock', 'revenue', 'orders', 'aov', 'target', 'recovery', 'phone', 'document', 'support', 'star', 'info', 'check', 'x', 'trend-up', 'trend-down', 'trend-flat'];
+const ICON_NAMES = ['dashboard', 'cart', 'checkout', 'gift', 'email', 'analytics', 'funnel', 'upsell', 'abtest', 'pricing', 'settings', 'bolt', 'lock', 'revenue', 'orders', 'aov', 'target', 'recovery', 'phone', 'document', 'support', 'star', 'info', 'check', 'x', 'trend-up', 'trend-down', 'trend-flat', 'search', 'calendar', 'users', 'filter', 'reset', 'clock', 'more', 'chevron-right'];
 function isValidIconName(name) {
   return ICON_NAMES.includes(name);
 }
@@ -6825,6 +6915,104 @@ function Icon({
           d: "M5 12h14"
         })
       });
+    case 'search':
+      return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("svg", {
+        ...props,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("circle", {
+          ...stroke,
+          cx: "11",
+          cy: "11",
+          r: "7"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("path", {
+          ...stroke,
+          d: "m20 20-4-4"
+        })]
+      });
+    case 'calendar':
+      return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("svg", {
+        ...props,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("rect", {
+          ...stroke,
+          x: "3",
+          y: "5",
+          width: "18",
+          height: "16",
+          rx: "2"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("path", {
+          ...stroke,
+          d: "M8 3v4M16 3v4M3 10h18"
+        })]
+      });
+    case 'users':
+      return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("svg", {
+        ...props,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("circle", {
+          ...stroke,
+          cx: "9",
+          cy: "8",
+          r: "3"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("path", {
+          ...stroke,
+          d: "M3.5 20a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 4.8"
+        })]
+      });
+    case 'filter':
+      return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("svg", {
+        ...props,
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("path", {
+          ...stroke,
+          d: "M4 6h16M7 12h10M10 18h4"
+        })
+      });
+    case 'reset':
+      return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("svg", {
+        ...props,
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("path", {
+          ...stroke,
+          d: "M3 12a9 9 0 1 0 2.6-6.4M3 4v5h5"
+        })
+      });
+    case 'clock':
+      return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("svg", {
+        ...props,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("circle", {
+          ...stroke,
+          cx: "12",
+          cy: "12",
+          r: "9"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("path", {
+          ...stroke,
+          d: "M12 7v5l3 2"
+        })]
+      });
+    case 'more':
+      return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("svg", {
+        ...props,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("circle", {
+          cx: "6",
+          cy: "12",
+          r: "1.2",
+          fill: color
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("circle", {
+          cx: "12",
+          cy: "12",
+          r: "1.2",
+          fill: color
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("circle", {
+          cx: "18",
+          cy: "12",
+          r: "1.2",
+          fill: color
+        })]
+      });
+    case 'chevron-right':
+      return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("svg", {
+        ...props,
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("path", {
+          ...stroke,
+          d: "m9 6 6 6-6 6"
+        })
+      });
     default:
       return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("svg", {
         ...props,
@@ -6848,7 +7036,10 @@ function Icon({
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "default": () => (/* binding */ Layout)
+/* harmony export */   bootstrapSidebarCollapseState: () => (/* binding */ bootstrapSidebarCollapseState),
+/* harmony export */   "default": () => (/* binding */ Layout),
+/* harmony export */   getStoredSidebarCollapsed: () => (/* binding */ getStoredSidebarCollapsed),
+/* harmony export */   syncDocumentSidebarCollapsed: () => (/* binding */ syncDocumentSidebarCollapsed)
 /* harmony export */ });
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ 41594);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
@@ -6863,29 +7054,31 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! lucide-react */ 50933);
 /* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! lucide-react */ 65654);
 /* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! lucide-react */ 47720);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! lucide-react */ 92624);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! lucide-react */ 25079);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! lucide-react */ 55062);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! lucide-react */ 92624);
 /* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! lucide-react */ 53729);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! lucide-react */ 17102);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! lucide-react */ 62624);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! lucide-react */ 93979);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! lucide-react */ 9548);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! lucide-react */ 19663);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(/*! lucide-react */ 62654);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__(/*! lucide-react */ 93274);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__(/*! lucide-react */ 14954);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_23__ = __webpack_require__(/*! lucide-react */ 1813);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_24__ = __webpack_require__(/*! lucide-react */ 73175);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_25__ = __webpack_require__(/*! lucide-react */ 10159);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_26__ = __webpack_require__(/*! lucide-react */ 43588);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_27__ = __webpack_require__(/*! lucide-react */ 9294);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_28__ = __webpack_require__(/*! lucide-react */ 72408);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_29__ = __webpack_require__(/*! lucide-react */ 69237);
-/* harmony import */ var _api_index_js__WEBPACK_IMPORTED_MODULE_30__ = __webpack_require__(/*! ../../api/index.js */ 60107);
-/* harmony import */ var _lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_31__ = __webpack_require__(/*! ../../lib/adminTheme.js */ 92286);
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
-/* harmony import */ var _lib_proAccess_js__WEBPACK_IMPORTED_MODULE_33__ = __webpack_require__(/*! ../../lib/proAccess.js */ 289);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! lucide-react */ 64228);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! lucide-react */ 93979);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! lucide-react */ 9548);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! lucide-react */ 62654);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! lucide-react */ 93274);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(/*! lucide-react */ 14954);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__(/*! lucide-react */ 1813);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__(/*! lucide-react */ 73175);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_23__ = __webpack_require__(/*! lucide-react */ 10159);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_24__ = __webpack_require__(/*! lucide-react */ 43588);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_25__ = __webpack_require__(/*! lucide-react */ 9294);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_26__ = __webpack_require__(/*! lucide-react */ 72408);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_27__ = __webpack_require__(/*! lucide-react */ 69237);
+/* harmony import */ var _api_index_js__WEBPACK_IMPORTED_MODULE_28__ = __webpack_require__(/*! ../../api/index.js */ 60107);
+/* harmony import */ var _lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_29__ = __webpack_require__(/*! ../../lib/adminTheme.js */ 92286);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
+/* harmony import */ var _lib_proAccess_js__WEBPACK_IMPORTED_MODULE_31__ = __webpack_require__(/*! ../../lib/proAccess.js */ 289);
+/* harmony import */ var _tooltip_jsx__WEBPACK_IMPORTED_MODULE_32__ = __webpack_require__(/*! ./tooltip.jsx */ 92857);
+/* harmony import */ var _StoreAccountMenu_jsx__WEBPACK_IMPORTED_MODULE_33__ = __webpack_require__(/*! ./StoreAccountMenu.jsx */ 35599);
 /* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
+
 
 
 
@@ -6901,139 +7094,190 @@ __webpack_require__.r(__webpack_exports__);
 const cfg = window.cartlaneAdmin || {};
 const navItems = [{
   path: '/',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Dashboard', 'cartlane'),
-  icon: lucide_react__WEBPACK_IMPORTED_MODULE_20__["default"],
-  free: true
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Dashboard', 'cartlane'),
+  icon: lucide_react__WEBPACK_IMPORTED_MODULE_18__["default"],
+  free: true,
+  group: 'home'
 }, {
-  path: '/analytics',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Analytics', 'cartlane'),
-  icon: lucide_react__WEBPACK_IMPORTED_MODULE_8__["default"],
-  free: true
-}, {
-  path: '/side-cart',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Side Cart', 'cartlane'),
-  icon: lucide_react__WEBPACK_IMPORTED_MODULE_27__["default"],
-  free: true
-}, {
-  path: '/checkout',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Checkout', 'cartlane'),
-  icon: lucide_react__WEBPACK_IMPORTED_MODULE_17__["default"],
-  free: true
-}, {
-  path: '/order-bumps',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Order Bumps', 'cartlane'),
-  icon: lucide_react__WEBPACK_IMPORTED_MODULE_23__["default"],
-  free: true
+  path: '/orders',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Orders', 'cartlane'),
+  icon: lucide_react__WEBPACK_IMPORTED_MODULE_15__["default"],
+  free: true,
+  group: 'home'
 }, {
   path: '/abandoned-cart',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Abandoned Cart', 'cartlane'),
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Recovery', 'cartlane'),
+  icon: lucide_react__WEBPACK_IMPORTED_MODULE_12__["default"],
+  free: true,
+  group: 'growth'
+}, {
+  path: '/order-bumps',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Order Bumps', 'cartlane'),
+  icon: lucide_react__WEBPACK_IMPORTED_MODULE_21__["default"],
+  free: true,
+  group: 'growth'
+}, {
+  path: '/recommendations',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Smart Offers', 'cartlane'),
+  icon: lucide_react__WEBPACK_IMPORTED_MODULE_20__["default"],
+  free: true,
+  group: 'growth'
+}, {
+  path: '/pricing',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Pricing', 'cartlane'),
   icon: lucide_react__WEBPACK_IMPORTED_MODULE_13__["default"],
+  free: true,
+  group: 'growth'
+}, {
+  path: '/funnels',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Funnels', 'cartlane'),
+  icon: lucide_react__WEBPACK_IMPORTED_MODULE_26__["default"],
+  free: true,
+  group: 'growth'
+}, {
+  path: '/side-cart',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Side Cart', 'cartlane'),
+  icon: lucide_react__WEBPACK_IMPORTED_MODULE_25__["default"],
+  free: true,
+  group: 'experience'
+}, {
+  path: '/checkout',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Checkout', 'cartlane'),
+  icon: lucide_react__WEBPACK_IMPORTED_MODULE_16__["default"],
+  free: true,
+  group: 'experience'
+}, {
+  path: '/analytics',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Analytics', 'cartlane'),
+  icon: lucide_react__WEBPACK_IMPORTED_MODULE_8__["default"],
+  free: true,
+  group: 'insights'
+}];
+const proNavItems = [{
+  path: '/upsells',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Upsells', 'cartlane'),
+  icon: lucide_react__WEBPACK_IMPORTED_MODULE_10__["default"],
+  pro: true,
+  group: 'growth'
+}, {
+  path: '/ab-tests',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('A/B Tests', 'cartlane'),
+  icon: lucide_react__WEBPACK_IMPORTED_MODULE_17__["default"],
+  pro: true,
+  group: 'insights'
+}];
+const NAV_GROUPS = [{
+  key: 'home',
+  label: null
+}, {
+  key: 'growth',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Revenue', 'cartlane')
+}, {
+  key: 'experience',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Store', 'cartlane')
+}, {
+  key: 'insights',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Insights', 'cartlane')
+}];
+const utilityNavItems = [{
+  path: '/integrations',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Integrations', 'cartlane'),
+  icon: lucide_react__WEBPACK_IMPORTED_MODULE_9__["default"],
   free: true
 }, {
   path: '/settings',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Settings', 'cartlane'),
-  icon: lucide_react__WEBPACK_IMPORTED_MODULE_26__["default"],
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Settings', 'cartlane'),
+  icon: lucide_react__WEBPACK_IMPORTED_MODULE_24__["default"],
   free: true
-}, {
-  path: '/integrations',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Integrations', 'cartlane'),
-  icon: lucide_react__WEBPACK_IMPORTED_MODULE_9__["default"],
-  free: true
-}];
-const proNavItems = [{
-  path: '/funnels',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Funnels', 'cartlane'),
-  icon: lucide_react__WEBPACK_IMPORTED_MODULE_28__["default"],
-  pro: true
-}, {
-  path: '/upsells',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Upsells', 'cartlane'),
-  icon: lucide_react__WEBPACK_IMPORTED_MODULE_10__["default"],
-  pro: true
-}, {
-  path: '/recommendations',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Smart Offers', 'cartlane'),
-  icon: lucide_react__WEBPACK_IMPORTED_MODULE_22__["default"],
-  pro: true
-}, {
-  path: '/ab-tests',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('A/B Tests', 'cartlane'),
-  icon: lucide_react__WEBPACK_IMPORTED_MODULE_18__["default"],
-  pro: true
-}, {
-  path: '/pricing',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Pricing', 'cartlane'),
-  icon: lucide_react__WEBPACK_IMPORTED_MODULE_12__["default"],
-  pro: true
-}, {
-  path: '/pro-license',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('License', 'cartlane'),
-  icon: lucide_react__WEBPACK_IMPORTED_MODULE_19__["default"]
 }];
 const upgradeNavItem = {
   path: '/upgrade',
-  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Upgrade to Pro', 'cartlane'),
-  icon: lucide_react__WEBPACK_IMPORTED_MODULE_25__["default"],
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Upgrade to Pro', 'cartlane'),
+  icon: lucide_react__WEBPACK_IMPORTED_MODULE_23__["default"],
   upgrade: true
 };
+const hiddenRouteItems = [{
+  path: '/onboarding',
+  label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Quick Setup', 'cartlane')
+}];
+const SIDEBAR_MOTION = Object.freeze({
+  contentDuration: 300,
+  toggleDuration: 300,
+  easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)'
+});
 function CartLaneLogo() {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("svg", {
-    viewBox: "0 0 400 269",
-    xmlns: "http://www.w3.org/2000/svg",
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_25__["default"], {
+    className: "h-4 w-4",
     "aria-hidden": "true",
-    className: "h-8 w-12",
-    fill: "none",
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("path", {
-      d: "M141.662 221.253C136.091 221.253 131.214 217.168 130.39 211.495C129.481 205.266 133.804 199.487 140.037 198.578L288.541 177.015C298.993 176.059 307.47 168.527 309.639 158.271L326.335 79.317C326.981 76.2465 325.654 74.0286 324.804 72.9841C323.954 71.9362 322.06 70.1794 318.916 70.1794L87.9711 71.8253C87.9415 71.8253 87.9158 71.8253 87.8863 71.8253C81.6238 71.8253 76.525 66.7768 76.4808 60.514C76.4363 54.2218 81.5056 49.0846 87.805 49.0368L318.831 47.3945C328.12 47.3945 336.724 51.4908 342.526 58.6357C348.322 65.7766 350.556 75.036 348.654 84.0298L331.962 162.984C327.739 182.975 311.276 197.686 290.947 199.683L143.325 221.135C142.764 221.212 142.209 221.253 141.662 221.253Z",
-      fill: "currentColor"
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("path", {
-      d: "M141.71 221.258C137.036 221.258 132.654 218.368 130.977 213.722L75.6673 60.4306C73.1327 53.4115 66.4085 48.6913 58.9379 48.6913H11.4092C5.10969 48.6913 0 43.5911 0 37.2951C0 30.9992 5.10969 25.8989 11.4092 25.8989H58.9379C75.9962 25.8989 91.3438 36.6678 97.1335 52.6992L152.443 205.994C154.579 211.914 151.505 218.441 145.578 220.574C144.3 221.039 142.996 221.258 141.71 221.258Z",
-      fill: "currentColor"
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("path", {
-      d: "M184.384 267.115C193.491 267.115 200.874 259.741 200.874 250.645C200.874 241.549 193.491 234.174 184.384 234.174C175.277 234.174 167.895 241.549 167.895 250.645C167.895 259.741 175.277 267.115 184.384 267.115Z",
-      fill: "currentColor"
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("path", {
-      d: "M297.877 250.645C297.877 259.741 290.495 267.115 281.387 267.115C272.281 267.115 264.895 259.741 264.895 250.645C264.895 241.547 272.277 234.174 281.387 234.174C290.498 234.174 297.877 241.547 297.877 250.645Z",
-      fill: "currentColor"
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("path", {
-      d: "M183.3 181.943C178.586 181.943 174.174 179.002 172.53 174.304C170.454 168.362 173.594 161.863 179.543 159.789C304.545 116.19 361.706 72.1662 373.518 45.5025C376.175 39.5053 376.633 34.4014 374.91 29.9249C373.341 27.5262 362.296 16.189 298.271 28.3011C259.071 35.7153 206.916 50.7835 151.411 70.7305C145.485 72.8525 138.945 69.7857 136.817 63.8662C134.685 57.943 137.759 51.4182 143.689 49.2852C200.296 28.9469 253.685 13.5393 294.031 5.91106C352.525 -5.15297 384.716 -0.761331 395.343 19.7283L395.712 20.5143C400.146 30.9361 399.687 42.7677 394.385 54.7286C376.312 95.523 300.746 141.658 187.069 181.308C185.816 181.736 184.549 181.943 183.3 181.943Z",
-      fill: "currentColor"
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("path", {
-      d: "M78.5462 155.983C60.7525 155.983 50.1856 150.812 45.6856 140.39C31.7048 108.032 76.1483 82.6161 90.7535 74.2644C96.2215 71.1349 103.19 73.0281 106.323 78.4936C109.452 83.9557 107.557 90.9159 102.093 94.0453C86.7113 102.84 61.7131 119.332 66.5679 131.212C67.9571 132.279 91.2965 146.694 255.74 79.2318C261.567 76.8441 268.232 79.6192 270.626 85.4429C273.02 91.2627 270.238 97.9204 264.409 100.312C228.518 115.037 176.832 134.991 134.425 146.454C110.963 152.794 92.5233 155.983 78.5462 155.983Z",
-      fill: "currentColor"
-    })]
+    strokeWidth: 1.8
   });
+}
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'cartlane-sidebar-collapsed';
+function getStoredSidebarCollapsed() {
+  if (typeof window === 'undefined') return false;
+  return window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === '1';
+}
+function syncDocumentSidebarCollapsed(isCollapsed) {
+  if (typeof document === 'undefined') return;
+  if (isCollapsed) {
+    document.documentElement.dataset.cartlaneSidebarCollapsed = 'true';
+    return;
+  }
+  delete document.documentElement.dataset.cartlaneSidebarCollapsed;
+}
+function bootstrapSidebarCollapseState() {
+  const isCollapsed = getStoredSidebarCollapsed();
+  syncDocumentSidebarCollapsed(isCollapsed);
+  return isCollapsed;
 }
 function Layout({
   children
 }) {
   const location = (0,react_router_dom__WEBPACK_IMPORTED_MODULE_2__.useLocation)();
   const queryClient = (0,_tanstack_react_query__WEBPACK_IMPORTED_MODULE_4__.useQueryClient)();
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => {
-    if (typeof window === 'undefined') return false;
-    return window.localStorage.getItem('cartlane-sidebar-collapsed') === '1';
-  });
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(bootstrapSidebarCollapseState);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
+  const sidebarRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const contentRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const pendingSidebarGeometryRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const sidebarAnimationsRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)([]);
   const {
     data: settings
   } = (0,_tanstack_react_query__WEBPACK_IMPORTED_MODULE_3__.useQuery)({
     queryKey: ['settings'],
-    queryFn: _api_index_js__WEBPACK_IMPORTED_MODULE_30__.api.getSettings,
+    queryFn: _api_index_js__WEBPACK_IMPORTED_MODULE_28__.api.getSettings,
     staleTime: 30_000,
     gcTime: 5 * 60_000
   });
   const {
     isPro
-  } = (0,_lib_proAccess_js__WEBPACK_IMPORTED_MODULE_33__.useProAccess)('pro');
-  const visibleNavItems = isPro ? [...navItems, ...proNavItems] : navItems;
-  const allNavItems = [...navItems, ...proNavItems, upgradeNavItem];
+  } = (0,_lib_proAccess_js__WEBPACK_IMPORTED_MODULE_31__.useProAccess)('pro');
+  const visibleFeatureNavItems = isPro ? [...navItems, ...proNavItems] : navItems;
+  const visibleUtilityNavItems = utilityNavItems;
+  const allNavItems = [...navItems, ...proNavItems, ...utilityNavItems, upgradeNavItem, ...hiddenRouteItems];
   const currentPath = (0,_app_routes_js__WEBPACK_IMPORTED_MODULE_5__.normalizeAppRoute)(location.pathname);
+  const {
+    data: sidebarOrders
+  } = (0,_tanstack_react_query__WEBPACK_IMPORTED_MODULE_3__.useQuery)({
+    queryKey: ['orders', 'list', 'sidebar'],
+    queryFn: () => _api_index_js__WEBPACK_IMPORTED_MODULE_28__.api.getOrders({
+      view: 'needs_action',
+      page: 1,
+      per_page: 1
+    }),
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
+    enabled: currentPath !== '/onboarding'
+  });
+  const ordersNeedsActionCount = Math.max(0, Number(sidebarOrders?.counts?.needs_action) || 0);
+  const ordersNeedsActionLabel = ordersNeedsActionCount > 99 ? '99+' : String(ordersNeedsActionCount);
   const current = allNavItems.find(item => {
     if (!item?.path) return false;
     if (item.path === '/') return currentPath === '/';
     return currentPath === item.path || currentPath.startsWith(`${item.path}/`);
   });
-  const currentLabel = current?.label || (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Overview', 'cartlane');
+  const currentLabel = current?.label || (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Overview', 'cartlane');
   const breadcrumbChild = current?.path === '/' ? null : currentLabel;
   const [syncing, setSyncing] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
   const {
@@ -7042,20 +7286,27 @@ function Layout({
     saved,
     saveCurrentPage
   } = (0,_app_adminActions_jsx__WEBPACK_IMPORTED_MODULE_6__.useAdminPageActions)();
-  const adminPreset = (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_31__.normalizeAdminColorPreset)(settings?.cartlane_admin_color_preset || cfg.adminColorPreset);
+  const adminPreset = (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_29__.normalizeAdminColorPreset)(settings?.cartlane_admin_color_preset || cfg.adminColorPreset);
+  const adminFontPreset = (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_29__.normalizeAdminFontPreset)(settings?.cartlane_admin_font_preset || cfg.adminFontPreset);
+  const isOnboardingRoute = currentPath === '/onboarding';
+  const isFunnelBuilderFocusRoute = Boolean(isPro && currentPath.startsWith('/funnels/'));
   const isReadOnlyIntegrations = currentPath === '/integrations' && !isPro;
   const shouldShowHeaderSaveButton = _app_routes_js__WEBPACK_IMPORTED_MODULE_5__.SAVE_BUTTON_ROUTES.has(currentPath) && !isReadOnlyIntegrations;
-  const HeaderSyncIcon = isReadOnlyIntegrations ? lucide_react__WEBPACK_IMPORTED_MODULE_24__["default"] : lucide_react__WEBPACK_IMPORTED_MODULE_11__["default"];
-  const headerSyncLabel = isReadOnlyIntegrations ? syncing ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Refreshing…', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Refresh status', 'cartlane') : syncing ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Syncing...', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Sync', 'cartlane');
+  const HeaderSyncIcon = isReadOnlyIntegrations ? lucide_react__WEBPACK_IMPORTED_MODULE_22__["default"] : lucide_react__WEBPACK_IMPORTED_MODULE_11__["default"];
+  const headerSyncLabel = isReadOnlyIntegrations ? syncing ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Refreshing…', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Refresh status', 'cartlane') : syncing ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Syncing...', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Sync', 'cartlane');
   const isHeaderSaveDisabled = !dirty || saving;
   const isHeaderSavedState = !dirty && !saving;
   const headerSaveButtonClassName = (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_7__.cn)('cartlane-header-save-button cartlane-type-button inline-flex h-9 items-center gap-1.5 rounded-lg px-3 transition disabled:opacity-100', dirty || saving ? 'cartlane-theme-primary-button disabled:cursor-not-allowed' : 'cartlane-theme-chip border disabled:cursor-default');
-  let headerSaveLabel = (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Saved', 'cartlane');
+  let headerSaveLabel = (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Saved', 'cartlane');
   if (saving) {
-    headerSaveLabel = (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Saving...', 'cartlane');
+    headerSaveLabel = (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Saving...', 'cartlane');
   } else if (!saved && dirty) {
-    headerSaveLabel = (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Save', 'cartlane');
+    headerSaveLabel = (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Save', 'cartlane');
   }
+  ;(0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.cartlaneFontPreset = adminFontPreset;
+  }, [adminFontPreset]);
   (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
     setIsMobileSidebarOpen(false);
     const mainEl = document.querySelector('.cartlane-admin-shell main');
@@ -7076,8 +7327,79 @@ function Layout({
   }, [currentPath]);
   (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
     if (typeof window === 'undefined') return;
-    window.localStorage.setItem('cartlane-sidebar-collapsed', isSidebarCollapsed ? '1' : '0');
+    syncDocumentSidebarCollapsed(isSidebarCollapsed);
+    window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, isSidebarCollapsed ? '1' : '0');
   }, [isSidebarCollapsed]);
+  const cancelSidebarAnimations = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+    sidebarAnimationsRef.current.forEach(animation => animation?.cancel?.());
+    sidebarAnimationsRef.current = [];
+  }, []);
+  const canAnimateSidebar = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    if (!window.matchMedia('(min-width: 1024px)').matches) return false;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    return typeof contentRef.current?.animate === 'function';
+  }, []);
+  const captureSidebarGeometry = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+    const sidebar = sidebarRef.current;
+    const content = contentRef.current;
+    if (!sidebar || !content) return null;
+    const toggle = sidebar.querySelector('.cartlane-sidebar-edge-toggle');
+    return {
+      contentLeft: content.getBoundingClientRect().left,
+      toggleLeft: toggle?.getBoundingClientRect().left ?? null
+    };
+  }, []);
+  const handleSidebarToggle = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+    cancelSidebarAnimations();
+    pendingSidebarGeometryRef.current = canAnimateSidebar() ? captureSidebarGeometry() : null;
+    setIsSidebarCollapsed(collapsed => {
+      const nextCollapsed = !collapsed;
+      syncDocumentSidebarCollapsed(nextCollapsed);
+      return nextCollapsed;
+    });
+  }, [canAnimateSidebar, cancelSidebarAnimations, captureSidebarGeometry]);
+  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+    const geometry = pendingSidebarGeometryRef.current;
+    pendingSidebarGeometryRef.current = null;
+    if (!geometry || !canAnimateSidebar()) return;
+    const content = contentRef.current;
+    const sidebar = sidebarRef.current;
+    const animations = [];
+    if (content && typeof content.animate === 'function') {
+      const nextLeft = content.getBoundingClientRect().left;
+      const deltaX = geometry.contentLeft - nextLeft;
+      if (Math.abs(deltaX) > 0.5) {
+        animations.push(content.animate([{
+          transform: `translateX(${deltaX}px)`
+        }, {
+          transform: 'translateX(0)'
+        }], {
+          duration: SIDEBAR_MOTION.contentDuration,
+          easing: SIDEBAR_MOTION.easing
+        }));
+      }
+    }
+    const toggle = sidebar?.querySelector('.cartlane-sidebar-edge-toggle');
+    if (toggle && geometry.toggleLeft !== null && typeof toggle.animate === 'function') {
+      const nextLeft = toggle.getBoundingClientRect().left;
+      const deltaX = geometry.toggleLeft - nextLeft;
+      if (Math.abs(deltaX) > 0.5) {
+        animations.push(toggle.animate([{
+          transform: `translateX(${deltaX}px) translateY(-50%)`
+        }, {
+          transform: 'translateX(0) translateY(-50%)'
+        }], {
+          duration: SIDEBAR_MOTION.toggleDuration,
+          easing: SIDEBAR_MOTION.easing
+        }));
+      }
+    }
+    sidebarAnimationsRef.current = animations;
+  }, [canAnimateSidebar, cancelSidebarAnimations, isSidebarCollapsed]);
+  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => () => {
+    cancelSidebarAnimations();
+  }, [cancelSidebarAnimations]);
   (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
     if (!isMobileSidebarOpen || typeof window === 'undefined') return;
     const handleKeyDown = event => {
@@ -7109,10 +7431,9 @@ function Layout({
   const renderSidebarLink = (item, extraClassName = '') => {
     const IconComp = item.icon;
     const linkPath = item.path;
-    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.NavLink, {
+    const link = /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.NavLink, {
       to: linkPath,
       end: linkPath === '/',
-      title: isSidebarCollapsed ? item.label : undefined,
       "aria-label": isSidebarCollapsed ? item.label : undefined,
       onMouseDown: event => {
         if (event.button === 0) {
@@ -7121,13 +7442,13 @@ function Layout({
       },
       className: ({
         isActive
-      }) => (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_7__.cn)('cartlane-sidebar-link cartlane-theme-sidebar-link group relative flex h-11 min-w-0 items-center gap-2 overflow-hidden rounded-2xl border text-sm font-medium no-underline transition-all duration-150 ease-out', item.upgrade ? 'px-2.5' : 'pl-1.5 pr-2.5', isActive && 'is-active', item.upgrade && 'is-upgrade', extraClassName),
+      }) => (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_7__.cn)('cartlane-sidebar-link cartlane-theme-sidebar-link group relative flex h-10 min-w-0 items-center gap-2.5 overflow-hidden rounded-lg border text-sm font-medium no-underline transition-colors duration-200 ease-out', item.upgrade ? 'px-2.5' : 'px-2', isActive && 'is-active', item.upgrade && 'is-upgrade', extraClassName),
       children: ({
         isActive
       }) => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.Fragment, {
         children: [item.upgrade ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.Fragment, {
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("span", {
-            className: "cartlane-sidebar-label cartlane-type-body min-w-0 truncate whitespace-nowrap",
+            className: "cartlane-sidebar-label cartlane-type-navigation min-w-0 truncate whitespace-nowrap",
             children: item.label
           }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(IconComp, {
             className: "cartlane-sidebar-upgrade-icon ml-auto h-[17px] w-[17px] shrink-0 text-inherit",
@@ -7135,78 +7456,138 @@ function Layout({
           })]
         }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.Fragment, {
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("span", {
-            className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_7__.cn)('cartlane-sidebar-link-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition-all duration-150', isActive && 'is-active'),
+            className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_7__.cn)('cartlane-sidebar-link-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors duration-200', isActive && 'is-active'),
             children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(IconComp, {
-              className: "h-[17px] w-[17px] text-inherit"
+              className: "h-4 w-4 text-inherit",
+              "aria-hidden": "true"
             })
           }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("span", {
-            className: "cartlane-sidebar-label cartlane-type-body min-w-0 truncate whitespace-nowrap",
+            className: "cartlane-sidebar-label cartlane-type-navigation min-w-0 truncate whitespace-nowrap",
             children: item.label
           })]
-        }), item.pro && !isPro && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("span", {
+        }), item.path === '/orders' && ordersNeedsActionCount > 0 ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("span", {
+          className: "cartlane-sidebar-count-badge cartlane-type-meta-xs",
+          "aria-label": `${ordersNeedsActionCount} ${(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('orders need action', 'cartlane')}`,
+          children: ordersNeedsActionLabel
+        }) : null, item.pro && !isPro && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("span", {
           className: "cartlane-sidebar-pro-badge cartlane-type-code ml-auto rounded-md border px-1.5 py-0.5 uppercase",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Pro', 'cartlane')
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Pro', 'cartlane')
         })]
       })
+    });
+    if (!isSidebarCollapsed) {
+      return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("span", {
+        className: "cartlane-sidebar-tooltip-wrap",
+        children: link
+      }, item.path);
+    }
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(_tooltip_jsx__WEBPACK_IMPORTED_MODULE_32__.Tooltip, {
+      className: "cartlane-sidebar-tooltip-wrap",
+      contentClassName: "cartlane-sidebar-tooltip-content",
+      label: item.label,
+      placement: "right",
+      portal: true,
+      children: link
     }, item.path);
   };
+  if (isOnboardingRoute) {
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("div", {
+      className: "cartlane-admin-theme cartlane-admin-shell cartlane-admin-shell--onboarding sticky top-0 flex h-screen overflow-hidden",
+      "data-cartlane-preset": adminPreset,
+      "data-cartlane-font-preset": adminFontPreset,
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("main", {
+        className: "cartlane-admin-main cartlane-onboarding-admin-main min-h-0 min-w-0 flex-1 overflow-hidden",
+        children: children
+      })
+    });
+  }
   const SidebarNav = /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.Fragment, {
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("div", {
-      className: "cartlane-sidebar-header flex h-16 items-center justify-between gap-3 px-4",
+      className: "cartlane-sidebar-header flex h-16 shrink-0 items-center justify-between gap-2 px-3",
       children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("div", {
-        className: "flex min-w-0 items-center gap-3",
+        className: "cartlane-sidebar-brand-wrap flex min-w-0 items-center gap-2.5",
         children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("div", {
-          className: "cartlane-logo-mark flex h-10 w-10 shrink-0 items-center justify-center",
+          className: "cartlane-logo-mark flex h-9 w-9 shrink-0 items-center justify-center",
           children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(CartLaneLogo, {})
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("div", {
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("div", {
           className: "cartlane-sidebar-brand-text flex min-w-0 items-center gap-2",
-          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("p", {
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("p", {
             className: "cartlane-sidebar-brand cartlane-type-label truncate",
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('CartLane', 'cartlane')
-          })
+            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('CartLane', 'cartlane')
+          }), isPro ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("span", {
+            className: "cartlane-sidebar-brand-pro-badge cartlane-type-label",
+            "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('CartLane Pro active', 'cartlane'),
+            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Pro', 'cartlane')
+          }) : null]
         })]
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("button", {
         type: "button",
         onClick: () => setIsMobileSidebarOpen(false),
         className: "cartlane-sidebar-mobile-close cartlane-admin-icon-button inline-flex h-9 w-9 items-center justify-center rounded-xl transition lg:hidden",
-        "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Close navigation', 'cartlane'),
-        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_29__["default"], {
+        "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Close navigation', 'cartlane'),
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_27__["default"], {
           className: "h-4 w-4"
         })
       })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("nav", {
-      className: "cartlane-sidebar-nav cartlane-scrollbar cartlane-scrollbar--slim flex flex-1 flex-col gap-2 overflow-y-auto px-3 py-4",
-      children: visibleNavItems.filter(Boolean).map(item => renderSidebarLink(item))
-    }), !isPro && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("div", {
-      className: "cartlane-sidebar-footer px-3 py-4",
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("nav", {
+      className: "cartlane-sidebar-nav cartlane-scrollbar cartlane-scrollbar--slim flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-3",
+      children: [NAV_GROUPS.map(group => {
+        const groupItems = visibleFeatureNavItems.filter(item => item.group === group.key);
+        if (!groupItems.length) return null;
+        return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("div", {
+          className: "cartlane-sidebar-nav-group",
+          children: [group.label && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("span", {
+            className: "cartlane-sidebar-nav-group__label cartlane-type-meta-xs",
+            children: isSidebarCollapsed ? null : group.label
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("div", {
+            className: "cartlane-sidebar-nav-group__items",
+            children: groupItems.map(item => renderSidebarLink(item))
+          })]
+        }, group.key);
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("div", {
+        className: "cartlane-sidebar-nav-group cartlane-sidebar-nav-group--utility",
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("span", {
+          className: "cartlane-sidebar-nav-group__label cartlane-type-meta-xs",
+          children: isSidebarCollapsed ? null : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Workspace', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("div", {
+          className: "cartlane-sidebar-nav-group__items",
+          children: visibleUtilityNavItems.map(item => renderSidebarLink(item))
+        })]
+      })]
+    }), !isPro ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("div", {
+      className: "cartlane-sidebar-footer shrink-0 px-4 py-3",
       children: renderSidebarLink(upgradeNavItem)
-    })]
+    }) : null]
   });
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("div", {
     className: "cartlane-admin-theme cartlane-admin-shell sticky top-[46px] flex h-[calc(100vh-46px)] overflow-hidden md:top-8 md:h-[calc(100vh-32px)]",
     "data-cartlane-preset": adminPreset,
-    children: [isMobileSidebarOpen && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("button", {
+    "data-cartlane-font-preset": adminFontPreset,
+    children: [!isFunnelBuilderFocusRoute && isMobileSidebarOpen && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("button", {
       type: "button",
       className: "cartlane-sidebar-overlay fixed inset-x-0 bottom-0 z-40 lg:hidden",
       onClick: () => setIsMobileSidebarOpen(false),
-      "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Close navigation overlay', 'cartlane')
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("aside", {
+      "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Close navigation overlay', 'cartlane')
+    }), !isFunnelBuilderFocusRoute ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("aside", {
+      ref: sidebarRef,
+      id: "cartlane-navigation-sidebar",
       className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_7__.cn)('cartlane-app-sidebar fixed bottom-0 top-[46px] z-50 flex w-[min(20rem,calc(100vw-3rem))] shrink-0 flex-col backdrop-blur transition-transform duration-200 ease-out md:top-8 lg:static lg:z-auto lg:h-full lg:translate-x-0', isMobileSidebarOpen && 'is-mobile-open', isSidebarCollapsed && 'is-collapsed lg:w-20', !isSidebarCollapsed && 'lg:w-64'),
       children: [SidebarNav, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("button", {
         type: "button",
-        onClick: () => setIsSidebarCollapsed(!isSidebarCollapsed),
-        className: "cartlane-sidebar-desktop-toggle cartlane-admin-icon-button hidden h-9 w-9 items-center justify-center rounded-full transition lg:inline-flex",
-        "aria-label": isSidebarCollapsed ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Expand navigation', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Collapse navigation', 'cartlane'),
+        onClick: handleSidebarToggle,
+        className: "cartlane-sidebar-edge-toggle",
+        "aria-label": isSidebarCollapsed ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Expand navigation', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Collapse navigation', 'cartlane'),
+        "aria-controls": "cartlane-navigation-sidebar",
         "aria-expanded": !isSidebarCollapsed,
-        children: isSidebarCollapsed ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_15__["default"], {
-          className: "h-4 w-4"
-        }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_16__["default"], {
-          className: "h-4 w-4"
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("span", {
+          className: "sr-only",
+          children: isSidebarCollapsed ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Expand navigation', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Collapse navigation', 'cartlane')
         })
       })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("div", {
-      className: "flex h-full min-w-0 flex-1 flex-col",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("header", {
+    }) : null, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("div", {
+      ref: contentRef,
+      className: "cartlane-admin-content flex h-full min-w-0 flex-1 flex-col",
+      children: [!isFunnelBuilderFocusRoute ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("header", {
         className: "cartlane-admin-header z-30 shrink-0",
         children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("div", {
           className: "flex h-16 items-center justify-between gap-3 px-4 sm:px-5 lg:px-7",
@@ -7216,9 +7597,9 @@ function Layout({
               type: "button",
               onClick: () => setIsMobileSidebarOpen(true),
               className: "cartlane-mobile-menu-button cartlane-admin-icon-button inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition lg:hidden",
-              "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Open navigation', 'cartlane'),
+              "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Open navigation', 'cartlane'),
               "aria-expanded": isMobileSidebarOpen,
-              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_21__["default"], {
+              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_19__["default"], {
                 className: "h-4 w-4"
               })
             }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("div", {
@@ -7226,7 +7607,7 @@ function Layout({
               children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("div", {
                 className: "cartlane-admin-breadcrumb cartlane-type-button flex items-center gap-2",
                 children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("span", {
-                  children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_32__.__)('Dashboard', 'cartlane')
+                  children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_30__.__)('Dashboard', 'cartlane')
                 }), breadcrumbChild && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.Fragment, {
                   children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("span", {
                     className: "cartlane-admin-breadcrumb-separator",
@@ -7240,7 +7621,7 @@ function Layout({
             })]
           }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("div", {
             className: "flex shrink-0 items-center gap-2 sm:gap-3",
-            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("button", {
+            children: [!isOnboardingRoute && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsxs)("button", {
               type: "button",
               onClick: handleHeaderSync,
               disabled: syncing,
@@ -7260,11 +7641,13 @@ function Layout({
               }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_10__["default"], {
                 className: "h-3.5 w-3.5"
               }), headerSaveLabel]
+            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)(_StoreAccountMenu_jsx__WEBPACK_IMPORTED_MODULE_33__.StoreAccountMenu, {
+              config: cfg
             })]
           })]
         })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("main", {
-        className: "cartlane-admin-main cartlane-scrollbar min-w-0 flex-1 overflow-y-auto",
+      }) : null, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_34__.jsx)("main", {
+        className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_7__.cn)('cartlane-admin-main cartlane-scrollbar min-w-0 flex-1 overflow-y-auto', isFunnelBuilderFocusRoute && 'is-funnel-builder-route'),
         children: children
       })]
     })]
@@ -7319,6 +7702,286 @@ function LoadingSpinner() {
 
 /***/ },
 
+/***/ 35599
+/*!***************************************************!*\
+  !*** ./src/js/components/UI/StoreAccountMenu.jsx ***!
+  \***************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   StoreAccountMenu: () => (/* binding */ StoreAccountMenu)
+/* harmony export */ });
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ 41594);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var react_router_dom__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react-router-dom */ 84976);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
+/* harmony import */ var _Icon_jsx__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./Icon.jsx */ 30905);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
+
+
+
+
+function initialsFor(value) {
+  const parts = String(value || '').trim().split(/\s+/).filter(Boolean).slice(0, 2);
+  if (!parts.length) return 'CL';
+  return parts.map(part => part.charAt(0).toUpperCase()).join('');
+}
+function focusMenuItem(menuRef, index) {
+  const items = Array.from(menuRef.current?.querySelectorAll('[role="menuitem"]') || []);
+  if (!items.length) return;
+  const normalizedIndex = (index % items.length + items.length) % items.length;
+  items[normalizedIndex]?.focus();
+}
+function MenuItemIcon({
+  name
+}) {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+    className: "cartlane-store-account__item-icon",
+    "aria-hidden": "true",
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_Icon_jsx__WEBPACK_IMPORTED_MODULE_3__.Icon, {
+      name: name,
+      size: 17
+    })
+  });
+}
+function MenuItemChevron() {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+    className: "cartlane-store-account__item-chevron",
+    "aria-hidden": "true",
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_Icon_jsx__WEBPACK_IMPORTED_MODULE_3__.Icon, {
+      name: "chevron-right",
+      size: 13
+    })
+  });
+}
+function StoreAccountMenu({
+  config = {}
+}) {
+  const menuId = (0,react__WEBPACK_IMPORTED_MODULE_0__.useId)();
+  const rootRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const triggerRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const menuRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const [open, setOpen] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
+  const [avatarFailed, setAvatarFailed] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
+  const currentUser = config.currentUser || {};
+  const storeName = String(config.siteName || (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('My store', 'cartlane')).trim();
+  const displayName = String(currentUser.displayName || (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Store owner', 'cartlane')).trim();
+  const email = String(currentUser.email || '').trim();
+  const avatarUrl = String(currentUser.avatarUrl || '').trim();
+  const initials = initialsFor(displayName || storeName);
+  const isPro = Boolean(config.isPro);
+  const hasProPlugin = Boolean(config.isProInstalled);
+  const proLicenseUrl = String(config.proLicenseUrl || '').trim();
+  const docsUrl = String(config.docsUrl || '').trim();
+  const shopUrl = String(config.shopUrl || '').trim();
+  const planLabel = isPro ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Pro', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Free', 'cartlane');
+  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+    if (!open) return undefined;
+    const close = ({
+      restoreFocus = false
+    } = {}) => {
+      setOpen(false);
+      if (restoreFocus) {
+        window.requestAnimationFrame(() => triggerRef.current?.focus());
+      }
+    };
+    const handlePointerDown = event => {
+      if (!rootRef.current?.contains(event.target)) close();
+    };
+    const handleFocusIn = event => {
+      if (!rootRef.current?.contains(event.target)) close();
+    };
+    const handleKeyDown = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close({
+          restoreFocus: true
+        });
+      }
+    };
+    const handleViewportChange = () => close();
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    document.addEventListener('focusin', handleFocusIn, true);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('scroll', handleViewportChange, true);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+      document.removeEventListener('focusin', handleFocusIn, true);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleViewportChange);
+      window.removeEventListener('scroll', handleViewportChange, true);
+    };
+  }, [open]);
+  const handleTriggerKeyDown = event => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    setOpen(true);
+    window.requestAnimationFrame(() => focusMenuItem(menuRef, event.key === 'ArrowUp' ? -1 : 0));
+  };
+  const handleMenuKeyDown = event => {
+    const items = Array.from(menuRef.current?.querySelectorAll('[role="menuitem"]') || []);
+    if (!items.length) return;
+    const currentIndex = items.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      focusMenuItem(menuRef, currentIndex + 1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      focusMenuItem(menuRef, currentIndex - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      focusMenuItem(menuRef, 0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      focusMenuItem(menuRef, -1);
+    }
+  };
+  const closeMenu = () => setOpen(false);
+  const avatar = /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+    className: "cartlane-store-account__avatar",
+    "aria-hidden": "true",
+    children: avatarUrl && !avatarFailed ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("img", {
+      className: "cartlane-store-account__avatar-image",
+      src: avatarUrl,
+      alt: "",
+      onError: () => setAvatarFailed(true)
+    }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+      className: "cartlane-store-account__avatar-fallback",
+      children: initials
+    })
+  });
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+    ref: rootRef,
+    className: `cartlane-store-account${open ? ' is-open' : ''}`,
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("button", {
+      ref: triggerRef,
+      type: "button",
+      className: "cartlane-store-account__trigger cartlane-focus-ring",
+      "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Open store account menu', 'cartlane'),
+      "aria-haspopup": "menu",
+      "aria-expanded": open,
+      "aria-controls": open ? menuId : undefined,
+      onClick: () => setOpen(current => !current),
+      onKeyDown: handleTriggerKeyDown,
+      children: [avatar, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("span", {
+        className: "cartlane-store-account__trigger-copy",
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+          className: "cartlane-store-account__trigger-name",
+          children: storeName
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+          className: "cartlane-store-account__trigger-plan",
+          children: planLabel
+        })]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+        className: "cartlane-store-account__chevron",
+        "aria-hidden": "true",
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_Icon_jsx__WEBPACK_IMPORTED_MODULE_3__.Icon, {
+          name: "chevron-right",
+          size: 13
+        })
+      })]
+    }), open ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+      ref: menuRef,
+      id: menuId,
+      className: "cartlane-store-account__menu",
+      role: "menu",
+      "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Store account', 'cartlane'),
+      onKeyDown: handleMenuKeyDown,
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+        className: "cartlane-store-account__identity",
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+          className: "cartlane-store-account__identity-copy",
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+            className: "cartlane-store-account__identity-user",
+            children: displayName
+          }), email ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+            className: "cartlane-store-account__identity-email",
+            children: email
+          }) : null]
+        })
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+        className: "cartlane-store-account__separator",
+        role: "separator"
+      }), shopUrl ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("a", {
+        href: shopUrl,
+        role: "menuitem",
+        className: "cartlane-store-account__item",
+        target: "_blank",
+        rel: "noreferrer",
+        onClick: closeMenu,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(MenuItemIcon, {
+          name: "cart"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+          className: "cartlane-store-account__item-label",
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Shop page', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(MenuItemChevron, {})]
+      }) : null, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Link, {
+        to: "/settings",
+        role: "menuitem",
+        className: "cartlane-store-account__item",
+        onClick: closeMenu,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(MenuItemIcon, {
+          name: "settings"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+          className: "cartlane-store-account__item-label",
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Store settings', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(MenuItemChevron, {})]
+      }), hasProPlugin && proLicenseUrl ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("a", {
+        href: proLicenseUrl,
+        role: "menuitem",
+        className: "cartlane-store-account__item",
+        onClick: closeMenu,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(MenuItemIcon, {
+          name: "lock"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+          className: "cartlane-store-account__item-label",
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('License & plan', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(MenuItemChevron, {})]
+      }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Link, {
+        to: "/upgrade",
+        role: "menuitem",
+        className: "cartlane-store-account__item",
+        onClick: closeMenu,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(MenuItemIcon, {
+          name: "lock"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+          className: "cartlane-store-account__item-label",
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('License & plan', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(MenuItemChevron, {})]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)(react_router_dom__WEBPACK_IMPORTED_MODULE_1__.Link, {
+        to: "/integrations",
+        role: "menuitem",
+        className: "cartlane-store-account__item",
+        onClick: closeMenu,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(MenuItemIcon, {
+          name: "bolt"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+          className: "cartlane-store-account__item-label",
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Integrations', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(MenuItemChevron, {})]
+      }), docsUrl ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("a", {
+        href: docsUrl,
+        role: "menuitem",
+        className: "cartlane-store-account__item",
+        target: "_blank",
+        rel: "noreferrer",
+        onClick: closeMenu,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(MenuItemIcon, {
+          name: "support"
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+          className: "cartlane-store-account__item-label",
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Help & documentation', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(MenuItemChevron, {})]
+      }) : null]
+    }) : null]
+  });
+}
+
+/***/ },
+
 /***/ 30081
 /*!****************************************!*\
   !*** ./src/js/components/UI/badge.jsx ***!
@@ -7343,27 +8006,27 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
-const badgeVariants = (0,class_variance_authority__WEBPACK_IMPORTED_MODULE_1__.cva)('inline-flex shrink-0 items-center border whitespace-nowrap font-[var(--cartlane-font-label)] font-[var(--cartlane-weight-label)] leading-none tracking-normal', {
+const badgeVariants = (0,class_variance_authority__WEBPACK_IMPORTED_MODULE_1__.cva)('cartlane-ui-badge', {
   variants: {
     variant: {
-      neutral: 'border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface-subtle)] text-[color:var(--cartlane-color-text-muted)]',
-      primary: 'cartlane-theme-chip',
-      success: 'border-[color:var(--cartlane-color-success)] bg-[color:var(--cartlane-color-success-soft)] text-[color:var(--cartlane-color-success)]',
-      warning: 'border-[color:var(--cartlane-color-warning)] bg-[color:var(--cartlane-color-warning-soft)] text-[color:var(--cartlane-color-warning)]',
-      danger: 'border-[color:var(--cartlane-color-danger)] bg-[color:var(--cartlane-color-danger-soft)] text-[color:var(--cartlane-color-danger)]',
-      info: 'border-[color:var(--cartlane-color-info)] bg-[color:var(--cartlane-color-info-soft)] text-[color:var(--cartlane-color-info)]'
+      neutral: 'cartlane-ui-badge--neutral',
+      primary: 'cartlane-ui-badge--primary',
+      success: 'cartlane-ui-badge--success',
+      warning: 'cartlane-ui-badge--warning',
+      danger: 'cartlane-ui-badge--danger',
+      info: 'cartlane-ui-badge--info'
     },
     size: {
-      xs: 'min-h-5 gap-1 px-1.5 py-0 text-[10px] leading-none',
-      sm: 'min-h-6 gap-1.5 px-2 py-0.5 text-[length:var(--cartlane-size-label)]'
+      xs: 'cartlane-ui-badge--xs',
+      sm: 'cartlane-ui-badge--sm'
     },
     rounded: {
-      md: 'rounded-md',
-      full: 'rounded-full'
+      md: 'cartlane-ui-badge--rounded',
+      full: 'cartlane-ui-badge--pill'
     },
     uppercase: {
-      true: 'uppercase',
-      false: 'normal-case'
+      true: 'cartlane-ui-badge--uppercase',
+      false: ''
     }
   },
   defaultVariants: {
@@ -7377,6 +8040,10 @@ const STATUS_BADGE_CONFIG = {
   active: {
     label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Active', 'cartlane'),
     variant: 'success'
+  },
+  plan_blocked: {
+    label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Plan limited', 'cartlane'),
+    variant: 'warning'
   },
   inactive: {
     label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Inactive', 'cartlane'),
@@ -7444,6 +8111,7 @@ function Badge({
   variant,
   ...props
 }) {
+  const iconSize = size === 'xs' ? 12 : 14;
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("span", {
     className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)(badgeVariants({
       variant: normalizeVariant({
@@ -7455,13 +8123,14 @@ function Badge({
       uppercase
     }), className),
     ...props,
-    children: [dot && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
-      className: "size-1.5 rounded-full bg-current",
+    children: [dot ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+      className: "cartlane-ui-badge__dot",
       "aria-hidden": "true"
-    }), Icon && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(Icon, {
-      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)(size === 'xs' ? 'size-3' : 'size-3.5'),
+    }) : null, Icon ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(Icon, {
+      width: iconSize,
+      height: iconSize,
       "aria-hidden": "true"
-    }), children]
+    }) : null, children]
   });
 }
 function StatusBadge({
@@ -7549,6 +8218,9 @@ function UIButton({
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   CardHeader: () => (/* binding */ CardHeader),
+/* harmony export */   MetricCard: () => (/* binding */ MetricCard),
+/* harmony export */   MetricGrid: () => (/* binding */ MetricGrid),
 /* harmony export */   UICard: () => (/* binding */ UICard),
 /* harmony export */   UICardContent: () => (/* binding */ UICardContent),
 /* harmony export */   UICardHeader: () => (/* binding */ UICardHeader),
@@ -7563,11 +8235,62 @@ __webpack_require__.r(__webpack_exports__);
 
 function UICard({
   className,
-  children
+  children,
+  as: Component = 'div',
+  ...props
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('rounded-2xl border border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface)] shadow-sm', className),
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Component, {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-card', className),
+    ...props,
     children: children
+  });
+}
+function CardHeader({
+  action,
+  className,
+  divider = true,
+  headingLevel = 'h2',
+  icon,
+  meta,
+  title,
+  titleAccessory,
+  titleId,
+  variant = 'default'
+}) {
+  const Heading = headingLevel;
+  const hasSideContent = Boolean(meta || action);
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("header", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-card-header', `is-${variant}`, !divider && 'has-no-divider', className),
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
+      className: "cartlane-ui-card-header__identity",
+      children: [icon ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("span", {
+        className: "cartlane-ui-card-header__icon",
+        "aria-hidden": "true",
+        children: icon
+      }) : null, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+        className: "cartlane-ui-card-header__copy",
+        children: title ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
+          className: "cartlane-ui-card-header__title-row",
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Heading, {
+            id: titleId,
+            className: "cartlane-ui-card-header__title cartlane-type-heading-sm",
+            children: title
+          }), titleAccessory ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("span", {
+            className: "cartlane-ui-card-header__title-accessory",
+            children: titleAccessory
+          }) : null]
+        }) : null
+      })]
+    }), hasSideContent ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
+      className: "cartlane-ui-card-header__side",
+      children: [meta ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+        className: "cartlane-ui-card-header__meta cartlane-type-meta-xs",
+        children: meta
+      }) : null, action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+        className: "cartlane-ui-card-header__action",
+        children: action
+      }) : null]
+    }) : null]
   });
 }
 function UICardHeader({
@@ -7575,7 +8298,7 @@ function UICardHeader({
   children
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('border-b border-[color:var(--cartlane-color-border-soft)] px-5 py-4', className),
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-card__header', className),
     children: children
   });
 }
@@ -7584,7 +8307,7 @@ function UICardTitle({
   children
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("h3", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-type-heading-sm text-[color:var(--cartlane-color-text)]', className),
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-card__title cartlane-type-heading-sm', className),
     children: children
   });
 }
@@ -7593,8 +8316,114 @@ function UICardContent({
   children
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('px-5 py-5', className),
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-card__content', className),
     children: children
+  });
+}
+function MetricGrid({
+  as: Component = 'section',
+  className,
+  children,
+  ...props
+}) {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Component, {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-metric-grid', className),
+    ...props,
+    children: children
+  });
+}
+function MetricCard({
+  as: Component = 'article',
+  bodyClassName,
+  children,
+  className,
+  density = 'default',
+  footer,
+  footerClassName,
+  footerDivider = false,
+  header,
+  headerClassName,
+  ...props
+}) {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)(Component, {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-card cartlane-ui-metric-card', `is-${density}`, className),
+    ...props,
+    children: [header ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-metric-card__header', headerClassName),
+      children: header
+    }) : null, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-metric-card__body', bodyClassName),
+      children: children
+    }), footer ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-metric-card__footer', footerDivider && 'has-divider', footerClassName),
+      children: footer
+    }) : null]
+  });
+}
+
+/***/ },
+
+/***/ 54831
+/*!*************************************************!*\
+  !*** ./src/js/components/UI/confirm-dialog.jsx ***!
+  \*************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   ConfirmDialog: () => (/* binding */ ConfirmDialog)
+/* harmony export */ });
+/* harmony import */ var _button_jsx__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./button.jsx */ 70778);
+/* harmony import */ var _dialog_jsx__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./dialog.jsx */ 95138);
+/* harmony import */ var _LoadingSpinner_jsx__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./LoadingSpinner.jsx */ 80109);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
+
+
+
+
+function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  loading = false,
+  confirmVariant = 'danger'
+}) {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_dialog_jsx__WEBPACK_IMPORTED_MODULE_1__.UIDialog, {
+    open: open,
+    onOpenChange: loading ? undefined : onOpenChange,
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)(_dialog_jsx__WEBPACK_IMPORTED_MODULE_1__.UIDialogContent, {
+      className: "max-w-md",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)(_dialog_jsx__WEBPACK_IMPORTED_MODULE_1__.UIDialogHeader, {
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_dialog_jsx__WEBPACK_IMPORTED_MODULE_1__.UIDialogTitle, {
+          children: title
+        }), description ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_dialog_jsx__WEBPACK_IMPORTED_MODULE_1__.UIDialogDescription, {
+          children: description
+        }) : null]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+        className: "flex justify-end gap-2 border-t border-[var(--cartlane-border-subtle)] pt-4",
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_button_jsx__WEBPACK_IMPORTED_MODULE_0__.UIButton, {
+          type: "button",
+          variant: "secondary",
+          disabled: loading,
+          onClick: () => onOpenChange(false),
+          children: cancelLabel || (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Cancel', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)(_button_jsx__WEBPACK_IMPORTED_MODULE_0__.UIButton, {
+          type: "button",
+          variant: confirmVariant,
+          disabled: loading,
+          onClick: onConfirm,
+          children: [loading ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_LoadingSpinner_jsx__WEBPACK_IMPORTED_MODULE_2__.Spinner, {
+            size: 12
+          }) : null, confirmLabel || (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Confirm', 'cartlane')]
+        })]
+      })]
+    })
   });
 }
 
@@ -7627,34 +8456,34 @@ function DataTable({
 }) {
   const hasRows = rows.length > 0;
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('overflow-hidden rounded-2xl border border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface)]', className),
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-data-table', className),
     children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-      className: "overflow-x-auto",
+      className: "cartlane-ui-data-table__scroller",
       children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("table", {
-        className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('min-w-full divide-y divide-[var(--cartlane-color-border-soft)]', tableClassName),
+        className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-data-table__table', tableClassName),
         children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("thead", {
-          className: "bg-[color:var(--cartlane-color-surface-subtle)]",
+          className: "cartlane-ui-data-table__head",
           children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("tr", {
             children: columns.map(column => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("th", {
               scope: "col",
-              className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-type-label px-4 py-3 text-left text-[color:var(--cartlane-color-text-muted)]', column.headerClassName),
+              className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-data-table__header-cell cartlane-type-label', column.headerClassName),
               children: column.header
             }, column.key))
           })
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("tbody", {
-          className: "divide-y divide-[var(--cartlane-color-border-soft)] bg-[color:var(--cartlane-color-surface)]",
+          className: "cartlane-ui-data-table__body",
           children: [hasRows && rows.map((row, rowIndex) => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("tr", {
             children: columns.map(column => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("td", {
-              className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-type-body px-4 py-3 text-[color:var(--cartlane-color-text-secondary)]', column.cellClassName),
+              className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-data-table__cell cartlane-type-body', column.cellClassName),
               children: column.render ? column.render(row, rowIndex) : row[column.key]
             }, column.key))
-          }, getRowKey ? getRowKey(row, rowIndex) : row.id || rowIndex)), !hasRows && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("tr", {
+          }, getRowKey ? getRowKey(row, rowIndex) : row.id || rowIndex)), !hasRows ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("tr", {
             children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("td", {
               colSpan: Math.max(columns.length, 1),
-              className: "px-4 py-8 text-center text-[color:var(--cartlane-color-text-muted)]",
+              className: "cartlane-ui-data-table__empty",
               children: emptyState
             })
-          })]
+          }) : null]
         })]
       })
     })
@@ -7676,18 +8505,23 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   UIDialogContent: () => (/* binding */ UIDialogContent),
 /* harmony export */   UIDialogDescription: () => (/* binding */ UIDialogDescription),
 /* harmony export */   UIDialogHeader: () => (/* binding */ UIDialogHeader),
+/* harmony export */   UIDialogIdentityHeader: () => (/* binding */ UIDialogIdentityHeader),
 /* harmony export */   UIDialogOverlay: () => (/* binding */ UIDialogOverlay),
 /* harmony export */   UIDialogPortal: () => (/* binding */ UIDialogPortal),
 /* harmony export */   UIDialogTitle: () => (/* binding */ UIDialogTitle),
-/* harmony export */   UIDialogTrigger: () => (/* binding */ UIDialogTrigger)
+/* harmony export */   UIDialogTrigger: () => (/* binding */ UIDialogTrigger),
+/* harmony export */   UIDrawerContent: () => (/* binding */ UIDrawerContent),
+/* harmony export */   getAdminDialogTheme: () => (/* binding */ getAdminDialogTheme)
 /* harmony export */ });
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ 41594);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var _radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @radix-ui/react-dialog */ 60990);
 /* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! lucide-react */ 69237);
-/* harmony import */ var _lib_utils_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../../lib/utils.js */ 29629);
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+/* harmony import */ var _lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../../lib/adminTheme.js */ 92286);
+/* harmony import */ var _lib_utils_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../../lib/utils.js */ 29629);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
 
 
 
@@ -7697,13 +8531,67 @@ __webpack_require__.r(__webpack_exports__);
 const UIDialog = _radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Root;
 const UIDialogTrigger = _radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Trigger;
 const UIDialogClose = _radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Close;
-const UIDialogPortal = _radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Portal;
+function getAdminThemeCarrier() {
+  if (typeof document === 'undefined') return null;
+  return document.querySelector('.cartlane-admin-shell.cartlane-admin-theme') || document.querySelector('.cartlane-admin-theme[data-cartlane-preset]');
+}
+function getAdminDialogTheme() {
+  if (typeof document === 'undefined') {
+    return {
+      colorPreset: (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_3__.normalizeAdminColorPreset)(),
+      fontPreset: (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_3__.normalizeAdminFontPreset)()
+    };
+  }
+  const carrier = getAdminThemeCarrier();
+  const config = typeof window !== 'undefined' ? window.cartlaneAdmin || {} : {};
+  return {
+    colorPreset: (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_3__.normalizeAdminColorPreset)(carrier?.dataset.cartlanePreset || config.adminColorPreset),
+    fontPreset: (0,_lib_adminTheme_js__WEBPACK_IMPORTED_MODULE_3__.normalizeAdminFontPreset)(carrier?.dataset.cartlaneFontPreset || document.documentElement.dataset.cartlaneFontPreset || config.adminFontPreset)
+  };
+}
+function useAdminDialogTheme() {
+  const [theme, setTheme] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(getAdminDialogTheme);
+  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+    if (typeof window === 'undefined' || typeof window.MutationObserver === 'undefined') return undefined;
+    const carrier = getAdminThemeCarrier();
+    const syncTheme = () => setTheme(getAdminDialogTheme());
+    const observer = new window.MutationObserver(syncTheme);
+    if (carrier) {
+      observer.observe(carrier, {
+        attributes: true,
+        attributeFilter: ['data-cartlane-preset', 'data-cartlane-font-preset']
+      });
+    }
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-cartlane-font-preset']
+    });
+    syncTheme();
+    return () => observer.disconnect();
+  }, []);
+  return theme;
+}
+function UIDialogPortal({
+  children,
+  ...props
+}) {
+  const theme = useAdminDialogTheme();
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Portal, {
+    ...props,
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("div", {
+      className: "cartlane-admin-theme cartlane-ac-token-scope contents",
+      "data-cartlane-preset": theme.colorPreset,
+      "data-cartlane-font-preset": theme.fontPreset,
+      children: children
+    })
+  });
+}
 function UIDialogOverlay({
   className,
   ...props
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Overlay, {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_3__.cn)('fixed inset-0 z-50 cartlane-overlay backdrop-blur-[1px]', className),
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Overlay, {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_4__.cn)('cartlane-ui-dialog-overlay', className),
     ...props
   });
 }
@@ -7712,15 +8600,38 @@ function UIDialogContent({
   children,
   ...props
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)(UIDialogPortal, {
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(UIDialogOverlay, {}), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)(_radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Content, {
-      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_3__.cn)('fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface)] p-6 cartlane-elevated cartlane-focus-ring', className),
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)(UIDialogPortal, {
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(UIDialogOverlay, {}), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)(_radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Content, {
+      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_4__.cn)('cartlane-ui-dialog-content cartlane-focus-ring', className),
       ...props,
-      children: [children, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Close, {
-        className: "absolute right-4 top-4 rounded-md p-1 text-[color:var(--cartlane-color-text-muted)] transition-colors hover:bg-[color:var(--cartlane-color-surface-subtle)] hover:text-[color:var(--cartlane-color-text)] cartlane-focus-ring",
-        "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)("Close", "cartlane"),
-        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_2__["default"], {
-          className: "h-4 w-4"
+      children: [children, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Close, {
+        className: "cartlane-ui-dialog-close cartlane-focus-ring",
+        "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.__)('Close', 'cartlane'),
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_2__["default"], {
+          width: 16,
+          height: 16,
+          "aria-hidden": "true"
+        })
+      })]
+    })]
+  });
+}
+function UIDrawerContent({
+  className,
+  children,
+  ...props
+}) {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)(UIDialogPortal, {
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(UIDialogOverlay, {}), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)(_radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Content, {
+      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_4__.cn)('cartlane-ui-drawer-content cartlane-focus-ring', className),
+      ...props,
+      children: [children, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Close, {
+        className: "cartlane-ui-dialog-close cartlane-focus-ring",
+        "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_5__.__)('Close', 'cartlane'),
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_2__["default"], {
+          width: 16,
+          height: 16,
+          "aria-hidden": "true"
         })
       })]
     })]
@@ -7730,17 +8641,51 @@ function UIDialogHeader({
   className,
   ...props
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_3__.cn)('mb-4 flex flex-col gap-1.5 text-left', className),
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("div", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_4__.cn)('cartlane-ui-dialog-header', className),
     ...props
+  });
+}
+function UIDialogIdentityHeader({
+  action,
+  className,
+  description,
+  icon,
+  title,
+  titleClassName,
+  ...props
+}) {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)(UIDialogHeader, {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_4__.cn)('cartlane-ui-dialog-identity-header', className),
+    ...props,
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
+      className: "cartlane-ui-dialog-identity-header__row",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)("div", {
+        className: "cartlane-ui-dialog-identity-header__identity",
+        children: [icon ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("span", {
+          className: "cartlane-ui-dialog-identity-header__icon",
+          "aria-hidden": "true",
+          children: icon
+        }) : null, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(UIDialogTitle, {
+          className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_4__.cn)('cartlane-ui-dialog-identity-header__title', titleClassName),
+          children: title
+        })]
+      }), action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("div", {
+        className: "cartlane-ui-dialog-identity-header__action",
+        children: action
+      }) : null]
+    }), description ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(UIDialogDescription, {
+      className: "screen-reader-text",
+      children: description
+    }) : null]
   });
 }
 function UIDialogTitle({
   className,
   ...props
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Title, {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_3__.cn)('cartlane-type-heading-sm text-[color:var(--cartlane-color-text)]', className),
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Title, {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_4__.cn)('cartlane-ui-dialog-title cartlane-type-heading-sm', className),
     ...props
   });
 }
@@ -7748,8 +8693,8 @@ function UIDialogDescription({
   className,
   ...props
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Description, {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_3__.cn)('cartlane-type-meta-sm text-[color:var(--cartlane-color-text-muted)]', className),
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_radix_ui_react_dialog__WEBPACK_IMPORTED_MODULE_1__.Description, {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_4__.cn)('cartlane-ui-dialog-description cartlane-type-meta-sm', className),
     ...props
   });
 }
@@ -7783,14 +8728,14 @@ function EditorShell({
   previewClassName
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]', className),
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-editor-shell', className),
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('min-w-0 space-y-5', sidebarClassName),
+      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-editor-shell__sidebar', sidebarClassName),
       children: sidebar || children
-    }), preview && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('min-w-0', previewClassName),
+    }), preview ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-editor-shell__preview', previewClassName),
       children: preview
-    })]
+    }) : null]
   });
 }
 function PreviewCanvas({
@@ -7801,18 +8746,17 @@ function PreviewCanvas({
   contentClassName
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("section", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('overflow-hidden rounded-2xl bg-[color:var(--cartlane-color-surface-subtle)] p-4 ring-1 ring-[color:var(--cartlane-color-border)]', className),
-    children: [(title || action) && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
-      className: "mb-3 flex items-center justify-between gap-3",
-      children: [title && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("h2", {
-        className: "cartlane-type-heading-sm text-[color:var(--cartlane-color-text)]",
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-preview-canvas', className),
+    children: [title || action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
+      className: "cartlane-ui-preview-canvas__header",
+      children: [title ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("h2", {
+        className: "cartlane-ui-preview-canvas__title cartlane-type-heading-sm",
         children: title
-      }), action && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-        className: "shrink-0",
+      }) : null, action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
         children: action
-      })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('min-h-80 rounded-2xl bg-[color:var(--cartlane-color-surface)] shadow-sm ring-1 ring-[color:var(--cartlane-color-border)]', contentClassName),
+      }) : null]
+    }) : null, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-preview-canvas__content', contentClassName),
       children: children
     })]
   });
@@ -7845,20 +8789,58 @@ function EmptyState({
   className
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('flex min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface)] px-6 py-10 text-center', className),
-    children: [icon && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-      className: "mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-[color:var(--cartlane-color-surface-subtle)] text-[color:var(--cartlane-color-text-muted)] ring-1 ring-[color:var(--cartlane-color-border)]",
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-empty-state', className),
+    children: [icon ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+      className: "cartlane-ui-empty-state__icon",
       children: icon
-    }), title && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("h3", {
-      className: "cartlane-type-heading-sm text-[color:var(--cartlane-color-text)]",
+    }) : null, title ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("h3", {
+      className: "cartlane-ui-empty-state__title cartlane-type-heading-sm",
       children: title
-    }), description && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("p", {
-      className: "cartlane-type-body mt-1 max-w-md text-[color:var(--cartlane-color-text-muted)]",
+    }) : null, description ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("p", {
+      className: "cartlane-ui-empty-state__description cartlane-type-body",
       children: description
-    }), action && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-      className: "mt-4",
+    }) : null, action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+      className: "cartlane-ui-empty-state__action",
       children: action
-    })]
+    }) : null]
+  });
+}
+
+/***/ },
+
+/***/ 19030
+/*!*************************************************!*\
+  !*** ./src/js/components/UI/filter-toolbar.jsx ***!
+  \*************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   FilterToolbar: () => (/* binding */ FilterToolbar)
+/* harmony export */ });
+/* harmony import */ var _lib_utils_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../lib/utils.js */ 29629);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
+
+function FilterToolbar({
+  action,
+  children,
+  className,
+  filters,
+  search
+}) {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("div", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_0__.cn)('cartlane-filter-toolbar', className),
+    children: [search ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
+      className: "cartlane-filter-toolbar__search",
+      children: search
+    }) : null, filters ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
+      className: "cartlane-filter-toolbar__filters",
+      children: filters
+    }) : null, action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
+      className: "cartlane-filter-toolbar__action",
+      children: action
+    }) : null, children]
   });
 }
 
@@ -7895,24 +8877,24 @@ function FormSection({
   contentClassName
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("section", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('space-y-4', className),
-    children: [(title || description || action) && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
-      className: "flex flex-wrap items-start justify-between gap-3",
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-form-section', className),
+    children: [title || description || action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
+      className: "cartlane-ui-form-section__header",
       children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
-        className: "min-w-0",
-        children: [title && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("h2", {
-          className: "cartlane-type-heading-sm text-[color:var(--cartlane-color-text)]",
+        className: "cartlane-ui-form-section__copy",
+        children: [title ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("h2", {
+          className: "cartlane-ui-form-section__title cartlane-type-heading-sm",
           children: title
-        }), description && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("p", {
-          className: "cartlane-type-meta-md mt-1 text-[color:var(--cartlane-color-text-muted)]",
+        }) : null, description ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("p", {
+          className: "cartlane-ui-form-section__description cartlane-type-meta-md",
           children: description
-        })]
-      }), action && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-        className: "shrink-0",
+        }) : null]
+      }), action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+        className: "cartlane-ui-form-section__action",
         children: action
-      })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('space-y-4', contentClassName),
+      }) : null]
+    }) : null, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-form-section__content', contentClassName),
       children: children
     })]
   });
@@ -7936,36 +8918,38 @@ function FormField({
     'aria-invalid': error ? true : children.props['aria-invalid']
   }) : children;
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('space-y-1.5', className),
-    children: [label && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("label", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-form-field', className),
+    children: [label ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("label", {
       htmlFor: fieldId,
-      className: "cartlane-type-label block text-[color:var(--cartlane-color-text-secondary)]",
+      className: "cartlane-ui-form-field__label cartlane-type-label",
       children: label
-    }), control, description && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("p", {
+    }) : null, control, description ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("p", {
       id: descriptionId,
-      className: "cartlane-type-meta-xs text-[color:var(--cartlane-color-text-muted)]",
+      className: "cartlane-ui-form-field__description cartlane-type-meta-xs",
       children: description
-    }), error && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("p", {
+    }) : null, error ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("p", {
       id: errorId,
-      className: "cartlane-type-meta-xs text-[color:var(--cartlane-color-danger)]",
+      className: "cartlane-ui-form-field__error cartlane-type-meta-xs",
       children: error
-    })]
+    }) : null]
   });
 }
 function FilterBar({
   children,
   action,
-  className
+  className,
+  ...props
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface)] px-4 py-3', className),
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-filter-bar', className),
+    ...props,
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-      className: "flex min-w-0 flex-1 flex-wrap items-center gap-2.5",
+      className: "cartlane-ui-filter-bar__content",
       children: children
-    }), action && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-      className: "shrink-0",
+    }), action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+      className: "cartlane-ui-filter-bar__action",
       children: action
-    })]
+    }) : null]
   });
 }
 
@@ -7979,74 +8963,85 @@ function FilterBar({
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   ActionBar: () => (/* reexport safe */ _layout_primitives_jsx__WEBPACK_IMPORTED_MODULE_22__.ActionBar),
+/* harmony export */   ActionBar: () => (/* reexport safe */ _layout_primitives_jsx__WEBPACK_IMPORTED_MODULE_25__.ActionBar),
+/* harmony export */   AdminRailLayout: () => (/* reexport safe */ _layout_AdminRailLayout_jsx__WEBPACK_IMPORTED_MODULE_26__.AdminRailLayout),
 /* harmony export */   Alert: () => (/* binding */ Alert),
-/* harmony export */   Badge: () => (/* reexport safe */ _badge_jsx__WEBPACK_IMPORTED_MODULE_17__.Badge),
+/* harmony export */   Badge: () => (/* reexport safe */ _badge_jsx__WEBPACK_IMPORTED_MODULE_20__.Badge),
 /* harmony export */   Button: () => (/* binding */ Button),
 /* harmony export */   Card: () => (/* binding */ Card),
-/* harmony export */   DataTable: () => (/* reexport safe */ _data_table_jsx__WEBPACK_IMPORTED_MODULE_24__.DataTable),
-/* harmony export */   Dialog: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialog),
-/* harmony export */   DialogClose: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogClose),
-/* harmony export */   DialogContent: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogContent),
-/* harmony export */   DialogDescription: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogDescription),
-/* harmony export */   DialogHeader: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogHeader),
-/* harmony export */   DialogOverlay: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogOverlay),
-/* harmony export */   DialogPortal: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogPortal),
-/* harmony export */   DialogTitle: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogTitle),
-/* harmony export */   DialogTrigger: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogTrigger),
-/* harmony export */   EditorShell: () => (/* reexport safe */ _editor_jsx__WEBPACK_IMPORTED_MODULE_25__.EditorShell),
-/* harmony export */   EmptyState: () => (/* reexport safe */ _empty_state_jsx__WEBPACK_IMPORTED_MODULE_21__.EmptyState),
-/* harmony export */   FilterBar: () => (/* reexport safe */ _form_jsx__WEBPACK_IMPORTED_MODULE_23__.FilterBar),
-/* harmony export */   FormField: () => (/* reexport safe */ _form_jsx__WEBPACK_IMPORTED_MODULE_23__.FormField),
-/* harmony export */   FormSection: () => (/* reexport safe */ _form_jsx__WEBPACK_IMPORTED_MODULE_23__.FormSection),
-/* harmony export */   ICON_NAMES: () => (/* reexport safe */ _Icon_jsx__WEBPACK_IMPORTED_MODULE_18__.ICON_NAMES),
-/* harmony export */   Icon: () => (/* reexport safe */ _Icon_jsx__WEBPACK_IMPORTED_MODULE_18__.Icon),
+/* harmony export */   CardHeader: () => (/* reexport safe */ _card_jsx__WEBPACK_IMPORTED_MODULE_15__.CardHeader),
+/* harmony export */   ConfirmDialog: () => (/* reexport safe */ _confirm_dialog_jsx__WEBPACK_IMPORTED_MODULE_32__.ConfirmDialog),
+/* harmony export */   DataTable: () => (/* reexport safe */ _data_table_jsx__WEBPACK_IMPORTED_MODULE_29__.DataTable),
+/* harmony export */   Dialog: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialog),
+/* harmony export */   DialogClose: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogClose),
+/* harmony export */   DialogContent: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogContent),
+/* harmony export */   DialogDescription: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogDescription),
+/* harmony export */   DialogHeader: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogHeader),
+/* harmony export */   DialogOverlay: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogOverlay),
+/* harmony export */   DialogPortal: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogPortal),
+/* harmony export */   DialogTitle: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogTitle),
+/* harmony export */   DialogTrigger: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogTrigger),
+/* harmony export */   EditorShell: () => (/* reexport safe */ _editor_jsx__WEBPACK_IMPORTED_MODULE_30__.EditorShell),
+/* harmony export */   EmptyState: () => (/* reexport safe */ _empty_state_jsx__WEBPACK_IMPORTED_MODULE_24__.EmptyState),
+/* harmony export */   FilterBar: () => (/* reexport safe */ _form_jsx__WEBPACK_IMPORTED_MODULE_27__.FilterBar),
+/* harmony export */   FilterToolbar: () => (/* reexport safe */ _filter_toolbar_jsx__WEBPACK_IMPORTED_MODULE_28__.FilterToolbar),
+/* harmony export */   FormField: () => (/* reexport safe */ _form_jsx__WEBPACK_IMPORTED_MODULE_27__.FormField),
+/* harmony export */   FormSection: () => (/* reexport safe */ _form_jsx__WEBPACK_IMPORTED_MODULE_27__.FormSection),
+/* harmony export */   ICON_NAMES: () => (/* reexport safe */ _Icon_jsx__WEBPACK_IMPORTED_MODULE_21__.ICON_NAMES),
+/* harmony export */   Icon: () => (/* reexport safe */ _Icon_jsx__WEBPACK_IMPORTED_MODULE_21__.Icon),
 /* harmony export */   Input: () => (/* binding */ Input),
 /* harmony export */   LoadingSpinner: () => (/* reexport safe */ _LoadingSpinner_jsx__WEBPACK_IMPORTED_MODULE_5__.LoadingSpinner),
+/* harmony export */   MetricCard: () => (/* reexport safe */ _card_jsx__WEBPACK_IMPORTED_MODULE_15__.MetricCard),
+/* harmony export */   MetricGrid: () => (/* reexport safe */ _card_jsx__WEBPACK_IMPORTED_MODULE_15__.MetricGrid),
 /* harmony export */   Page: () => (/* binding */ Page),
-/* harmony export */   PageHeader: () => (/* reexport safe */ _layout_primitives_jsx__WEBPACK_IMPORTED_MODULE_22__.PageHeader),
-/* harmony export */   PageShell: () => (/* reexport safe */ _layout_primitives_jsx__WEBPACK_IMPORTED_MODULE_22__.PageShell),
-/* harmony export */   PreviewCanvas: () => (/* reexport safe */ _editor_jsx__WEBPACK_IMPORTED_MODULE_25__.PreviewCanvas),
-/* harmony export */   ProFeatureLock: () => (/* reexport safe */ _pro_feature_lock_jsx__WEBPACK_IMPORTED_MODULE_26__.ProFeatureLock),
-/* harmony export */   SearchField: () => (/* reexport safe */ _search_field_jsx__WEBPACK_IMPORTED_MODULE_16__.SearchField),
-/* harmony export */   SectionCard: () => (/* reexport safe */ _layout_primitives_jsx__WEBPACK_IMPORTED_MODULE_22__.SectionCard),
+/* harmony export */   PageHeader: () => (/* reexport safe */ _layout_primitives_jsx__WEBPACK_IMPORTED_MODULE_25__.PageHeader),
+/* harmony export */   PageIntro: () => (/* reexport safe */ _layout_primitives_jsx__WEBPACK_IMPORTED_MODULE_25__.PageIntro),
+/* harmony export */   PageShell: () => (/* reexport safe */ _layout_primitives_jsx__WEBPACK_IMPORTED_MODULE_25__.PageShell),
+/* harmony export */   PreviewCanvas: () => (/* reexport safe */ _editor_jsx__WEBPACK_IMPORTED_MODULE_30__.PreviewCanvas),
+/* harmony export */   ProFeatureLock: () => (/* reexport safe */ _pro_feature_lock_jsx__WEBPACK_IMPORTED_MODULE_31__.ProFeatureLock),
+/* harmony export */   RowActionsMenu: () => (/* reexport safe */ _row_actions_menu_jsx__WEBPACK_IMPORTED_MODULE_18__.RowActionsMenu),
+/* harmony export */   SearchField: () => (/* reexport safe */ _search_field_jsx__WEBPACK_IMPORTED_MODULE_17__.SearchField),
+/* harmony export */   SectionCard: () => (/* reexport safe */ _layout_primitives_jsx__WEBPACK_IMPORTED_MODULE_25__.SectionCard),
+/* harmony export */   SegmentedControl: () => (/* reexport safe */ _segmented_control_jsx__WEBPACK_IMPORTED_MODULE_19__.SegmentedControl),
 /* harmony export */   Select: () => (/* binding */ Select),
-/* harmony export */   Skeleton: () => (/* reexport safe */ _skeleton_jsx__WEBPACK_IMPORTED_MODULE_20__.Skeleton),
+/* harmony export */   Skeleton: () => (/* reexport safe */ _skeleton_jsx__WEBPACK_IMPORTED_MODULE_23__.Skeleton),
 /* harmony export */   Spinner: () => (/* reexport safe */ _LoadingSpinner_jsx__WEBPACK_IMPORTED_MODULE_5__.Spinner),
-/* harmony export */   StatusBadge: () => (/* reexport safe */ _badge_jsx__WEBPACK_IMPORTED_MODULE_17__.StatusBadge),
+/* harmony export */   StatusBadge: () => (/* reexport safe */ _badge_jsx__WEBPACK_IMPORTED_MODULE_20__.StatusBadge),
 /* harmony export */   Switch: () => (/* reexport safe */ _switch_jsx__WEBPACK_IMPORTED_MODULE_4__.UISwitch),
 /* harmony export */   TOAST_AUTO_DISMISS_MS: () => (/* binding */ TOAST_AUTO_DISMISS_MS),
-/* harmony export */   Tabs: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_27__.UITabs),
-/* harmony export */   TabsContent: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_27__.UITabsContent),
-/* harmony export */   TabsList: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_27__.UITabsList),
-/* harmony export */   TabsTrigger: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_27__.UITabsTrigger),
+/* harmony export */   Tabs: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_33__.UITabs),
+/* harmony export */   TabsContent: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_33__.UITabsContent),
+/* harmony export */   TabsList: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_33__.UITabsList),
+/* harmony export */   TabsTrigger: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_33__.UITabsTrigger),
 /* harmony export */   ToastStack: () => (/* binding */ ToastStack),
 /* harmony export */   Toggle: () => (/* binding */ Toggle),
-/* harmony export */   Tooltip: () => (/* reexport safe */ _tooltip_jsx__WEBPACK_IMPORTED_MODULE_19__.Tooltip),
+/* harmony export */   Tooltip: () => (/* reexport safe */ _tooltip_jsx__WEBPACK_IMPORTED_MODULE_22__.Tooltip),
 /* harmony export */   UIButton: () => (/* reexport safe */ _button_jsx__WEBPACK_IMPORTED_MODULE_3__.UIButton),
-/* harmony export */   UICard: () => (/* reexport safe */ _card_jsx__WEBPACK_IMPORTED_MODULE_14__.UICard),
-/* harmony export */   UICardContent: () => (/* reexport safe */ _card_jsx__WEBPACK_IMPORTED_MODULE_14__.UICardContent),
-/* harmony export */   UICardHeader: () => (/* reexport safe */ _card_jsx__WEBPACK_IMPORTED_MODULE_14__.UICardHeader),
-/* harmony export */   UICardTitle: () => (/* reexport safe */ _card_jsx__WEBPACK_IMPORTED_MODULE_14__.UICardTitle),
-/* harmony export */   UIDialog: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialog),
-/* harmony export */   UIDialogClose: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogClose),
-/* harmony export */   UIDialogContent: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogContent),
-/* harmony export */   UIDialogDescription: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogDescription),
-/* harmony export */   UIDialogHeader: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogHeader),
-/* harmony export */   UIDialogOverlay: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogOverlay),
-/* harmony export */   UIDialogPortal: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogPortal),
-/* harmony export */   UIDialogTitle: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogTitle),
-/* harmony export */   UIDialogTrigger: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__.UIDialogTrigger),
-/* harmony export */   UIInput: () => (/* reexport safe */ _input_jsx__WEBPACK_IMPORTED_MODULE_15__.UIInput),
+/* harmony export */   UICard: () => (/* reexport safe */ _card_jsx__WEBPACK_IMPORTED_MODULE_15__.UICard),
+/* harmony export */   UICardContent: () => (/* reexport safe */ _card_jsx__WEBPACK_IMPORTED_MODULE_15__.UICardContent),
+/* harmony export */   UICardHeader: () => (/* reexport safe */ _card_jsx__WEBPACK_IMPORTED_MODULE_15__.UICardHeader),
+/* harmony export */   UICardTitle: () => (/* reexport safe */ _card_jsx__WEBPACK_IMPORTED_MODULE_15__.UICardTitle),
+/* harmony export */   UIDialog: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialog),
+/* harmony export */   UIDialogClose: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogClose),
+/* harmony export */   UIDialogContent: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogContent),
+/* harmony export */   UIDialogDescription: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogDescription),
+/* harmony export */   UIDialogHeader: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogHeader),
+/* harmony export */   UIDialogIdentityHeader: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogIdentityHeader),
+/* harmony export */   UIDialogOverlay: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogOverlay),
+/* harmony export */   UIDialogPortal: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogPortal),
+/* harmony export */   UIDialogTitle: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogTitle),
+/* harmony export */   UIDialogTrigger: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDialogTrigger),
+/* harmony export */   UIDrawerContent: () => (/* reexport safe */ _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.UIDrawerContent),
+/* harmony export */   UIInput: () => (/* reexport safe */ _input_jsx__WEBPACK_IMPORTED_MODULE_16__.UIInput),
 /* harmony export */   UISwitch: () => (/* reexport safe */ _switch_jsx__WEBPACK_IMPORTED_MODULE_4__.UISwitch),
-/* harmony export */   UITabs: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_27__.UITabs),
-/* harmony export */   UITabsContent: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_27__.UITabsContent),
-/* harmony export */   UITabsList: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_27__.UITabsList),
-/* harmony export */   UITabsTrigger: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_27__.UITabsTrigger),
-/* harmony export */   badgeVariants: () => (/* reexport safe */ _badge_jsx__WEBPACK_IMPORTED_MODULE_17__.badgeVariants),
+/* harmony export */   UITabs: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_33__.UITabs),
+/* harmony export */   UITabsContent: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_33__.UITabsContent),
+/* harmony export */   UITabsList: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_33__.UITabsList),
+/* harmony export */   UITabsTrigger: () => (/* reexport safe */ _tabs_jsx__WEBPACK_IMPORTED_MODULE_33__.UITabsTrigger),
+/* harmony export */   badgeVariants: () => (/* reexport safe */ _badge_jsx__WEBPACK_IMPORTED_MODULE_20__.badgeVariants),
 /* harmony export */   buttonVariants: () => (/* reexport safe */ _button_jsx__WEBPACK_IMPORTED_MODULE_3__.buttonVariants),
 /* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__),
-/* harmony export */   isValidIconName: () => (/* reexport safe */ _Icon_jsx__WEBPACK_IMPORTED_MODULE_18__.isValidIconName)
+/* harmony export */   isValidIconName: () => (/* reexport safe */ _Icon_jsx__WEBPACK_IMPORTED_MODULE_21__.isValidIconName)
 /* harmony export */ });
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ 41594);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
@@ -8056,29 +9051,40 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _button_jsx__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./button.jsx */ 70778);
 /* harmony import */ var _switch_jsx__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./switch.jsx */ 4634);
 /* harmony import */ var _LoadingSpinner_jsx__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./LoadingSpinner.jsx */ 80109);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! lucide-react */ 60526);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! lucide-react */ 85824);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! lucide-react */ 5044);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! lucide-react */ 16749);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! lucide-react */ 50643);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! lucide-react */ 69237);
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
-/* harmony import */ var _card_jsx__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ./card.jsx */ 81376);
-/* harmony import */ var _input_jsx__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./input.jsx */ 42220);
-/* harmony import */ var _search_field_jsx__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! ./search-field.jsx */ 45529);
-/* harmony import */ var _badge_jsx__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! ./badge.jsx */ 30081);
-/* harmony import */ var _Icon_jsx__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! ./Icon.jsx */ 30905);
-/* harmony import */ var _tooltip_jsx__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! ./tooltip.jsx */ 92857);
-/* harmony import */ var _skeleton_jsx__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(/*! ./skeleton.jsx */ 44087);
-/* harmony import */ var _empty_state_jsx__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__(/*! ./empty-state.jsx */ 58211);
-/* harmony import */ var _layout_primitives_jsx__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__(/*! ./layout-primitives.jsx */ 56017);
-/* harmony import */ var _form_jsx__WEBPACK_IMPORTED_MODULE_23__ = __webpack_require__(/*! ./form.jsx */ 93288);
-/* harmony import */ var _data_table_jsx__WEBPACK_IMPORTED_MODULE_24__ = __webpack_require__(/*! ./data-table.jsx */ 77493);
-/* harmony import */ var _editor_jsx__WEBPACK_IMPORTED_MODULE_25__ = __webpack_require__(/*! ./editor.jsx */ 9537);
-/* harmony import */ var _pro_feature_lock_jsx__WEBPACK_IMPORTED_MODULE_26__ = __webpack_require__(/*! ./pro-feature-lock.jsx */ 8734);
-/* harmony import */ var _tabs_jsx__WEBPACK_IMPORTED_MODULE_27__ = __webpack_require__(/*! ./tabs.jsx */ 92726);
-/* harmony import */ var _dialog_jsx__WEBPACK_IMPORTED_MODULE_28__ = __webpack_require__(/*! ./dialog.jsx */ 95138);
+/* harmony import */ var _dialog_jsx__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./dialog.jsx */ 95138);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! lucide-react */ 60526);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! lucide-react */ 85824);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! lucide-react */ 5044);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! lucide-react */ 16749);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! lucide-react */ 50643);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! lucide-react */ 69237);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+/* harmony import */ var _card_jsx__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./card.jsx */ 81376);
+/* harmony import */ var _input_jsx__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! ./input.jsx */ 42220);
+/* harmony import */ var _search_field_jsx__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! ./search-field.jsx */ 45529);
+/* harmony import */ var _row_actions_menu_jsx__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! ./row-actions-menu.jsx */ 25924);
+/* harmony import */ var _segmented_control_jsx__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! ./segmented-control.jsx */ 39556);
+/* harmony import */ var _badge_jsx__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(/*! ./badge.jsx */ 30081);
+/* harmony import */ var _Icon_jsx__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__(/*! ./Icon.jsx */ 30905);
+/* harmony import */ var _tooltip_jsx__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__(/*! ./tooltip.jsx */ 92857);
+/* harmony import */ var _skeleton_jsx__WEBPACK_IMPORTED_MODULE_23__ = __webpack_require__(/*! ./skeleton.jsx */ 44087);
+/* harmony import */ var _empty_state_jsx__WEBPACK_IMPORTED_MODULE_24__ = __webpack_require__(/*! ./empty-state.jsx */ 58211);
+/* harmony import */ var _layout_primitives_jsx__WEBPACK_IMPORTED_MODULE_25__ = __webpack_require__(/*! ./layout-primitives.jsx */ 56017);
+/* harmony import */ var _layout_AdminRailLayout_jsx__WEBPACK_IMPORTED_MODULE_26__ = __webpack_require__(/*! ../layout/AdminRailLayout.jsx */ 88403);
+/* harmony import */ var _form_jsx__WEBPACK_IMPORTED_MODULE_27__ = __webpack_require__(/*! ./form.jsx */ 93288);
+/* harmony import */ var _filter_toolbar_jsx__WEBPACK_IMPORTED_MODULE_28__ = __webpack_require__(/*! ./filter-toolbar.jsx */ 19030);
+/* harmony import */ var _data_table_jsx__WEBPACK_IMPORTED_MODULE_29__ = __webpack_require__(/*! ./data-table.jsx */ 77493);
+/* harmony import */ var _editor_jsx__WEBPACK_IMPORTED_MODULE_30__ = __webpack_require__(/*! ./editor.jsx */ 9537);
+/* harmony import */ var _pro_feature_lock_jsx__WEBPACK_IMPORTED_MODULE_31__ = __webpack_require__(/*! ./pro-feature-lock.jsx */ 8734);
+/* harmony import */ var _confirm_dialog_jsx__WEBPACK_IMPORTED_MODULE_32__ = __webpack_require__(/*! ./confirm-dialog.jsx */ 54831);
+/* harmony import */ var _tabs_jsx__WEBPACK_IMPORTED_MODULE_33__ = __webpack_require__(/*! ./tabs.jsx */ 92726);
+
+
+
+
+
+
 
 
 
@@ -8112,23 +9118,23 @@ function Page({
   action,
   children
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsxs)("div", {
-    className: "space-y-7",
-    children: [(title || action) && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsxs)("div", {
-      className: "flex flex-wrap items-start justify-between gap-4",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsxs)("div", {
-        children: [title && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("h1", {
-          className: "cartlane-type-heading-lg text-[color:var(--cartlane-color-text)]",
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+    className: "cartlane-ui-legacy-page",
+    children: [title || subtitle || action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("header", {
+      className: "cartlane-ui-legacy-page__header",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+        className: "cartlane-ui-legacy-page__copy",
+        children: [title ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("h1", {
+          className: "cartlane-ui-legacy-page__title cartlane-type-heading-lg",
           children: title
-        }), subtitle && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("p", {
-          className: "cartlane-type-meta-md mt-1.5 text-[color:var(--cartlane-color-text-muted)]",
+        }) : null, subtitle ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("p", {
+          className: "cartlane-ui-legacy-page__subtitle cartlane-type-meta-md",
           children: subtitle
-        })]
-      }), action && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("div", {
-        className: "shrink-0",
+        }) : null]
+      }), action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("div", {
         children: action
-      })]
-    }), children]
+      }) : null]
+    }) : null, children]
   });
 }
 function Card({
@@ -8138,18 +9144,18 @@ function Card({
   action,
   contentClassName
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsxs)("section", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('overflow-hidden rounded-2xl bg-[color:var(--cartlane-color-surface)] cartlane-elevated ring-1 ring-[color:var(--cartlane-color-border)]', className),
-    children: [(title || action) && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsxs)("header", {
-      className: "flex items-center justify-between border-b border-[color:var(--cartlane-color-border-soft)] px-5 py-4",
-      children: [title && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("h3", {
-        className: "cartlane-type-heading-sm text-[color:var(--cartlane-color-text)]",
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("section", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-ui-card', className),
+    children: [title || action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("header", {
+      className: "cartlane-ui-legacy-card__header",
+      children: [title ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("h3", {
+        className: "cartlane-ui-legacy-card__title cartlane-type-heading-sm",
         children: title
-      }), action && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("div", {
+      }) : null, action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("div", {
         children: action
-      })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("div", {
-      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)(contentClassName || 'p-5'),
+      }) : null]
+    }) : null, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("div", {
+      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)(contentClassName || 'cartlane-ui-legacy-card__content'),
       children: children
     })]
   });
@@ -8162,15 +9168,15 @@ function Button({
   className,
   ...props
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsxs)(_button_jsx__WEBPACK_IMPORTED_MODULE_3__.UIButton, {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)(_button_jsx__WEBPACK_IMPORTED_MODULE_3__.UIButton, {
     variant: variant,
     size: size,
     className: className,
     ...props,
     disabled: props.disabled || loading,
-    children: [loading && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)(_LoadingSpinner_jsx__WEBPACK_IMPORTED_MODULE_5__.Spinner, {
+    children: [loading ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(_LoadingSpinner_jsx__WEBPACK_IMPORTED_MODULE_5__.Spinner, {
       size: 12
-    }), children]
+    }) : null, children]
   });
 }
 function Toggle({
@@ -8179,19 +9185,19 @@ function Toggle({
   label,
   description
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsxs)("label", {
-    className: "flex cursor-pointer items-start gap-3 rounded-xl border border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface-subtle)] px-3.5 py-3 transition hover:bg-[color:var(--cartlane-color-surface-subtle)]",
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)(_switch_jsx__WEBPACK_IMPORTED_MODULE_4__.UISwitch, {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("label", {
+    className: "cartlane-ui-toggle",
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(_switch_jsx__WEBPACK_IMPORTED_MODULE_4__.UISwitch, {
       checked: checked,
       onCheckedChange: onChange
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsxs)("div", {
-      children: [label && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("div", {
-        className: "cartlane-type-button text-[color:var(--cartlane-color-text-secondary)]",
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+      children: [label ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("div", {
+        className: "cartlane-ui-toggle__label cartlane-type-button",
         children: label
-      }), description && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("div", {
-        className: "cartlane-type-meta-sm mt-0.5 text-[color:var(--cartlane-color-text-muted)]",
+      }) : null, description ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("div", {
+        className: "cartlane-ui-toggle__description cartlane-type-meta-sm",
         children: description
-      })]
+      }) : null]
     })]
   });
 }
@@ -8200,6 +9206,7 @@ function createFieldIdentifier(prefix, reactId) {
 }
 function Input({
   label,
+  labelAction,
   value,
   onChange,
   placeholder,
@@ -8214,38 +9221,50 @@ function Input({
   const generatedId = (0,react__WEBPACK_IMPORTED_MODULE_0__.useId)();
   const fieldId = id || createFieldIdentifier('cartlane-input', generatedId);
   const fieldName = name || fieldId;
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsxs)("div", {
-    className: "space-y-2",
-    children: [label && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("label", {
-      htmlFor: fieldId,
-      className: "cartlane-type-label block text-[color:var(--cartlane-color-text-muted)]",
-      children: label
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsxs)("div", {
-      className: "flex items-center overflow-hidden rounded-xl border border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface)] transition cartlane-focus-ring",
-      children: [prefix && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("span", {
-        className: "border-r border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface-subtle)] px-2.5 py-2 text-xs text-[color:var(--cartlane-color-text-muted)]",
+  const descriptionId = description ? `${fieldId}-description` : undefined;
+  const describedBy = [props['aria-describedby'], descriptionId].filter(Boolean).join(' ') || undefined;
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+    className: "cartlane-ui-field",
+    children: [label ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+      className: "cartlane-ui-field__label-row",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("label", {
+        htmlFor: fieldId,
+        className: "cartlane-ui-field__label cartlane-type-label",
+        children: label
+      }), labelAction ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("span", {
+        className: "cartlane-ui-field__action",
+        children: labelAction
+      }) : null]
+    }) : null, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+      className: "cartlane-ui-input-group cartlane-focus-ring",
+      children: [prefix ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("span", {
+        className: "cartlane-ui-input-group__affix is-prefix",
         children: prefix
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("input", {
+      }) : null, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("input", {
         id: fieldId,
         name: fieldName,
         type: type,
         value: value,
-        onChange: e => onChange(e.target.value),
+        onChange: event => onChange(event.target.value),
         placeholder: placeholder,
-        className: "cartlane-type-body h-10 w-full border-0 bg-transparent px-3 text-[color:var(--cartlane-color-text)] outline-none shadow-none ring-0 placeholder:text-[color:var(--cartlane-color-text-muted)] focus:border-0 focus:outline-none focus:ring-0",
-        ...props
-      }), suffix && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("span", {
-        className: "border-l border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface-subtle)] px-2.5 py-2 text-xs text-[color:var(--cartlane-color-text-muted)]",
+        className: "cartlane-ui-input-field cartlane-type-body",
+        ...props,
+        "aria-describedby": describedBy
+      }), suffix ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("span", {
+        className: "cartlane-ui-input-group__affix is-suffix",
         children: suffix
-      })]
-    }), description && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("p", {
-      className: "cartlane-type-meta-xs text-[color:var(--cartlane-color-text-muted)]",
+      }) : null]
+    }), description ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("p", {
+      id: descriptionId,
+      className: "cartlane-ui-field__description cartlane-type-meta-xs",
       children: description
-    })]
+    }) : null]
   });
 }
 function Select({
+  className,
   label,
+  labelAction,
   value,
   onChange,
   options,
@@ -8257,39 +9276,48 @@ function Select({
   const generatedId = (0,react__WEBPACK_IMPORTED_MODULE_0__.useId)();
   const fieldId = id || createFieldIdentifier('cartlane-select', generatedId);
   const fieldName = name || fieldId;
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsxs)("div", {
-    className: "space-y-1.5",
-    children: [label && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("label", {
-      htmlFor: fieldId,
-      className: "cartlane-type-label block text-[color:var(--cartlane-color-text-muted)]",
-      children: label
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsxs)("div", {
-      className: "cartlane-select-wrap relative rounded-xl",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("select", {
+  const descriptionId = description ? `${fieldId}-description` : undefined;
+  const describedBy = [props['aria-describedby'], descriptionId].filter(Boolean).join(' ') || undefined;
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-ui-field', className),
+    children: [label ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+      className: "cartlane-ui-field__label-row",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("label", {
+        htmlFor: fieldId,
+        className: "cartlane-ui-field__label cartlane-type-label",
+        children: label
+      }), labelAction ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("span", {
+        className: "cartlane-ui-field__action",
+        children: labelAction
+      }) : null]
+    }) : null, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+      className: "cartlane-ui-select-wrap cartlane-focus-ring",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("select", {
         id: fieldId,
         name: fieldName,
         value: value,
-        onChange: e => onChange(e.target.value),
-        className: "cartlane-select-control cartlane-type-body h-10 w-full max-w-none cursor-pointer appearance-none rounded-xl border border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface)] px-3 pr-11 text-[color:var(--cartlane-color-text)] outline-none transition-colors hover:border-[color:var(--cartlane-color-border-strong)] cartlane-focus-ring",
+        onChange: event => onChange(event.target.value),
+        className: "cartlane-ui-select-control cartlane-type-body",
         ...props,
-        children: options.map(opt => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("option", {
-          value: opt.value,
-          children: opt.label
-        }, opt.value))
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("div", {
-        className: "pointer-events-none absolute inset-y-0 right-1 flex items-center",
-        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("span", {
-          className: "cartlane-select-caret flex h-8 w-8 items-center justify-center rounded-lg text-[color:var(--cartlane-color-text-muted)] transition-colors",
-          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_9__["default"], {
-            "aria-hidden": "true",
-            className: "h-4 w-4"
-          })
+        "aria-describedby": describedBy,
+        children: options.map(option => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("option", {
+          value: option.value,
+          disabled: Boolean(option.disabled),
+          children: option.label
+        }, option.value))
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("span", {
+        className: "cartlane-ui-select-caret",
+        "aria-hidden": "true",
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_10__["default"], {
+          width: 16,
+          height: 16
         })
       })]
-    }), description && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("p", {
-      className: "cartlane-type-meta-xs text-[color:var(--cartlane-color-text-muted)]",
+    }), description ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("p", {
+      id: descriptionId,
+      className: "cartlane-ui-field__description cartlane-type-meta-xs",
       children: description
-    })]
+    }) : null]
   });
 }
 function Alert({
@@ -8301,60 +9329,49 @@ function Alert({
   onDismiss
 }) {
   const variants = {
-    info: {
-      wrap: 'border-[color:var(--cartlane-color-info)] bg-[color:var(--cartlane-color-info-soft)] text-[color:var(--cartlane-color-info)] shadow-sm',
-      icon: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_10__["default"], {
-        className: "h-4 w-4 text-[color:var(--cartlane-color-info)]"
-      }),
-      iconWrap: 'bg-[color:var(--cartlane-color-surface)] text-[color:var(--cartlane-color-info)] ring-[color:var(--cartlane-color-info)]',
-      dismiss: 'text-[color:var(--cartlane-color-info)] hover:bg-[color:var(--cartlane-color-info-soft)]'
-    },
-    success: {
-      wrap: 'border-[color:var(--cartlane-color-success)] bg-[color:var(--cartlane-color-success-soft)] text-[color:var(--cartlane-color-success)] shadow-sm',
-      icon: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_7__["default"], {
-        className: "h-4 w-4 text-[color:var(--cartlane-color-success)]"
-      }),
-      iconWrap: 'bg-[color:var(--cartlane-color-surface)] text-[color:var(--cartlane-color-success)] ring-[color:var(--cartlane-color-success)]',
-      dismiss: 'text-[color:var(--cartlane-color-success)] hover:bg-[color:var(--cartlane-color-success-soft)]'
-    },
-    warning: {
-      wrap: 'border-[color:var(--cartlane-color-warning)] bg-[color:var(--cartlane-color-warning-soft)] text-[color:var(--cartlane-color-warning)] shadow-sm',
-      icon: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_6__["default"], {
-        className: "h-4 w-4 text-[color:var(--cartlane-color-warning)]"
-      }),
-      iconWrap: 'bg-[color:var(--cartlane-color-surface)] text-[color:var(--cartlane-color-warning)] ring-[color:var(--cartlane-color-warning)]',
-      dismiss: 'text-[color:var(--cartlane-color-warning)] hover:bg-[color:var(--cartlane-color-warning-soft)]'
-    },
-    error: {
-      wrap: 'border-[color:var(--cartlane-color-danger)] bg-[color:var(--cartlane-color-danger-soft)] text-[color:var(--cartlane-color-danger)] shadow-sm',
-      icon: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_8__["default"], {
-        className: "h-4 w-4 text-[color:var(--cartlane-color-danger)]"
-      }),
-      iconWrap: 'bg-[color:var(--cartlane-color-surface)] text-[color:var(--cartlane-color-danger)] ring-[color:var(--cartlane-color-danger)]',
-      dismiss: 'text-[color:var(--cartlane-color-danger)] hover:bg-[color:var(--cartlane-color-danger-soft)]'
-    }
+    info: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_11__["default"], {
+      width: 16,
+      height: 16,
+      "aria-hidden": "true"
+    }),
+    success: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_8__["default"], {
+      width: 16,
+      height: 16,
+      "aria-hidden": "true"
+    }),
+    warning: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_7__["default"], {
+      width: 16,
+      height: 16,
+      "aria-hidden": "true"
+    }),
+    error: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_9__["default"], {
+      width: 16,
+      height: 16,
+      "aria-hidden": "true"
+    })
   };
-  const selected = variants[type] || variants.info;
-  const selectedIcon = icon || selected.icon;
-  const spacing = compact ? 'cartlane-type-body gap-2.5 px-3 py-2' : 'cartlane-type-body gap-3 px-3.5 py-3';
-  const iconSize = compact ? 'h-5 w-5 rounded-md' : 'h-6 w-6 rounded-lg';
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsxs)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('flex items-center rounded-xl border', spacing, selected.wrap, className),
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("span", {
-      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('inline-flex shrink-0 items-center justify-center ring-1', iconSize, selected.iconWrap),
+  const selectedType = variants[type] ? type : 'info';
+  const selectedIcon = icon || variants[selectedType];
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-ui-alert cartlane-type-body', `is-${selectedType}`, compact && 'is-compact', className),
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("span", {
+      className: "cartlane-ui-alert__icon",
+      "aria-hidden": "true",
       children: selectedIcon
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("div", {
-      className: "min-w-0 flex-1",
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("div", {
+      className: "cartlane-ui-alert__content",
       children: children
-    }), onDismiss && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("button", {
+    }), onDismiss ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("button", {
       type: "button",
-      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('ml-2 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition cartlane-focus-ring', selected.dismiss),
-      "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_12__.__)("Dismiss alert", "cartlane"),
+      className: "cartlane-ui-alert__dismiss cartlane-focus-ring",
+      "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_13__.__)('Dismiss alert', 'cartlane'),
       onClick: onDismiss,
-      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_11__["default"], {
-        className: "h-3.5 w-3.5"
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_12__["default"], {
+        width: 14,
+        height: 14,
+        "aria-hidden": "true"
       })
-    })]
+    }) : null]
   });
 }
 const TOAST_AUTO_DISMISS_MS = 4200;
@@ -8370,15 +9387,18 @@ function ToastStack({
   const visibleToasts = toasts.filter(toast => Boolean(toast?.message));
   if (!visibleToasts.length) return null;
   const placementClassName = TOAST_PLACEMENTS[placement] || TOAST_PLACEMENTS['top-right'];
-  const stack = /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-toast-stack', placementClassName, className),
+  const theme = (0,_dialog_jsx__WEBPACK_IMPORTED_MODULE_6__.getAdminDialogTheme)();
+  const stack = /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("div", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-admin-theme cartlane-ac-token-scope cartlane-toast-stack', placementClassName, className),
+    "data-cartlane-preset": theme.colorPreset,
+    "data-cartlane-font-preset": theme.fontPreset,
     "aria-live": "polite",
     "aria-atomic": "false",
     "aria-relevant": "additions text",
-    children: visibleToasts.map(toast => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)("div", {
+    children: visibleToasts.map(toast => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("div", {
       className: "cartlane-toast-stack__item",
       role: toast.type === 'error' ? 'alert' : 'status',
-      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_13__.jsx)(Alert, {
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(Alert, {
         type: toast.type || 'info',
         compact: toast.compact !== false,
         className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-toast', toast.className),
@@ -8420,7 +9440,7 @@ function UIInput({
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("input", {
     type: type,
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-type-body h-10 w-full rounded-xl border border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface)] px-3 text-[color:var(--cartlane-color-text)] placeholder:text-[color:var(--cartlane-color-text-muted)] cartlane-focus-ring', className),
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-input-control cartlane-type-body cartlane-focus-ring', className),
     ...props
   });
 }
@@ -8437,22 +9457,35 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   ActionBar: () => (/* binding */ ActionBar),
 /* harmony export */   PageHeader: () => (/* binding */ PageHeader),
+/* harmony export */   PageIntro: () => (/* binding */ PageIntro),
 /* harmony export */   PageShell: () => (/* binding */ PageShell),
 /* harmony export */   SectionCard: () => (/* binding */ SectionCard)
 /* harmony export */ });
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ 41594);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var _lib_utils_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../lib/utils.js */ 29629);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+/* harmony import */ var _card_jsx__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./card.jsx */ 81376);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
 
 
 
 function PageShell({
   children,
+  className,
+  spacing = 'page'
+}) {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-page-frame cartlane-ac-token-scope cartlane-ui-page-stack', `is-spacing-${spacing}`, className),
+    children: children
+  });
+}
+function PageIntro({
+  children,
   className
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-page-frame cartlane-ac-token-scope space-y-7', className),
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-page-intro', className),
     children: children
   });
 }
@@ -8460,56 +9493,51 @@ function PageHeader({
   title,
   description,
   action,
-  eyebrow,
   className
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('flex flex-wrap items-start justify-between gap-4', className),
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
-      className: "min-w-0",
-      children: [eyebrow && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("p", {
-        className: "cartlane-type-label mb-1 text-[color:var(--cartlane-color-text-muted)]",
-        children: eyebrow
-      }), title && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("h1", {
-        className: "cartlane-type-heading-lg text-[color:var(--cartlane-color-text)]",
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("header", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-page-header', className),
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+      className: "cartlane-ui-page-header__copy",
+      children: [title ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("h1", {
+        className: "cartlane-ui-page-header__title cartlane-type-heading-lg",
         children: title
-      }), description && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("p", {
-        className: "cartlane-type-meta-md mt-1.5 max-w-3xl text-[color:var(--cartlane-color-text-muted)]",
+      }) : null, description ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("p", {
+        className: "cartlane-ui-page-header__description cartlane-type-meta-md",
         children: description
-      })]
-    }), action && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-      className: "shrink-0",
+      }) : null]
+    }), action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+      className: "cartlane-ui-page-header__action",
       children: action
-    })]
+    }) : null]
   });
 }
 function SectionCard({
-  title,
-  description,
   action,
   children,
   className,
-  contentClassName
+  contentClassName,
+  divider = true,
+  headingLevel = 'h2',
+  icon,
+  meta,
+  title,
+  titleId,
+  variant = 'default'
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("section", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('overflow-hidden rounded-2xl bg-[color:var(--cartlane-color-surface)] cartlane-elevated ring-1 ring-[color:var(--cartlane-color-border)]', className),
-    children: [(title || description || action) && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("header", {
-      className: "flex flex-wrap items-start justify-between gap-3 border-b border-[color:var(--cartlane-color-border-soft)] px-5 py-4",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
-        className: "min-w-0",
-        children: [title && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("h2", {
-          className: "cartlane-type-heading-sm text-[color:var(--cartlane-color-text)]",
-          children: title
-        }), description && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("p", {
-          className: "cartlane-type-meta-sm mt-1 text-[color:var(--cartlane-color-text-muted)]",
-          children: description
-        })]
-      }), action && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-        className: "shrink-0",
-        children: action
-      })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('p-5', contentClassName),
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("section", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-section-card', className),
+    children: [title || icon || meta || action ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_card_jsx__WEBPACK_IMPORTED_MODULE_2__.CardHeader, {
+      action: action,
+      divider: divider,
+      headingLevel: headingLevel,
+      icon: icon,
+      meta: meta,
+      title: title,
+      titleId: titleId,
+      variant: variant
+    }) : null, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-section-card__content', contentClassName),
       children: children
     })]
   });
@@ -8518,8 +9546,8 @@ function ActionBar({
   children,
   className
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('flex flex-wrap items-center justify-end gap-2 border-t border-[color:var(--cartlane-color-border-soft)] bg-[color:var(--cartlane-color-surface)] px-5 py-4', className),
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-ui-action-bar', className),
     children: children
   });
 }
@@ -8557,25 +9585,207 @@ function ProFeatureLock({
   className
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("div", {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_3__.cn)('rounded-2xl border border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface)] px-5 py-6 text-center shadow-sm', className),
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_3__.cn)('cartlane-ui-pro-lock', className),
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("div", {
-      className: "mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-[color:var(--cartlane-color-surface-subtle)] text-[color:var(--cartlane-color-text-secondary)] ring-1 ring-[color:var(--cartlane-color-border)]",
+      className: "cartlane-ui-pro-lock__icon",
       children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_1__["default"], {
-        className: "h-5 w-5",
+        width: 20,
+        height: 20,
         "aria-hidden": "true"
       })
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("h3", {
-      className: "cartlane-type-heading-sm text-[color:var(--cartlane-color-text)]",
-      children: title || (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("Pro feature", "cartlane")
-    }), description && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("p", {
-      className: "cartlane-type-body mt-1 text-[color:var(--cartlane-color-text-muted)]",
+      className: "cartlane-ui-pro-lock__title cartlane-type-heading-sm",
+      children: title || (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Pro feature', 'cartlane')
+    }), description ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("p", {
+      className: "cartlane-ui-pro-lock__description cartlane-type-body",
       children: description
-    }), onAction && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_button_jsx__WEBPACK_IMPORTED_MODULE_4__.UIButton, {
+    }) : null, onAction ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("div", {
+      className: "cartlane-ui-pro-lock__action",
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(_button_jsx__WEBPACK_IMPORTED_MODULE_4__.UIButton, {
+        type: "button",
+        onClick: onAction,
+        children: actionLabel || (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)('Upgrade to Pro', 'cartlane')
+      })
+    }) : null]
+  });
+}
+
+/***/ },
+
+/***/ 25924
+/*!***************************************************!*\
+  !*** ./src/js/components/UI/row-actions-menu.jsx ***!
+  \***************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   RowActionsMenu: () => (/* binding */ RowActionsMenu)
+/* harmony export */ });
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ 41594);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! lucide-react */ 30166);
+/* harmony import */ var _lib_utils_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../../lib/utils.js */ 29629);
+/* harmony import */ var _LoadingSpinner_jsx__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./LoadingSpinner.jsx */ 80109);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
+
+
+
+
+function focusMenuItem(menuRef, index) {
+  const items = Array.from(menuRef.current?.querySelectorAll('[role="menuitem"]:not(:disabled)') || []);
+  if (!items.length) return;
+  const normalizedIndex = (index % items.length + items.length) % items.length;
+  items[normalizedIndex]?.focus();
+}
+function RowActionsMenu({
+  ariaLabel,
+  menuLabel,
+  items = [],
+  boundarySelector = '',
+  disabled = false,
+  className
+}) {
+  const menuId = (0,react__WEBPACK_IMPORTED_MODULE_0__.useId)();
+  const rootRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const triggerRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const menuRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const [open, setOpen] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
+  const [openUpward, setOpenUpward] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
+  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+    if (!open) return undefined;
+    const root = rootRef.current;
+    const trigger = triggerRef.current;
+    const menu = menuRef.current;
+    if (!root || !trigger || !menu) return undefined;
+    const boundary = boundarySelector ? root.closest(boundarySelector) : null;
+    const triggerRect = trigger.getBoundingClientRect();
+    const boundaryRect = boundary?.getBoundingClientRect() || {
+      top: 8,
+      bottom: window.innerHeight - 8
+    };
+    const gap = 6;
+    const menuHeight = menu.offsetHeight;
+    const spaceBelow = boundaryRect.bottom - triggerRect.bottom;
+    const spaceAbove = triggerRect.top - boundaryRect.top;
+    setOpenUpward(spaceBelow < menuHeight + gap && spaceAbove > spaceBelow);
+    return undefined;
+  }, [boundarySelector, open, items.length]);
+  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+    if (!open) return undefined;
+    const close = ({
+      restoreFocus = false
+    } = {}) => {
+      setOpen(false);
+      setOpenUpward(false);
+      if (restoreFocus) {
+        window.requestAnimationFrame(() => triggerRef.current?.focus());
+      }
+    };
+    const handlePointerDown = event => {
+      if (!rootRef.current?.contains(event.target)) close();
+    };
+    const handleFocusIn = event => {
+      if (!rootRef.current?.contains(event.target)) close();
+    };
+    const handleKeyDown = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close({
+          restoreFocus: true
+        });
+      }
+    };
+    const handleViewportChange = () => close();
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    document.addEventListener('focusin', handleFocusIn, true);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('scroll', handleViewportChange, true);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+      document.removeEventListener('focusin', handleFocusIn, true);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleViewportChange);
+      window.removeEventListener('scroll', handleViewportChange, true);
+    };
+  }, [open]);
+  const closeAndRun = callback => {
+    setOpen(false);
+    setOpenUpward(false);
+    callback?.();
+  };
+  const handleTriggerKeyDown = event => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    setOpen(true);
+    window.requestAnimationFrame(() => focusMenuItem(menuRef, event.key === 'ArrowUp' ? -1 : 0));
+  };
+  const handleMenuKeyDown = event => {
+    const menuItems = Array.from(menuRef.current?.querySelectorAll('[role="menuitem"]:not(:disabled)') || []);
+    if (!menuItems.length) return;
+    const currentIndex = menuItems.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      focusMenuItem(menuRef, currentIndex + 1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      focusMenuItem(menuRef, currentIndex - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      focusMenuItem(menuRef, 0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      focusMenuItem(menuRef, -1);
+    }
+  };
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+    ref: rootRef,
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-row-actions', open && 'is-open', openUpward && 'is-upward', className),
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("button", {
+      ref: triggerRef,
       type: "button",
-      className: "mt-4",
-      onClick: onAction,
-      children: actionLabel || (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_2__.__)("Upgrade to Pro", "cartlane")
-    })]
+      className: "cartlane-row-actions__trigger cartlane-focus-ring",
+      "aria-label": ariaLabel,
+      "aria-haspopup": "menu",
+      "aria-expanded": open,
+      "aria-controls": open ? menuId : undefined,
+      disabled: disabled,
+      onClick: () => setOpen(current => !current),
+      onKeyDown: handleTriggerKeyDown,
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_1__["default"], {
+        "aria-hidden": "true"
+      })
+    }), open ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+      ref: menuRef,
+      id: menuId,
+      className: "cartlane-row-actions__menu",
+      role: "menu",
+      "aria-label": menuLabel || ariaLabel,
+      onKeyDown: handleMenuKeyDown,
+      children: items.filter(Boolean).map(item => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)(react__WEBPACK_IMPORTED_MODULE_0__.Fragment, {
+        children: [item.separatorBefore ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+          className: "cartlane-row-actions__separator",
+          role: "separator"
+        }) : null, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("button", {
+          type: "button",
+          role: "menuitem",
+          className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-row-actions__item', item.tone === 'danger' && 'is-danger', item.tone === 'primary' && 'is-primary'),
+          disabled: disabled || item.disabled || item.loading,
+          onClick: () => closeAndRun(item.onSelect),
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+            className: "cartlane-row-actions__icon",
+            "aria-hidden": "true",
+            children: item.loading ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_LoadingSpinner_jsx__WEBPACK_IMPORTED_MODULE_3__.Spinner, {
+              size: 13
+            }) : item.icon
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+            children: item.label
+          })]
+        })]
+      }, item.id))
+    }) : null]
   });
 }
 
@@ -8670,6 +9880,57 @@ const SearchField = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRe
 
 /***/ },
 
+/***/ 39556
+/*!****************************************************!*\
+  !*** ./src/js/components/UI/segmented-control.jsx ***!
+  \****************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   SegmentedControl: () => (/* binding */ SegmentedControl)
+/* harmony export */ });
+/* harmony import */ var _lib_utils_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../lib/utils.js */ 29629);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
+
+function SegmentedControl({
+  ariaLabel,
+  className,
+  fullWidth = false,
+  onChange,
+  options = [],
+  size = 'md',
+  value,
+  variant = 'pill'
+}) {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("div", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_0__.cn)('cartlane-segmented-control', `cartlane-segmented-control--${size}`, `cartlane-segmented-control--${variant}`, fullWidth && 'is-full-width', className),
+    role: "group",
+    "aria-label": ariaLabel,
+    children: options.map(option => {
+      const active = value === option.value;
+      return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsxs)("button", {
+        type: "button",
+        className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_0__.cn)('cartlane-segmented-control__item', active && 'is-active'),
+        "aria-label": option.ariaLabel,
+        "aria-pressed": active,
+        disabled: option.disabled,
+        onClick: () => onChange?.(option.value),
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
+          className: "cartlane-segmented-control__label",
+          children: option.label
+        }), option.count !== undefined ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_1__.jsx)("span", {
+          className: "cartlane-segmented-control__count cartlane-type-number",
+          children: option.count
+        }) : null]
+      }, option.value);
+    })
+  });
+}
+
+/***/ },
+
 /***/ 44087
 /*!*******************************************!*\
   !*** ./src/js/components/UI/skeleton.jsx ***!
@@ -8758,7 +10019,7 @@ function UITabs({
   ...props
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_radix_ui_react_tabs__WEBPACK_IMPORTED_MODULE_1__.Root, {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('w-full', className),
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-ui-tabs', className),
     ...props
   });
 }
@@ -8767,7 +10028,7 @@ function UITabsList({
   ...props
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_radix_ui_react_tabs__WEBPACK_IMPORTED_MODULE_1__.List, {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('inline-flex h-10 items-center rounded-xl border border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface-subtle)] p-1 text-[color:var(--cartlane-color-text-muted)]', className),
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-ui-tabs__list', className),
     ...props
   });
 }
@@ -8776,7 +10037,7 @@ function UITabsTrigger({
   ...props
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_radix_ui_react_tabs__WEBPACK_IMPORTED_MODULE_1__.Trigger, {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-type-button inline-flex items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 transition-colors cartlane-focus-ring', 'data-[state=active]:bg-[color:var(--cartlane-color-surface)] data-[state=active]:text-[color:var(--cartlane-color-text)] data-[state=active]:shadow-sm', className),
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-ui-tabs__trigger cartlane-type-button cartlane-focus-ring', className),
     ...props
   });
 }
@@ -8785,7 +10046,7 @@ function UITabsContent({
   ...props
 }) {
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_radix_ui_react_tabs__WEBPACK_IMPORTED_MODULE_1__.Content, {
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('mt-4 cartlane-focus-ring', className),
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-ui-tabs__content cartlane-focus-ring', className),
     ...props
   });
 }
@@ -8804,14 +10065,28 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ 41594);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
-/* harmony import */ var _lib_utils_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../lib/utils.js */ 29629);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+/* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react-dom */ 75206);
+/* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(react_dom__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var _lib_utils_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../../lib/utils.js */ 29629);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
 
 
 
 const VIEWPORT_GAP = 12;
 const TOOLTIP_GAP = 10;
 const ARROW_GAP = 12;
+const PLACEMENTS = new Set(['top', 'bottom', 'right', 'left']);
+function composeEventHandlers(theirHandler, ourHandler) {
+  return event => {
+    if (typeof theirHandler === 'function') {
+      theirHandler(event);
+    }
+    if (!event.defaultPrevented) {
+      ourHandler(event);
+    }
+  };
+}
 function getViewportSize() {
   if (typeof window === 'undefined') {
     return {
@@ -8831,15 +10106,19 @@ function Tooltip({
   label,
   children,
   className,
-  contentClassName
+  contentClassName,
+  placement = 'top',
+  portal = false
 }) {
   const generatedId = (0,react__WEBPACK_IMPORTED_MODULE_0__.useId)();
   const tooltipId = `cartlane-tooltip-${String(generatedId).replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const triggerRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
   const contentRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
   const frameRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(0);
+  const preferredPlacement = PLACEMENTS.has(placement) ? placement : 'top';
   const [isOpen, setIsOpen] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
   const [isPositioned, setIsPositioned] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
+  const [portalRoot, setPortalRoot] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
   const updatePosition = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
     const trigger = triggerRef.current;
     const content = contentRef.current;
@@ -8851,27 +10130,65 @@ function Tooltip({
     const viewport = getViewportSize();
     const contentWidth = Math.min(contentRect.width || 280, viewport.width - VIEWPORT_GAP * 2);
     const contentHeight = contentRect.height || 44;
-    const triggerCenter = triggerRect.left + triggerRect.width / 2;
-    let placement = 'top';
+    const triggerCenterX = triggerRect.left + triggerRect.width / 2;
+    const triggerCenterY = triggerRect.top + triggerRect.height / 2;
+    let actualPlacement = preferredPlacement;
     let top = triggerRect.top - contentHeight - TOOLTIP_GAP;
-    if (top < VIEWPORT_GAP) {
-      const bottomTop = triggerRect.bottom + TOOLTIP_GAP;
-      if (bottomTop + contentHeight <= viewport.height - VIEWPORT_GAP) {
-        placement = 'bottom';
-        top = bottomTop;
+    let left = triggerCenterX - contentWidth / 2;
+    let arrowLeft = triggerCenterX - left;
+    let arrowTop = triggerCenterY - top;
+    if (preferredPlacement === 'right' || preferredPlacement === 'left') {
+      const rightLeft = triggerRect.right + TOOLTIP_GAP;
+      const leftLeft = triggerRect.left - contentWidth - TOOLTIP_GAP;
+      const canFitRight = rightLeft + contentWidth <= viewport.width - VIEWPORT_GAP;
+      const canFitLeft = leftLeft >= VIEWPORT_GAP;
+      if (preferredPlacement === 'right' && canFitRight) {
+        left = rightLeft;
+      } else if (preferredPlacement === 'left' && canFitLeft) {
+        left = leftLeft;
+      } else if (canFitRight) {
+        actualPlacement = 'right';
+        left = rightLeft;
+      } else if (canFitLeft) {
+        actualPlacement = 'left';
+        left = leftLeft;
       } else {
-        top = VIEWPORT_GAP;
+        actualPlacement = preferredPlacement === 'right' ? 'right' : 'left';
+        left = clamp(preferredPlacement === 'right' ? rightLeft : leftLeft, VIEWPORT_GAP, Math.max(VIEWPORT_GAP, viewport.width - contentWidth - VIEWPORT_GAP));
       }
+      top = clamp(triggerCenterY - contentHeight / 2, VIEWPORT_GAP, Math.max(VIEWPORT_GAP, viewport.height - contentHeight - VIEWPORT_GAP));
+      arrowLeft = actualPlacement === 'right' ? 0 : contentWidth;
+      arrowTop = clamp(triggerCenterY - top, ARROW_GAP, contentHeight - ARROW_GAP);
+    } else {
+      const bottomTop = triggerRect.bottom + TOOLTIP_GAP;
+      if (preferredPlacement === 'bottom') {
+        if (bottomTop + contentHeight <= viewport.height - VIEWPORT_GAP) {
+          actualPlacement = 'bottom';
+          top = bottomTop;
+        } else {
+          actualPlacement = 'top';
+          top = Math.max(VIEWPORT_GAP, top);
+        }
+      } else if (top < VIEWPORT_GAP) {
+        if (bottomTop + contentHeight <= viewport.height - VIEWPORT_GAP) {
+          actualPlacement = 'bottom';
+          top = bottomTop;
+        } else {
+          top = VIEWPORT_GAP;
+        }
+      }
+      const maxLeft = viewport.width - contentWidth - VIEWPORT_GAP;
+      left = clamp(triggerCenterX - contentWidth / 2, VIEWPORT_GAP, Math.max(VIEWPORT_GAP, maxLeft));
+      arrowLeft = clamp(triggerCenterX - left, ARROW_GAP, contentWidth - ARROW_GAP);
+      arrowTop = 0;
     }
-    const maxLeft = viewport.width - contentWidth - VIEWPORT_GAP;
-    const left = clamp(triggerCenter - contentWidth / 2, VIEWPORT_GAP, Math.max(VIEWPORT_GAP, maxLeft));
-    const arrowLeft = clamp(triggerCenter - left, ARROW_GAP, contentWidth - ARROW_GAP);
     content.style.setProperty('--cartlane-tooltip-top', `${Math.round(top)}px`);
     content.style.setProperty('--cartlane-tooltip-left', `${Math.round(left)}px`);
     content.style.setProperty('--cartlane-tooltip-arrow-left', `${Math.round(arrowLeft)}px`);
-    content.setAttribute('data-placement', placement);
+    content.style.setProperty('--cartlane-tooltip-arrow-top', `${Math.round(arrowTop)}px`);
+    content.setAttribute('data-placement', actualPlacement);
     setIsPositioned(true);
-  }, []);
+  }, [preferredPlacement]);
   const schedulePositionUpdate = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
     if (typeof window === 'undefined') {
       return;
@@ -8914,12 +10231,39 @@ function Tooltip({
       window.cancelAnimationFrame(frameRef.current);
     }
   }, []);
+  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+    if (portal && typeof document !== 'undefined') {
+      setPortalRoot(triggerRef.current?.closest('.cartlane-admin-theme') || document.body);
+    }
+  }, [portal]);
   const child = /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.isValidElement)(children) ? /*#__PURE__*/(0,react__WEBPACK_IMPORTED_MODULE_0__.cloneElement)(children, {
-    'aria-describedby': [children.props['aria-describedby'], tooltipId].filter(Boolean).join(' ') || undefined
+    'aria-describedby': [children.props['aria-describedby'], tooltipId].filter(Boolean).join(' ') || undefined,
+    onBlur: composeEventHandlers(children.props.onBlur, event => {
+      if (!triggerRef.current?.contains(event.relatedTarget)) {
+        hideTooltip();
+      }
+    }),
+    onFocus: composeEventHandlers(children.props.onFocus, showTooltip),
+    onKeyDown: composeEventHandlers(children.props.onKeyDown, event => {
+      if (event.key === 'Escape') {
+        hideTooltip();
+      }
+    }),
+    onMouseEnter: composeEventHandlers(children.props.onMouseEnter, showTooltip),
+    onMouseLeave: composeEventHandlers(children.props.onMouseLeave, hideTooltip),
+    onPointerEnter: composeEventHandlers(children.props.onPointerEnter, showTooltip),
+    onPointerLeave: composeEventHandlers(children.props.onPointerLeave, hideTooltip)
   }) : children;
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("span", {
+  const content = /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("span", {
+    ref: contentRef,
+    id: tooltipId,
+    role: "tooltip",
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-tooltip__content', isOpen && 'is-open', isPositioned && 'is-positioned', contentClassName),
+    children: label
+  });
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("span", {
     ref: triggerRef,
-    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-tooltip', isOpen && 'is-open', isPositioned && 'is-positioned', className),
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_2__.cn)('cartlane-tooltip', isOpen && 'is-open', isPositioned && 'is-positioned', className),
     onBlur: event => {
       if (!triggerRef.current?.contains(event.relatedTarget)) {
         hideTooltip();
@@ -8933,22 +10277,18 @@ function Tooltip({
     },
     onMouseEnter: showTooltip,
     onMouseLeave: hideTooltip,
-    children: [child, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("span", {
-      ref: contentRef,
-      id: tooltipId,
-      role: "tooltip",
-      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-tooltip__content', contentClassName),
-      children: label
-    })]
+    onPointerEnter: showTooltip,
+    onPointerLeave: hideTooltip,
+    children: [child, portal && portalRoot ? /*#__PURE__*/(0,react_dom__WEBPACK_IMPORTED_MODULE_1__.createPortal)(content, portalRoot) : content]
   });
 }
 
 /***/ },
 
-/***/ 67959
-/*!**********************************************!*\
-  !*** ./src/js/components/analytics/utils.js ***!
-  \**********************************************/
+/***/ 86523
+/*!*****************************************************!*\
+  !*** ./src/js/components/analytics/shared/utils.js ***!
+  \*****************************************************/
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
@@ -8970,8 +10310,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   ratio: () => (/* binding */ ratio),
 /* harmony export */   sprintfSafe: () => (/* binding */ sprintfSafe)
 /* harmony export */ });
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
-/* harmony import */ var _lib_numberFormat_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../lib/numberFormat.js */ 85804);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../lib/i18n.js */ 13758);
+/* harmony import */ var _lib_numberFormat_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../../lib/numberFormat.js */ 85804);
 
 
 const cfg = typeof window !== 'undefined' ? window.cartlaneAdmin || {} : {};
@@ -9153,6 +10493,51 @@ function decodeHtmlEntities(value) {
   const el = document.createElement('textarea');
   el.innerHTML = String(value ?? '');
   return el.value.replace(/\u00a0/g, ' ').trim();
+}
+
+/***/ },
+
+/***/ 88403
+/*!******************************************************!*\
+  !*** ./src/js/components/layout/AdminRailLayout.jsx ***!
+  \******************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   AdminRailLayout: () => (/* binding */ AdminRailLayout)
+/* harmony export */ });
+/* harmony import */ var _css_components_admin_rail_layout_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../../css/components/admin-rail-layout.css */ 88081);
+/* harmony import */ var _lib_utils_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../lib/utils.js */ 29629);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
+
+
+const RAIL_VARIANTS = new Set(['insight', 'preview']);
+function AdminRailLayout({
+  children,
+  rail,
+  ariaLabel,
+  className,
+  contentClassName,
+  railClassName,
+  railVariant = 'insight'
+}) {
+  const variant = RAIL_VARIANTS.has(railVariant) ? railVariant : 'insight';
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("section", {
+    className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-admin-rail-container', className),
+    "aria-label": ariaLabel,
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
+      className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-admin-rail-layout', !rail && 'is-single'),
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+        className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-admin-rail-layout__content', contentClassName),
+        children: children
+      }), rail ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+        className: (0,_lib_utils_js__WEBPACK_IMPORTED_MODULE_1__.cn)('cartlane-admin-rail-layout__rail', `is-${variant}`, railClassName),
+        children: rail
+      }) : null]
+    })
+  });
 }
 
 /***/ },
@@ -9817,6 +11202,262 @@ function RuleSummary({
 
 /***/ },
 
+/***/ 31929
+/*!**********************************************!*\
+  !*** ./src/js/components/upgrade/context.js ***!
+  \**********************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   DEFAULT_UPGRADE_CONTEXT: () => (/* binding */ DEFAULT_UPGRADE_CONTEXT),
+/* harmony export */   buildUpgradePath: () => (/* binding */ buildUpgradePath),
+/* harmony export */   normalizeUpgradeFeature: () => (/* binding */ normalizeUpgradeFeature),
+/* harmony export */   resolveUpgradeContext: () => (/* binding */ resolveUpgradeContext),
+/* harmony export */   sanitizeUpgradeReturnPath: () => (/* binding */ sanitizeUpgradeReturnPath)
+/* harmony export */ });
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
+
+const DEFAULT_RETURN_PATH = '/';
+const CONTEXTS = {
+  funnels: {
+    feature: 'funnels',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Funnels', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Build complete post-purchase journeys.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Connect upsells, downsells, targeting rules, and accepted or declined paths without rebuilding your current CartLane setup.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock funnel workflows', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Funnels', 'cartlane'),
+    returnPath: '/funnels',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Post-purchase funnels', 'cartlane')
+  },
+  funnel_builder: {
+    feature: 'funnel_builder',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Funnel Builder', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Turn post-purchase ideas into connected flows.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Design accepted and declined offer paths with authoritative targeting and checkout-safe execution.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock the funnel builder', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Funnel Builder', 'cartlane'),
+    returnPath: '/funnels',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Post-purchase funnels', 'cartlane')
+  },
+  upsells: {
+    feature: 'upsells',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Upsells', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Add one-click offers after checkout.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Create post-purchase upsells and downsells while preserving the original WooCommerce order workflow.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock post-purchase offers', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Upsells', 'cartlane'),
+    returnPath: '/upsells',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Post-purchase funnels', 'cartlane')
+  },
+  smart_offers: {
+    feature: 'smart_offers',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Smart Offers', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Show more relevant offers across the journey.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Use product and cart context to run targeted recommendation campaigns at the moments that matter.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock Smart Offers', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Smart Offers', 'cartlane'),
+    returnPath: '/recommendations',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Smart offers and pricing', 'cartlane')
+  },
+  ab_tests: {
+    feature: 'ab_tests',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('A/B Tests', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Test conversion decisions before rolling them out.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Compare controlled offer variations and use measured acceptance and revenue evidence to choose the stronger experience.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock controlled experiments', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to A/B Tests', 'cartlane'),
+    returnPath: '/ab-tests',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('A/B testing', 'cartlane')
+  },
+  pricing: {
+    feature: 'pricing',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Dynamic Pricing', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Create pricing rules that respond to cart context.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Build targeted discount campaigns with authoritative conditions and repeat-safe WooCommerce totals handling.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock dynamic pricing', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Pricing', 'cartlane'),
+    returnPath: '/pricing',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Smart offers and pricing', 'cartlane')
+  },
+  integrations: {
+    feature: 'integrations',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Payment Integrations', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Validate post-purchase readiness with real store context.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Manage protected provider settings, inspect compatible gateways, and run readiness checks without capturing payment.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock gateway readiness', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Integrations', 'cartlane'),
+    returnPath: '/integrations',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Payment integrations', 'cartlane')
+  },
+  abandoned_cart_recovery: {
+    feature: 'abandoned_cart_recovery',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Recovery Campaigns', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Recover more carts with structured follow-up workflows.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Add sequenced campaigns, advanced targeting, coupon lifecycle controls, and campaign-level attribution to CartLane recovery.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock advanced recovery', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Abandoned Cart', 'cartlane'),
+    returnPath: '/abandoned-cart',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Cart recovery automation', 'cartlane')
+  },
+  analytics_extended_history: {
+    feature: 'analytics_extended_history',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Extended Analytics History', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Review performance across longer decision windows.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Use 30-day, 90-day, and yearly ranges to compare store performance beyond the bounded Free dashboard window.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock extended Analytics history', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Store Performance', 'cartlane'),
+    returnPath: '/',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Analytics history and export', 'cartlane')
+  },
+  analytics_intelligence: {
+    feature: 'analytics_intelligence',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Revenue Intelligence', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Turn revenue signals into clear next actions.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Prioritize evidence-backed opportunities, review dimension health, and model measured revenue scenarios.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock revenue intelligence', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Revenue Analytics', 'cartlane'),
+    returnPath: '/analytics?section=revenue',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Customer and event intelligence', 'cartlane')
+  },
+  analytics_forecast: {
+    feature: 'analytics_forecast',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Revenue Forecast', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Model measured revenue scenarios with confidence.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Use bounded evidence and explicit assumptions to understand the potential impact of checkout, offer, recovery, and AOV improvements.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock revenue forecasting', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Revenue Analytics', 'cartlane'),
+    returnPath: '/analytics?section=revenue',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Customer and event intelligence', 'cartlane')
+  },
+  analytics_offer_intelligence: {
+    feature: 'analytics_offer_intelligence',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Offer Intelligence', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('See which offers create measurable revenue.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Compare offer-level acceptance, attribution, and needs-attention evidence across CartLane growth modules.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock offer intelligence', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Offer Analytics', 'cartlane'),
+    returnPath: '/analytics?section=offers',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Customer and event intelligence', 'cartlane')
+  },
+  analytics_segments: {
+    feature: 'analytics_segments',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Customer Segments', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Understand the customer groups behind your revenue.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Compare privacy-safe cohorts, movement across periods, and segment-specific event evidence without exposing customer membership.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock customer segments', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Customer Analytics', 'cartlane'),
+    returnPath: '/analytics?section=customers',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Customer and event intelligence', 'cartlane')
+  },
+  analytics_timeline: {
+    feature: 'analytics_timeline',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Store Activity', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Connect store changes to revenue movement.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Review retained operational history, category filters, and correlated configuration evidence in one timeline.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock complete store activity', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Store Activity', 'cartlane'),
+    returnPath: '/analytics?section=activity',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Customer and event intelligence', 'cartlane')
+  },
+  analytics_event_investigation: {
+    feature: 'analytics_event_investigation',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Event Intelligence', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Investigate the journey behind every conversion event.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Use complete history, advanced filters, similar sessions, and related records to understand what happened before and after an event.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock event intelligence', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Analytics Events', 'cartlane'),
+    returnPath: '/analytics/events',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Customer and event intelligence', 'cartlane')
+  },
+  analytics_event_export: {
+    feature: 'analytics_event_export',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Analytics Export', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Work with complete Analytics history.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Filter retained event data, paginate complete results, and export bounded CSV reports for deeper operational review.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock complete event history', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Analytics Events', 'cartlane'),
+    returnPath: '/analytics/events',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Analytics history and export', 'cartlane')
+  },
+  checkout: {
+    feature: 'checkout',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Checkout Styles', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock the complete CartLane design system.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Use premium checkout presets alongside advanced funnels, offers, recovery workflows, and Analytics.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock premium checkout styles', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Checkout', 'cartlane'),
+    returnPath: '/checkout',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Side cart and checkout', 'cartlane')
+  },
+  order_bumps: {
+    feature: 'order_bumps',
+    sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Order Bumps', 'cartlane'),
+    title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Scale beyond two active order bumps.', 'cartlane'),
+    description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Run unlimited order-bump campaigns and connect them with post-purchase offers, testing, and advanced reporting.', 'cartlane'),
+    actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock unlimited order bumps', 'cartlane'),
+    returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to Order Bumps', 'cartlane'),
+    returnPath: '/order-bumps',
+    comparisonCapability: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Order bumps', 'cartlane')
+  }
+};
+const DEFAULT_UPGRADE_CONTEXT = {
+  feature: 'pro',
+  sourceLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('CartLane Free', 'cartlane'),
+  title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Unlock the complete revenue workflow.', 'cartlane'),
+  description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Build post-purchase funnels, test offers, recover abandoned carts, and understand what converts without replacing your current CartLane setup.', 'cartlane'),
+  actionLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Upgrade to CartLane Pro', 'cartlane'),
+  returnLabel: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Back to CartLane', 'cartlane'),
+  returnPath: DEFAULT_RETURN_PATH,
+  comparisonCapability: ''
+};
+function normalizeUpgradeFeature(feature) {
+  const key = String(feature || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_').replace(/-+/g, '_');
+  const aliases = {
+    recommendations: 'smart_offers',
+    smartoffers: 'smart_offers',
+    abtests: 'ab_tests',
+    funnelbuilder: 'funnel_builder',
+    analytics_events: 'analytics_event_investigation',
+    analytics_customers: 'analytics_segments',
+    analytics_offers: 'analytics_offer_intelligence'
+  };
+  return aliases[key] || key || 'pro';
+}
+function hasUnsafeReturnPathCharacter(path) {
+  for (let index = 0; index < path.length; index += 1) {
+    const characterCode = path.charCodeAt(index);
+    if ('\\' === path[index] || characterCode <= 31 || 127 === characterCode) {
+      return true;
+    }
+  }
+  return false;
+}
+function sanitizeUpgradeReturnPath(value, fallback = DEFAULT_RETURN_PATH) {
+  const path = String(value || '').trim();
+  const safeFallback = String(fallback || DEFAULT_RETURN_PATH).startsWith('/') ? fallback : DEFAULT_RETURN_PATH;
+  if (!path || path.length > 240 || !path.startsWith('/') || path.startsWith('//') || hasUnsafeReturnPathCharacter(path)) {
+    return safeFallback;
+  }
+  return path;
+}
+function resolveUpgradeContext(feature, returnPath = '') {
+  const key = normalizeUpgradeFeature(feature);
+  const context = CONTEXTS[key] || DEFAULT_UPGRADE_CONTEXT;
+  return {
+    ...context,
+    feature: context.feature || key,
+    returnPath: sanitizeUpgradeReturnPath(returnPath, context.returnPath)
+  };
+}
+function buildUpgradePath(feature, returnPath = '') {
+  const context = resolveUpgradeContext(feature, returnPath);
+  const query = [`feature=${encodeURIComponent(context.feature)}`, `from=${encodeURIComponent(context.returnPath)}`];
+  return `/upgrade?${query.join('&')}`;
+}
+
+/***/ },
+
 /***/ 92286
 /*!**********************************!*\
   !*** ./src/js/lib/adminTheme.js ***!
@@ -9826,13 +11467,18 @@ function RuleSummary({
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   ADMIN_COLOR_PRESETS: () => (/* binding */ ADMIN_COLOR_PRESETS),
+/* harmony export */   ADMIN_FONT_PRESETS: () => (/* binding */ ADMIN_FONT_PRESETS),
 /* harmony export */   DEFAULT_ADMIN_COLOR_PRESET: () => (/* binding */ DEFAULT_ADMIN_COLOR_PRESET),
+/* harmony export */   DEFAULT_ADMIN_FONT_PRESET: () => (/* binding */ DEFAULT_ADMIN_FONT_PRESET),
 /* harmony export */   getAdminColorPreset: () => (/* binding */ getAdminColorPreset),
-/* harmony export */   normalizeAdminColorPreset: () => (/* binding */ normalizeAdminColorPreset)
+/* harmony export */   getAdminFontPreset: () => (/* binding */ getAdminFontPreset),
+/* harmony export */   normalizeAdminColorPreset: () => (/* binding */ normalizeAdminColorPreset),
+/* harmony export */   normalizeAdminFontPreset: () => (/* binding */ normalizeAdminFontPreset)
 /* harmony export */ });
 /* harmony import */ var _i18n_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./i18n.js */ 13758);
 
 const DEFAULT_ADMIN_COLOR_PRESET = 'emerald';
+const DEFAULT_ADMIN_FONT_PRESET = 'editorial';
 const ADMIN_COLOR_PRESETS = [{
   value: 'emerald',
   label: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Balanced Emerald', 'cartlane'),
@@ -9859,12 +11505,41 @@ const ADMIN_COLOR_PRESETS = [{
   description: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Controlled rose accent for a more energetic admin tone.', 'cartlane'),
   swatches: ['bg-rose-600', 'bg-rose-400', 'bg-rose-100']
 }];
+const ADMIN_FONT_PRESETS = [{
+  value: 'editorial',
+  label: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Editorial', 'cartlane'),
+  description: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Fraunces headings with Inter interface text and mono data.', 'cartlane'),
+  headingSample: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Revenue overview', 'cartlane'),
+  bodySample: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Clear hierarchy with a premium editorial voice.', 'cartlane'),
+  dataSample: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('$48,240', 'cartlane')
+}, {
+  value: 'modern',
+  label: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Modern Sans', 'cartlane'),
+  description: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Inter across headings and interface text with mono data.', 'cartlane'),
+  headingSample: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Revenue overview', 'cartlane'),
+  bodySample: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('A clean SaaS-style hierarchy for focused admin work.', 'cartlane'),
+  dataSample: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('$48,240', 'cartlane')
+}, {
+  value: 'system',
+  label: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('System Classic', 'cartlane'),
+  description: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Native interface fonts with classic serif headings and system mono data.', 'cartlane'),
+  headingSample: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Revenue overview', 'cartlane'),
+  bodySample: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('Familiar interface text paired with a classic serif heading.', 'cartlane'),
+  dataSample: (0,_i18n_js__WEBPACK_IMPORTED_MODULE_0__.__)('$48,240', 'cartlane')
+}];
 function normalizeAdminColorPreset(value) {
   return ADMIN_COLOR_PRESETS.some(preset => preset.value === value) ? value : DEFAULT_ADMIN_COLOR_PRESET;
 }
 function getAdminColorPreset(value) {
   const presetValue = normalizeAdminColorPreset(value);
   return ADMIN_COLOR_PRESETS.find(preset => preset.value === presetValue) || ADMIN_COLOR_PRESETS[0];
+}
+function normalizeAdminFontPreset(value) {
+  return ADMIN_FONT_PRESETS.some(preset => preset.value === value) ? value : DEFAULT_ADMIN_FONT_PRESET;
+}
+function getAdminFontPreset(value) {
+  const presetValue = normalizeAdminFontPreset(value);
+  return ADMIN_FONT_PRESETS.find(preset => preset.value === presetValue) || ADMIN_FONT_PRESETS[0];
 }
 
 /***/ },
@@ -9949,21 +11624,10 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   normalizeFeatureKey: () => (/* binding */ normalizeFeatureKey),
 /* harmony export */   useProAccess: () => (/* binding */ useProAccess)
 /* harmony export */ });
-/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ 41594);
-/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
-/* harmony import */ var _tanstack_react_query__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @tanstack/react-query */ 97286);
-/* harmony import */ var _api_index_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../api/index.js */ 60107);
-
-
-
 const cfg = window.cartlaneAdmin || {};
-const ACTIVE_PRO_STATUSES = new Set(['valid', 'grace_period']);
-function hasActiveProAccess(license) {
-  if (!license) {
-    return Boolean(cfg.isPro);
-  }
-  const status = String(license?.status || 'inactive');
-  return Boolean(license?.runtime_access || license?.is_active) && ACTIVE_PRO_STATUSES.has(status);
+const FEATURE_MODES = new Set(['free', 'limited', 'pro']);
+function hasActiveProAccess() {
+  return Boolean(cfg.isPro);
 }
 function normalizeFeatureKey(feature) {
   const key = String(feature || 'pro').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_').replace(/-+/g, '_');
@@ -9982,44 +11646,66 @@ function normalizeFeatureKey(feature) {
 function localizedFeatureMap() {
   return cfg.features && typeof cfg.features === 'object' ? cfg.features : {};
 }
-function getFeatureAccess(feature = 'pro', license = null) {
+function normalizeMode(localized = {}) {
+  const rawMode = String(localized.mode || localized.plan || '').toLowerCase();
+  if (FEATURE_MODES.has(rawMode)) {
+    return rawMode;
+  }
+  return localized.requiresPro ? 'pro' : 'free';
+}
+function normalizeNumericMap(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+  return Object.entries(value).reduce((result, [key, item]) => {
+    const number = Number(item);
+    if (Number.isFinite(number) && number >= 0) {
+      result[key] = number;
+    }
+    return result;
+  }, {});
+}
+function normalizeCapabilities(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+  return Object.entries(value).reduce((result, [key, allowed]) => {
+    result[key] = Boolean(allowed);
+    return result;
+  }, {});
+}
+function getFeatureAccess(feature = 'pro') {
   const key = normalizeFeatureKey(feature);
   const featureMap = localizedFeatureMap();
   const localized = featureMap[key] || featureMap.pro || {};
-  const requiresPro = localized.requiresPro !== undefined ? Boolean(localized.requiresPro) : String(localized.plan || 'pro') === 'pro';
-  const proActive = hasActiveProAccess(license);
-  const available = requiresPro ? proActive : true;
+  const mode = normalizeMode(localized);
+  const requiresPro = mode === 'pro';
+  const proActive = hasActiveProAccess();
+  const available = requiresPro ? proActive : localized.available !== false;
   return {
     key,
-    plan: requiresPro ? 'pro' : 'free',
+    mode,
+    plan: mode,
+    limited: mode === 'limited',
     requiresPro,
     available,
+    proUnlocked: proActive,
     isPro: proActive,
     isProInstalled: Boolean(cfg.isProInstalled),
-    upgradeUrl: localized.upgradeUrl || cfg.upgradeUrl || 'https://cartlane.tophivetheme.com/',
+    limits: normalizeNumericMap(localized.limits),
+    usage: normalizeNumericMap(localized.usage),
+    capabilities: normalizeCapabilities(localized.capabilities),
+    upgradeUrl: localized.upgradeUrl || cfg.upgradeUrl || 'https://cartlane.tophive.dev/',
     message: localized.message || ''
   };
 }
 function useProAccess(feature = 'pro') {
-  const shouldCheckLicense = Boolean(cfg.isProInstalled || cfg.isPro);
-  const {
-    data: license
-  } = (0,_tanstack_react_query__WEBPACK_IMPORTED_MODULE_1__.useQuery)({
-    queryKey: ['pro-license'],
-    queryFn: _api_index_js__WEBPACK_IMPORTED_MODULE_2__.api.getProLicense,
-    enabled: shouldCheckLicense,
-    staleTime: 20_000,
-    gcTime: 5 * 60_000,
-    retry: false
-  });
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    const access = getFeatureAccess(feature, license);
-    return {
-      ...access,
-      canUseFeature: access.available,
-      isPro: access.isPro
-    };
-  }, [feature, license]);
+  const access = getFeatureAccess(feature);
+  return {
+    ...access,
+    canUseFeature: access.available,
+    isPro: access.isPro
+  };
 }
 
 /***/ },
@@ -10139,6 +11825,18 @@ var getNonce = function () {
     // removed by dead control flow
 
 };
+
+
+/***/ },
+
+/***/ 88081
+/*!**************************************************!*\
+  !*** ./src/css/components/admin-rail-layout.css ***!
+  \**************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+// extracted by mini-css-extract-plugin
 
 
 /***/ },
@@ -10912,7 +12610,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react_router__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! react-router */ 47767);
 /* harmony import */ var react_router__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! @remix-run/router */ 45588);
 /**
- * React Router DOM v6.30.4
+ * React Router DOM v6.30.6
  *
  * Copyright (c) Remix Software Inc.
  *
@@ -12434,7 +14132,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var _remix_run_router__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @remix-run/router */ 45588);
 /**
- * React Router v6.30.4
+ * React Router v6.30.6
  *
  * Copyright (c) Remix Software Inc.
  *
@@ -15903,7 +17601,7 @@ function createCollection(name) {
 }
 
 // src/collection.tsx
-
+;
 
 
 
@@ -16214,7 +17912,7 @@ function toSafeInteger(number) {
 }
 
 // src/collection.tsx
-
+;
 function createCollection2(name) {
   const PROVIDER_NAME = name + "CollectionProvider";
   const [createCollectionContext, createCollectionScope] = (0,_radix_ui_react_context__WEBPACK_IMPORTED_MODULE_1__.createContextScope)(PROVIDER_NAME);
@@ -18864,7 +20562,7 @@ function isFunction(value) {
 }
 
 // src/use-controllable-state-reducer.tsx
-
+;
 
 var SYNC_STATE = Symbol("RADIX:SYNC_STATE");
 function useControllableStateReducer(reducer, userArgs, initialArg, init) {
@@ -24223,6 +25921,42 @@ const Activity = (0,_createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__["default"
 
 /***/ },
 
+/***/ 55062
+/*!**********************************************************************!*\
+  !*** ./node_modules/lucide-react/dist/esm/icons/archive-restore.mjs ***!
+  \**********************************************************************/
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   __iconNode: () => (/* binding */ __iconNode),
+/* harmony export */   "default": () => (/* binding */ ArchiveRestore)
+/* harmony export */ });
+/* harmony import */ var _createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../createLucideIcon.mjs */ 80833);
+/**
+ * @license lucide-react v1.21.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+
+const __iconNode = [
+  ["rect", { width: "20", height: "5", x: "2", y: "3", rx: "1", key: "1wp1u1" }],
+  ["path", { d: "M4 8v11a2 2 0 0 0 2 2h2", key: "tvwodi" }],
+  ["path", { d: "M20 8v11a2 2 0 0 1-2 2h-2", key: "1gkqxj" }],
+  ["path", { d: "m9 15 3-3 3 3", key: "1pd0qc" }],
+  ["path", { d: "M12 12v9", key: "192myk" }]
+];
+const ArchiveRestore = (0,_createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__["default"])("archive-restore", __iconNode);
+
+
+//# sourceMappingURL=archive-restore.mjs.map
+
+
+/***/ },
+
 /***/ 92624
 /*!********************************************************************!*\
   !*** ./node_modules/lucide-react/dist/esm/icons/badge-percent.mjs ***!
@@ -24260,47 +25994,6 @@ const BadgePercent = (0,_createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__["defa
 
 
 //# sourceMappingURL=badge-percent.mjs.map
-
-
-/***/ },
-
-/***/ 25079
-/*!****************************************************************!*\
-  !*** ./node_modules/lucide-react/dist/esm/icons/bell-ring.mjs ***!
-  \****************************************************************/
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   __iconNode: () => (/* binding */ __iconNode),
-/* harmony export */   "default": () => (/* binding */ BellRing)
-/* harmony export */ });
-/* harmony import */ var _createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../createLucideIcon.mjs */ 80833);
-/**
- * @license lucide-react v1.21.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-
-const __iconNode = [
-  ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
-  ["path", { d: "M22 8c0-2.3-.8-4.3-2-6", key: "5bb3ad" }],
-  [
-    "path",
-    {
-      d: "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
-      key: "11g9vi"
-    }
-  ],
-  ["path", { d: "M4 2C2.8 3.7 2 5.7 2 8", key: "tap9e0" }]
-];
-const BellRing = (0,_createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__["default"])("bell-ring", __iconNode);
-
-
-//# sourceMappingURL=bell-ring.mjs.map
 
 
 /***/ },
@@ -24396,72 +26089,6 @@ const ChevronDown = (0,_createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__["defau
 
 
 //# sourceMappingURL=chevron-down.mjs.map
-
-
-/***/ },
-
-/***/ 17102
-/*!**************************************************************************!*\
-  !*** ./node_modules/lucide-react/dist/esm/icons/chevrons-left-right.mjs ***!
-  \**************************************************************************/
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   __iconNode: () => (/* binding */ __iconNode),
-/* harmony export */   "default": () => (/* binding */ ChevronsLeftRight)
-/* harmony export */ });
-/* harmony import */ var _createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../createLucideIcon.mjs */ 80833);
-/**
- * @license lucide-react v1.21.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-
-const __iconNode = [
-  ["path", { d: "m9 7-5 5 5 5", key: "j5w590" }],
-  ["path", { d: "m15 7 5 5-5 5", key: "1bl6da" }]
-];
-const ChevronsLeftRight = (0,_createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__["default"])("chevrons-left-right", __iconNode);
-
-
-//# sourceMappingURL=chevrons-left-right.mjs.map
-
-
-/***/ },
-
-/***/ 62624
-/*!**************************************************************************!*\
-  !*** ./node_modules/lucide-react/dist/esm/icons/chevrons-right-left.mjs ***!
-  \**************************************************************************/
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   __iconNode: () => (/* binding */ __iconNode),
-/* harmony export */   "default": () => (/* binding */ ChevronsRightLeft)
-/* harmony export */ });
-/* harmony import */ var _createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../createLucideIcon.mjs */ 80833);
-/**
- * @license lucide-react v1.21.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-
-const __iconNode = [
-  ["path", { d: "m20 17-5-5 5-5", key: "30x0n2" }],
-  ["path", { d: "m4 17 5-5-5-5", key: "16spf4" }]
-];
-const ChevronsRightLeft = (0,_createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__["default"])("chevrons-right-left", __iconNode);
-
-
-//# sourceMappingURL=chevrons-right-left.mjs.map
 
 
 /***/ },
@@ -24567,6 +26194,49 @@ const CircleX = (0,_createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__["default"]
 
 /***/ },
 
+/***/ 64228
+/*!*********************************************************************!*\
+  !*** ./node_modules/lucide-react/dist/esm/icons/clipboard-list.mjs ***!
+  \*********************************************************************/
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   __iconNode: () => (/* binding */ __iconNode),
+/* harmony export */   "default": () => (/* binding */ ClipboardList)
+/* harmony export */ });
+/* harmony import */ var _createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../createLucideIcon.mjs */ 80833);
+/**
+ * @license lucide-react v1.21.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+
+const __iconNode = [
+  ["rect", { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1", key: "tgr4d6" }],
+  [
+    "path",
+    {
+      d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
+      key: "116196"
+    }
+  ],
+  ["path", { d: "M12 11h4", key: "1jrz19" }],
+  ["path", { d: "M12 16h4", key: "n85exb" }],
+  ["path", { d: "M8 11h.01", key: "1dfujw" }],
+  ["path", { d: "M8 16h.01", key: "18s6g9" }]
+];
+const ClipboardList = (0,_createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__["default"])("clipboard-list", __iconNode);
+
+
+//# sourceMappingURL=clipboard-list.mjs.map
+
+
+/***/ },
+
 /***/ 93979
 /*!******************************************************************!*\
   !*** ./node_modules/lucide-react/dist/esm/icons/credit-card.mjs ***!
@@ -24596,6 +26266,40 @@ const CreditCard = (0,_createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__["defaul
 
 
 //# sourceMappingURL=credit-card.mjs.map
+
+
+/***/ },
+
+/***/ 30166
+/*!***************************************************************!*\
+  !*** ./node_modules/lucide-react/dist/esm/icons/ellipsis.mjs ***!
+  \***************************************************************/
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   __iconNode: () => (/* binding */ __iconNode),
+/* harmony export */   "default": () => (/* binding */ Ellipsis)
+/* harmony export */ });
+/* harmony import */ var _createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../createLucideIcon.mjs */ 80833);
+/**
+ * @license lucide-react v1.21.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+
+const __iconNode = [
+  ["circle", { cx: "12", cy: "12", r: "1", key: "41hilf" }],
+  ["circle", { cx: "19", cy: "12", r: "1", key: "1wjl8i" }],
+  ["circle", { cx: "5", cy: "12", r: "1", key: "1pcz8c" }]
+];
+const Ellipsis = (0,_createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__["default"])("ellipsis", __iconNode);
+
+
+//# sourceMappingURL=ellipsis.mjs.map
 
 
 /***/ },
@@ -24670,45 +26374,6 @@ const Info = (0,_createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__["default"])("
 
 
 //# sourceMappingURL=info.mjs.map
-
-
-/***/ },
-
-/***/ 19663
-/*!****************************************************************!*\
-  !*** ./node_modules/lucide-react/dist/esm/icons/key-round.mjs ***!
-  \****************************************************************/
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   __iconNode: () => (/* binding */ __iconNode),
-/* harmony export */   "default": () => (/* binding */ KeyRound)
-/* harmony export */ });
-/* harmony import */ var _createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../createLucideIcon.mjs */ 80833);
-/**
- * @license lucide-react v1.21.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-
-const __iconNode = [
-  [
-    "path",
-    {
-      d: "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z",
-      key: "1s6t7t"
-    }
-  ],
-  ["circle", { cx: "16.5", cy: "7.5", r: ".5", fill: "currentColor", key: "w0ekpg" }]
-];
-const KeyRound = (0,_createLucideIcon_mjs__WEBPACK_IMPORTED_MODULE_0__["default"])("key-round", __iconNode);
-
-
-//# sourceMappingURL=key-round.mjs.map
 
 
 /***/ },
@@ -29290,20 +30955,18 @@ function __rewriteRelativeImportExtension(path, preserveJsx) {
 /******/ 	
 /************************************************************************/
 /******/ 	/* webpack/runtime/compat get default export */
-/******/ 	(() => {
-/******/ 		// getDefaultExport function for compatibility with non-harmony modules
-/******/ 		__webpack_require__.n = (module) => {
-/******/ 			const getter = module && module.__esModule ?
-/******/ 				() => (module['default']) :
-/******/ 				() => (module);
-/******/ 			__webpack_require__.d(getter, { a: getter });
-/******/ 			return getter;
-/******/ 		};
-/******/ 	})();
+/******/ 	// getDefaultExport function for compatibility with non-harmony modules
+/******/ 	__webpack_require__.n = (module) => {
+/******/ 		const getter = module && module.__esModule ?
+/******/ 			() => (module['default']) :
+/******/ 			() => (module);
+/******/ 		__webpack_require__.d(getter, { a: getter });
+/******/ 		return getter;
+/******/ 	};
 /******/ 	
 /******/ 	/* webpack/runtime/create fake namespace object */
 /******/ 	(() => {
-/******/ 		const getProto = Object.getPrototypeOf ? (obj) => (Object.getPrototypeOf(obj)) : (obj) => (obj.__proto__);
+/******/ 		const getProto = Object.getPrototypeOf;
 /******/ 		let leafPrototypes;
 /******/ 		// create a fake namespace object
 /******/ 		// mode & 1: value is a module id, require it
@@ -29332,79 +30995,46 @@ function __rewriteRelativeImportExtension(path, preserveJsx) {
 /******/ 	})();
 /******/ 	
 /******/ 	/* webpack/runtime/define property getters */
-/******/ 	(() => {
-/******/ 		// define getter/value functions for harmony exports
-/******/ 		__webpack_require__.d = (exports, definition) => {
-/******/ 			if(Array.isArray(definition)) {
-/******/ 				var i = 0;
-/******/ 				while(i < definition.length) {
-/******/ 					var key = definition[i++];
-/******/ 					var binding = definition[i++];
-/******/ 					if(!__webpack_require__.o(exports, key)) {
-/******/ 						if(binding === 0) {
-/******/ 							Object.defineProperty(exports, key, { enumerable: true, value: definition[i++] });
-/******/ 						} else {
-/******/ 							Object.defineProperty(exports, key, { enumerable: true, get: binding });
-/******/ 						}
-/******/ 					} else if(binding === 0) { i++; }
-/******/ 				}
-/******/ 			} else {
-/******/ 				for(var key in definition) {
-/******/ 					if(__webpack_require__.o(definition, key) && !__webpack_require__.o(exports, key)) {
-/******/ 						Object.defineProperty(exports, key, { enumerable: true, get: definition[key] });
-/******/ 					}
-/******/ 				}
+/******/ 	// define getter/value functions for harmony exports
+/******/ 	__webpack_require__.d = (exports, definition) => {
+/******/ 		for(var key in definition) {
+/******/ 			if(__webpack_require__.o(definition, key) && !__webpack_require__.o(exports, key)) {
+/******/ 				Object.defineProperty(exports, key, { enumerable: true, get: definition[key] });
 /******/ 			}
-/******/ 		};
-/******/ 	})();
+/******/ 		}
+/******/ 	};
 /******/ 	
 /******/ 	/* webpack/runtime/ensure chunk */
-/******/ 	(() => {
-/******/ 		__webpack_require__.f = {};
-/******/ 		// This file contains only the entry chunk.
-/******/ 		// The chunk loading function for additional chunks
-/******/ 		__webpack_require__.e = (chunkId) => {
-/******/ 			return Promise.all(Object.keys(__webpack_require__.f).reduce((promises, key) => {
-/******/ 				__webpack_require__.f[key](chunkId, promises);
-/******/ 				return promises;
-/******/ 			}, []));
-/******/ 		};
-/******/ 	})();
+/******/ 	__webpack_require__.f = {};
+/******/ 	// This file contains only the entry chunk.
+/******/ 	// The chunk loading function for additional chunks
+/******/ 	__webpack_require__.e = (chunkId) => {
+/******/ 		return Promise.all(Object.keys(__webpack_require__.f).reduce((promises, key) => {
+/******/ 			__webpack_require__.f[key](chunkId, promises);
+/******/ 			return promises;
+/******/ 		}, []));
+/******/ 	};
 /******/ 	
 /******/ 	/* webpack/runtime/get javascript chunk filename */
-/******/ 	(() => {
-/******/ 		// This function allow to reference async chunks
-/******/ 		__webpack_require__.u = (chunkId) => {
-/******/ 			// return url for filenames based on template
-/******/ 			return "" + ({"69":"route-analytics","80":"route-abandoned-cart","149":"route-side-cart","396":"route-settings","465":"route-upgrade","514":"vendor-recharts","588":"analytics-forecast-simulator","617":"route-order-bumps","618":"route-integrations","737":"route-analytics-events","783":"route-checkout","916":"vendor-icons","965":"route-dashboard"}[chunkId] || chunkId) + ".js";
-/******/ 		};
-/******/ 	})();
+/******/ 	// This function allow to reference async chunks
+/******/ 	__webpack_require__.u = (chunkId) => (({"19":"route-pricing","60":"route-onboarding","69":"route-analytics","80":"route-abandoned-cart","149":"route-side-cart","396":"route-settings","465":"route-upgrade","514":"vendor-recharts","617":"route-order-bumps","618":"route-integrations","718":"route-funnels","737":"route-analytics-events","783":"route-checkout","818":"route-smart-offers","916":"vendor-icons","952":"route-orders","965":"route-dashboard"}[chunkId] || chunkId) + ".js");
 /******/ 	
 /******/ 	/* webpack/runtime/get mini-css chunk filename */
-/******/ 	(() => {
-/******/ 		// This function allow to reference async chunks
-/******/ 		__webpack_require__.miniCssF = (chunkId) => {
-/******/ 			// return url for filenames based on template
-/******/ 			return "../css/" + ({"80":"route-abandoned-cart","149":"route-side-cart","396":"route-settings","465":"route-upgrade","617":"route-order-bumps","618":"route-integrations","783":"route-checkout","965":"route-dashboard"}[chunkId] || chunkId) + ".admin-app.css";
-/******/ 		};
-/******/ 	})();
+/******/ 	// This function allow to reference async chunks
+/******/ 	__webpack_require__.miniCssF = (chunkId) => ("../css/" + ({"19":"route-pricing","60":"route-onboarding","69":"route-analytics","80":"route-abandoned-cart","149":"route-side-cart","396":"route-settings","465":"route-upgrade","617":"route-order-bumps","618":"route-integrations","718":"route-funnels","737":"route-analytics-events","783":"route-checkout","818":"route-smart-offers","952":"route-orders","965":"route-dashboard"}[chunkId] || chunkId) + ".admin-app.css");
 /******/ 	
 /******/ 	/* webpack/runtime/global */
-/******/ 	(() => {
-/******/ 		__webpack_require__.g = (function() {
-/******/ 			if (typeof globalThis === 'object') return globalThis;
-/******/ 			try {
-/******/ 				return this || new Function('return this')();
-/******/ 			} catch (e) {
-/******/ 				if (typeof window === 'object') return window;
-/******/ 			}
-/******/ 		})();
+/******/ 	__webpack_require__.g = (function() {
+/******/ 		if (typeof globalThis === 'object') return globalThis;
+/******/ 		try {
+/******/ 			return this || new Function('return this')();
+/******/ 		} catch (e) {
+/******/ 			if (typeof window === 'object') return window;
+/******/ 		}
 /******/ 	})();
 /******/ 	
 /******/ 	/* webpack/runtime/hasOwnProperty shorthand */
-/******/ 	(() => {
-/******/ 		__webpack_require__.o = (obj, prop) => (Object.prototype.hasOwnProperty.call(obj, prop))
-/******/ 	})();
+/******/ 	__webpack_require__.o = (obj, prop) => (Object.prototype.hasOwnProperty.call(obj, prop));
 /******/ 	
 /******/ 	/* webpack/runtime/load script */
 /******/ 	(() => {
@@ -29452,32 +31082,27 @@ function __rewriteRelativeImportExtension(path, preserveJsx) {
 /******/ 	})();
 /******/ 	
 /******/ 	/* webpack/runtime/make namespace object */
-/******/ 	(() => {
-/******/ 		// define __esModule on exports
-/******/ 		__webpack_require__.r = (exports) => {
-/******/ 			if(Symbol.toStringTag) {
-/******/ 				Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
-/******/ 			}
-/******/ 			Object.defineProperty(exports, '__esModule', { value: true });
-/******/ 		};
-/******/ 	})();
+/******/ 	// define __esModule on exports
+/******/ 	__webpack_require__.r = (exports) => {
+/******/ 		Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
+/******/ 		Object.defineProperty(exports, '__esModule', { value: true });
+/******/ 	};
 /******/ 	
 /******/ 	/* webpack/runtime/node module decorator */
-/******/ 	(() => {
-/******/ 		__webpack_require__.nmd = (module) => {
-/******/ 			module.paths = [];
-/******/ 			if (!module.children) module.children = [];
-/******/ 			return module;
-/******/ 		};
-/******/ 	})();
+/******/ 	__webpack_require__.nmd = (module) => {
+/******/ 		module.paths = [];
+/******/ 		if (!module.children) module.children = [];
+/******/ 		return module;
+/******/ 	};
 /******/ 	
 /******/ 	/* webpack/runtime/set anonymous default export name */
-/******/ 	(() => {
-/******/ 		// set .name for anonymous default exports per ES spec
-/******/ 		__webpack_require__.dn = (x) => {
-/******/ 			(Object.getOwnPropertyDescriptor(x, "name") || {}).writable || Object.defineProperty(x, "name", { value: "default", configurable: true });
-/******/ 		};
-/******/ 	})();
+/******/ 	// set .name for anonymous default exports per ES spec
+/******/ 	// skipped when the property is non-configurable (pre-ES2015 engines),
+/******/ 	// where Object.defineProperty would throw
+/******/ 	__webpack_require__.dn = (x) => {
+/******/ 		var descriptor = Object.getOwnPropertyDescriptor(x, "name");
+/******/ 		if (!descriptor || (!descriptor.writable && descriptor.configurable)) Object.defineProperty(x, "name", { value: "default", configurable: true });
+/******/ 	};
 /******/ 	
 /******/ 	/* webpack/runtime/publicPath */
 /******/ 	(() => {
@@ -29491,14 +31116,14 @@ function __rewriteRelativeImportExtension(path, preserveJsx) {
 /******/ 				const scripts = document.getElementsByTagName("script");
 /******/ 				if(scripts.length) {
 /******/ 					let i = scripts.length - 1;
-/******/ 					while (i > -1 && (!scriptUrl || !/^http(s?):/.test(scriptUrl))) scriptUrl = scripts[i--].src;
+/******/ 					while (i > -1 && (!scriptUrl || !/^https?:/.test(scriptUrl))) scriptUrl = scripts[i--].src;
 /******/ 				}
 /******/ 			}
 /******/ 		}
 /******/ 		// When supporting browsers where an automatic publicPath is not supported you must specify an output.publicPath manually via configuration
 /******/ 		// or pass an empty string ("") and set the __webpack_public_path__ variable from your code to use your own logic.
 /******/ 		if (!scriptUrl) throw new Error("Automatic publicPath is not supported in this browser");
-/******/ 		scriptUrl = scriptUrl.replace(/^blob:/, "").replace(/#.*$/, "").replace(/\?.*$/, "").replace(/\/[^\/]+$/, "/");
+/******/ 		scriptUrl = scriptUrl.replace(/^blob:|[?#].*$/g, "").replace(/\/[^/]+$/, "/");
 /******/ 		__webpack_require__.p = scriptUrl;
 /******/ 	})();
 /******/ 	
@@ -29569,7 +31194,7 @@ function __rewriteRelativeImportExtension(path, preserveJsx) {
 /******/ 		};
 /******/ 		
 /******/ 		__webpack_require__.f.miniCss = (chunkId, promises) => {
-/******/ 			var cssChunks = {"80":1,"149":1,"396":1,"465":1,"617":1,"618":1,"629":1,"783":1,"965":1};
+/******/ 			var cssChunks = {"19":1,"60":1,"69":1,"80":1,"149":1,"396":1,"465":1,"617":1,"618":1,"718":1,"737":1,"783":1,"818":1,"900":1,"952":1,"965":1};
 /******/ 			if(installedCssChunks[chunkId]) promises.push(installedCssChunks[chunkId]);
 /******/ 			else if(installedCssChunks[chunkId] !== 0 && cssChunks[chunkId]) {
 /******/ 				promises.push(installedCssChunks[chunkId] = loadStylesheet(chunkId).then(() => {
@@ -29613,8 +31238,6 @@ function __rewriteRelativeImportExtension(path, preserveJsx) {
 /******/ 							const promise = new Promise((resolve, reject) => (installedChunkData = installedChunks[chunkId] = [resolve, reject]));
 /******/ 							promises.push(installedChunkData[2] = promise);
 /******/ 		
-/******/ 							// start chunk loading
-/******/ 							const url = __webpack_require__.p + __webpack_require__.u(chunkId);
 /******/ 							// create error before stack unwound to get useful stacktrace later
 /******/ 							const error = new Error();
 /******/ 							const loadingEnded = (event) => {
@@ -29628,11 +31251,12 @@ function __rewriteRelativeImportExtension(path, preserveJsx) {
 /******/ 										error.name = 'ChunkLoadError';
 /******/ 										error.type = errorType;
 /******/ 										error.request = realSrc;
+/******/ 										error.event = event;
 /******/ 										installedChunkData[1](error);
 /******/ 									}
 /******/ 								}
 /******/ 							};
-/******/ 							__webpack_require__.l(url, loadingEnded, "chunk-" + chunkId, chunkId);
+/******/ 							__webpack_require__.l(__webpack_require__.p + __webpack_require__.u(chunkId), loadingEnded, "chunk-" + chunkId, chunkId);
 /******/ 						}
 /******/ 					}
 /******/ 				}
@@ -29679,9 +31303,7 @@ function __rewriteRelativeImportExtension(path, preserveJsx) {
 /******/ 	})();
 /******/ 	
 /******/ 	/* webpack/runtime/nonce */
-/******/ 	(() => {
-/******/ 		__webpack_require__.nc = undefined;
-/******/ 	})();
+/******/ 	__webpack_require__.nc = undefined;
 /******/ 	
 /************************************************************************/
 let __webpack_exports__ = {};
@@ -29696,9 +31318,13 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react_dom_client__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react-dom/client */ 5338);
 /* harmony import */ var _App__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./App */ 40005);
 /* harmony import */ var _css_globals_css__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../../css/globals.css */ 4137);
-/* harmony import */ var _proRuntime_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./proRuntime.js */ 16735);
-/* harmony import */ var _upgradeNotice_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./upgradeNotice.js */ 29416);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+/* harmony import */ var _components_UI_index_jsx__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../components/UI/index.jsx */ 57692);
+/* harmony import */ var _proRuntime_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./proRuntime.js */ 16735);
+/* harmony import */ var _upgradeNotice_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./upgradeNotice.js */ 29416);
+/* harmony import */ var _components_UI_Layout_jsx__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ../components/UI/Layout.jsx */ 608);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
+
 
 
 
@@ -29707,26 +31333,15 @@ __webpack_require__.r(__webpack_exports__);
 
 
 if (typeof window !== 'undefined' && typeof window.Alert === 'undefined') {
-  window.Alert = function AlertFallback(props) {
-    const type = props && props.type || 'info';
-    const variants = {
-      info: 'border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface-subtle)] text-[color:var(--cartlane-color-text-secondary)]',
-      success: 'cartlane-theme-success-alert',
-      warning: 'border-[color:var(--cartlane-color-warning)] bg-[color:var(--cartlane-color-warning-soft)] text-[color:var(--cartlane-color-warning)]',
-      error: 'border-[color:var(--cartlane-color-danger)] bg-[color:var(--cartlane-color-danger-soft)] text-[color:var(--cartlane-color-danger)]'
-    };
-    const className = `rounded-lg border px-3.5 py-2.5 text-sm ${variants[type] || variants.info} ${props && props.className || ''}`;
-    return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement('div', {
-      className
-    }, props && props.children);
-  };
+  window.Alert = _components_UI_index_jsx__WEBPACK_IMPORTED_MODULE_4__.Alert;
 }
-(0,_upgradeNotice_js__WEBPACK_IMPORTED_MODULE_5__.registerUpgradeNoticeDismissal)();
-(0,_proRuntime_js__WEBPACK_IMPORTED_MODULE_4__.registerProAdminRuntime)();
+;(0,_upgradeNotice_js__WEBPACK_IMPORTED_MODULE_6__.registerUpgradeNoticeDismissal)();
+(0,_proRuntime_js__WEBPACK_IMPORTED_MODULE_5__.registerProAdminRuntime)();
+(0,_components_UI_Layout_jsx__WEBPACK_IMPORTED_MODULE_7__.bootstrapSidebarCollapseState)();
 const container = document.getElementById('cartlane-admin-app');
 if (container) {
   const root = (0,react_dom_client__WEBPACK_IMPORTED_MODULE_1__.createRoot)(container);
-  root.render(/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(_App__WEBPACK_IMPORTED_MODULE_2__["default"], {}));
+  root.render(/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_8__.jsx)(_App__WEBPACK_IMPORTED_MODULE_2__["default"], {}));
 }
 })();
 

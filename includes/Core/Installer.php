@@ -5,41 +5,85 @@ defined( 'ABSPATH' ) || exit;
 
 class Installer {
 
-    private const DB_VERSION = '1.1.3';
+    private const DB_VERSION = '1.1.8';
     private const LEGACY_TOKEN_MIGRATION_HOOK = 'cartlane_migrate_legacy_abandoned_cart_tokens';
     private const LEGACY_TOKEN_MIGRATION_LOCK = 'cartlane_legacy_token_migration_lock';
     private const LEGACY_TOKEN_MIGRATION_COMPLETE = 'cartlane_legacy_token_migration_complete';
     private const LEGACY_TOKEN_MIGRATION_BATCH_SIZE = 250;
+    private const ABANDONED_EMAIL_COPY_VERSION = '2';
 
-    public static function activate(): void {
+    public static function activate( bool $network_wide = false ): void {
+        if ( is_multisite() && $network_wide ) {
+            self::for_each_site( [ self::class, 'activate_site' ] );
+            return;
+        }
+
+        self::activate_site();
+    }
+
+    public static function deactivate( bool $network_wide = false ): void {
+        if ( is_multisite() && $network_wide ) {
+            self::for_each_site( [ self::class, 'deactivate_site' ] );
+            return;
+        }
+
+        self::deactivate_site();
+    }
+
+    public static function initialize_site( \WP_Site $site ): void {
+        if ( ! is_multisite() || ! self::is_network_active() ) {
+            return;
+        }
+
+        self::run_for_site( absint( $site->blog_id ), [ self::class, 'activate_site' ] );
+    }
+
+    private static function activate_site(): void {
+        $fresh_install = false === get_option( 'cartlane_db_version', false );
+
         self::create_tables();
+        self::backfill_recovery_sequence_identity();
         self::set_default_options();
+        Onboarding_State::initialize( $fresh_install );
+        self::migrate_abandoned_cart_email_defaults();
         self::schedule_crons();
         update_option( 'cartlane_version', CARTLANE_VERSION );
         update_option( 'cartlane_db_version', self::DB_VERSION );
         flush_rewrite_rules();
     }
 
-    public static function deactivate(): void {
+    private static function deactivate_site(): void {
         wp_clear_scheduled_hook( 'cartlane_check_abandoned_carts' );
         wp_clear_scheduled_hook( 'cartlane_cleanup_analytics' );
         wp_clear_scheduled_hook( 'cartlane_cleanup_abandoned_carts' );
-        wp_clear_scheduled_hook( 'cartlane_capture_revenue_health_snapshot' );
         wp_clear_scheduled_hook( self::LEGACY_TOKEN_MIGRATION_HOOK );
         delete_option( self::LEGACY_TOKEN_MIGRATION_LOCK );
+        ( new \CartLane\Modules\AbandonedCart\Recovery_Scheduler() )->cancel_all();
         flush_rewrite_rules();
     }
 
     public static function maybe_upgrade(): void {
-        self::set_default_options();
-        self::schedule_crons();
-
         $installed_db      = sanitize_text_field( (string) get_option( 'cartlane_db_version', '0' ) );
         $installed_version = sanitize_text_field( (string) get_option( 'cartlane_version', '' ) );
-        $recorder          = new \CartLane\Modules\Analytics\Store_Timeline_Event_Recorder();
+
+        if ( '0' !== $installed_db
+            && version_compare( $installed_db, '1.1.5', '<' )
+            && false === get_option( 'cartlane_abandon_restore_policy', false ) ) {
+            update_option( 'cartlane_abandon_restore_policy', 'replace', false );
+        }
+
+        self::set_default_options();
+        Onboarding_State::initialize( false );
+        self::migrate_abandoned_cart_email_defaults();
+        self::schedule_crons();
+
+        $recorder          = new \CartLane\Modules\Analytics\Timeline\Recorder();
 
         if ( version_compare( $installed_db, self::DB_VERSION, '<' ) ) {
             self::create_tables();
+            if ( version_compare( $installed_db, '1.1.6', '<' ) ) {
+                self::backfill_recovery_sequence_identity();
+            }
             update_option( 'cartlane_db_version', self::DB_VERSION );
             $recorder->record_internal(
                 'plugin_migration_completed',
@@ -106,7 +150,8 @@ class Installer {
             order_id     BIGINT UNSIGNED DEFAULT NULL,
             session_id   VARCHAR(100),
             user_id      BIGINT UNSIGNED DEFAULT NULL,
-            revenue      DECIMAL(10,2) DEFAULT 0.00,
+            event_key    CHAR(64) DEFAULT NULL,
+            revenue      DECIMAL(20,8) DEFAULT 0.00000000,
             meta         TEXT,
             created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
@@ -117,7 +162,8 @@ class Installer {
             KEY order_created (order_id, created_at, id),
             KEY session_event_created (session_id, event_type, created_at),
             KEY session_created (session_id, created_at, id),
-            KEY user_created (user_id, created_at, id)
+            KEY user_created (user_id, created_at, id),
+            UNIQUE KEY event_key (event_key)
         ) $charset;" );
 
         // 3. Abandoned Carts
@@ -127,13 +173,26 @@ class Installer {
             email           VARCHAR(200),
             phone           VARCHAR(30),
             cart_contents   LONGTEXT,
-            cart_total      DECIMAL(10,2),
-            recovered_revenue DECIMAL(10,2) DEFAULT 0.00,
+            cart_total      DECIMAL(20,8),
+            targeting_context LONGTEXT,
+            recovered_revenue DECIMAL(20,8) DEFAULT NULL,
             currency        VARCHAR(10) DEFAULT 'USD',
             status          VARCHAR(20) DEFAULT 'active',
             recovery_token  VARCHAR(100),
             recovery_token_hash VARCHAR(64) DEFAULT NULL,
+            legacy_recovery_token_hash VARCHAR(64) DEFAULT NULL,
+            recovery_token_version TINYINT UNSIGNED DEFAULT NULL,
+            recovery_token_issued_at DATETIME DEFAULT NULL,
+            recovery_clicked_at DATETIME DEFAULT NULL,
+            recovery_email_step TINYINT UNSIGNED DEFAULT NULL,
+            recovery_attribution_source VARCHAR(32) DEFAULT NULL,
             unsubscribe_token_hash VARCHAR(64) DEFAULT NULL,
+            recovery_cycle BIGINT UNSIGNED NOT NULL DEFAULT 1,
+            recovery_provider_key VARCHAR(50) DEFAULT NULL,
+            recovery_sequence_key VARCHAR(100) DEFAULT NULL,
+            recovery_schedule_status VARCHAR(20) NOT NULL DEFAULT 'idle',
+            recovery_next_step TINYINT UNSIGNED DEFAULT NULL,
+            recovery_next_scheduled_at DATETIME DEFAULT NULL,
             emails_sent     TINYINT DEFAULT 0,
             last_activity   DATETIME,
             recovered_at    DATETIME,
@@ -155,7 +214,9 @@ class Installer {
             KEY email (email),
             KEY recovery_token (recovery_token),
             KEY recovery_token_hash (recovery_token_hash),
+            KEY legacy_recovery_token_hash (legacy_recovery_token_hash),
             KEY unsubscribe_token_hash (unsubscribe_token_hash),
+            KEY recovery_schedule (recovery_schedule_status, recovery_next_scheduled_at),
             KEY last_activity (last_activity),
             KEY session_status (session_key, status),
             KEY status_updated (status, updated_at),
@@ -209,7 +270,7 @@ class Installer {
             offer_type        VARCHAR(20) NOT NULL DEFAULT 'upsell',
             product_id        BIGINT UNSIGNED NOT NULL DEFAULT 0,
             discount_type     VARCHAR(20) NOT NULL DEFAULT 'none',
-            discount_value    DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+            discount_value    DECIMAL(20,8) NOT NULL DEFAULT 0.00000000,
             template          VARCHAR(50) NOT NULL DEFAULT 'classic',
             priority          INT NOT NULL DEFAULT 0,
             trigger_rules     LONGTEXT,
@@ -237,8 +298,8 @@ class Installer {
             customer_id    BIGINT UNSIGNED DEFAULT NULL,
             status         VARCHAR(30) NOT NULL DEFAULT 'viewed',
             currency       VARCHAR(10) NOT NULL DEFAULT '',
-            offered_total  DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-            accepted_total DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+            offered_total  DECIMAL(20,8) NOT NULL DEFAULT 0.00000000,
+            accepted_total DECIMAL(20,8) NOT NULL DEFAULT 0.00000000,
             gateway_id     VARCHAR(100) DEFAULT NULL,
             expires_at     DATETIME NOT NULL,
             accepted_at    DATETIME DEFAULT NULL,
@@ -280,7 +341,7 @@ class Installer {
             status            VARCHAR(20) NOT NULL DEFAULT 'draft',
             rule_type         VARCHAR(50) NOT NULL DEFAULT 'percentage',
             discount_type     VARCHAR(20) NOT NULL DEFAULT 'percentage',
-            discount_value    DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+            discount_value    DECIMAL(20,8) NOT NULL DEFAULT 0.00000000,
             priority          INT NOT NULL DEFAULT 10,
             conditions        LONGTEXT,
             actions           LONGTEXT,
@@ -321,60 +382,6 @@ class Installer {
             KEY priority (priority),
             KEY schedule (start_at, end_at),
             KEY status_placement_priority (status, placement, priority)
-        ) $charset;" );
-
-        // 11. Revenue Health Snapshots
-        dbDelta( "CREATE TABLE {$wpdb->prefix}wcf_revenue_health_snapshots (
-            id                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-            snapshot_date       DATE NOT NULL,
-            period_days         SMALLINT UNSIGNED NOT NULL,
-            score_version       VARCHAR(20) NOT NULL DEFAULT '',
-            overall_score       TINYINT UNSIGNED NOT NULL DEFAULT 0,
-            status              VARCHAR(20) NOT NULL DEFAULT 'collecting',
-            confidence          VARCHAR(20) NOT NULL DEFAULT 'none',
-            weighted_coverage   TINYINT UNSIGNED NOT NULL DEFAULT 0,
-            measured_dimensions SMALLINT UNSIGNED NOT NULL DEFAULT 0,
-            total_dimensions    SMALLINT UNSIGNED NOT NULL DEFAULT 0,
-            dimensions          LONGTEXT NOT NULL,
-            created_at          DATETIME DEFAULT CURRENT_TIMESTAMP,
-            updated_at          DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            PRIMARY KEY (id),
-            UNIQUE KEY snapshot_period_version (snapshot_date, period_days, score_version),
-            KEY period_date (period_days, snapshot_date),
-            KEY score_version (score_version)
-        ) $charset;" );
-
-        // 12. Revenue Opportunities
-        dbDelta( "CREATE TABLE {$wpdb->prefix}wcf_revenue_opportunities (
-            id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-            opportunity_id    VARCHAR(24) NOT NULL,
-            period_days       SMALLINT UNSIGNED NOT NULL,
-            opportunity_key   VARCHAR(100) NOT NULL DEFAULT '',
-            dimension         VARCHAR(50) NOT NULL DEFAULT '',
-            severity          VARCHAR(20) NOT NULL DEFAULT 'info',
-            priority          TINYINT UNSIGNED NOT NULL DEFAULT 0,
-            action_key        VARCHAR(100) NOT NULL DEFAULT '',
-            action_route      VARCHAR(255) NOT NULL DEFAULT '',
-            state             VARCHAR(20) NOT NULL DEFAULT 'open',
-            resolution_status VARCHAR(20) NOT NULL DEFAULT 'unresolved',
-            evidence          LONGTEXT NOT NULL,
-            first_seen_at     DATETIME NOT NULL,
-            last_seen_at      DATETIME NOT NULL,
-            viewed_at         DATETIME DEFAULT NULL,
-            actioned_at       DATETIME DEFAULT NULL,
-            dismissed_at      DATETIME DEFAULT NULL,
-            dismissed_until   DATETIME DEFAULT NULL,
-            dismissal_reason  VARCHAR(50) NOT NULL DEFAULT '',
-            dismissed_by      BIGINT UNSIGNED DEFAULT NULL,
-            resolved_at       DATETIME DEFAULT NULL,
-            reopened_at       DATETIME DEFAULT NULL,
-            created_at        DATETIME DEFAULT CURRENT_TIMESTAMP,
-            updated_at        DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            PRIMARY KEY (id),
-            UNIQUE KEY opportunity_period (opportunity_id, period_days),
-            KEY period_state_updated (period_days, state, updated_at),
-            KEY dismissed_until (dismissed_until),
-            KEY resolution_updated (resolution_status, updated_at)
         ) $charset;" );
 
         self::run_legacy_abandoned_cart_token_migration();
@@ -451,7 +458,7 @@ class Installer {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT id, recovery_token FROM %i WHERE recovery_token IS NOT NULL AND recovery_token != '' ORDER BY id ASC LIMIT %d",
+                "SELECT id, recovery_token, recovery_token_hash, legacy_recovery_token_hash, recovery_token_version FROM %i WHERE recovery_token IS NOT NULL AND recovery_token != '' ORDER BY id ASC LIMIT %d",
                 $table,
                 self::LEGACY_TOKEN_MIGRATION_BATCH_SIZE
             ),
@@ -476,9 +483,18 @@ class Installer {
 
             if ( '' !== $token ) {
                 $token_hash = cartlane_hash_token( $token );
-                $data['recovery_token_hash']    = $token_hash;
+                $is_v2      = absint( $row['recovery_token_version'] ?? 0 ) >= 1;
+
+                if ( $is_v2 ) {
+                    $legacy_hash = sanitize_text_field( (string) ( $row['legacy_recovery_token_hash'] ?? '' ) );
+                    $data['legacy_recovery_token_hash'] = '' !== $legacy_hash ? $legacy_hash : $token_hash;
+                    $formats[] = '%s';
+                } else {
+                    $data['recovery_token_hash'] = $token_hash;
+                    $formats[] = '%s';
+                }
+
                 $data['unsubscribe_token_hash'] = $token_hash;
-                $formats[] = '%s';
                 $formats[] = '%s';
             }
 
@@ -509,6 +525,22 @@ class Installer {
         return null !== $remaining_id;
     }
 
+    private static function backfill_recovery_sequence_identity(): void {
+        global $wpdb;
+
+        // Existing carts and queued Phase 3 actions belong to the fixed Free sequence.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time migration of the plugin-owned recovery table.
+        $wpdb->query(
+            "UPDATE {$wpdb->prefix}wcf_abandoned_carts
+             SET recovery_provider_key = 'free',
+                 recovery_sequence_key = 'free-default'
+             WHERE recovery_provider_key IS NULL
+                OR recovery_provider_key = ''
+                OR recovery_sequence_key IS NULL
+                OR recovery_sequence_key = ''"
+        );
+    }
+
     private static function set_default_options(): void {
         $defaults = [
             'cartlane_side_cart_enabled'         => 'yes',
@@ -519,11 +551,19 @@ class Installer {
             'cartlane_side_cart_accent'          => 'emerald',
             'cartlane_side_cart_open_mode'       => 'always',
             'cartlane_side_cart_visibility'      => 'store_pages',
+            'cartlane_side_cart_position'        => 'right',
+            'cartlane_side_cart_width'           => 'standard',
+            'cartlane_side_cart_show_reward'     => 'yes',
+            'cartlane_side_cart_show_coupon'     => 'yes',
+            'cartlane_side_cart_show_view_cart'  => 'yes',
             'cartlane_checkout_optimized'        => 'yes',
             'cartlane_checkout_multistep'        => 'no',
             'cartlane_checkout_countdown'        => 'no',
             'cartlane_checkout_countdown_mins'   => 15,
             'cartlane_checkout_trust_badges'     => 'yes',
+            'cartlane_checkout_trust_items'      => [ 'secure', 'ssl', 'payment' ],
+            'cartlane_checkout_stock_scarcity'   => 'yes',
+            'cartlane_checkout_stock_threshold'  => 5,
             'cartlane_checkout_color_preset'     => 'sky',
             'cartlane_abandon_enabled'           => 'yes',
             'cartlane_abandon_threshold'         => 30,
@@ -534,12 +574,12 @@ class Installer {
             'cartlane_abandon_coupon_3'          => '',
             'cartlane_abandon_email_from_name'   => '',
             'cartlane_abandon_email_from_email'  => '',
+            'cartlane_abandon_brand_color'        => '#B85C28',
             'cartlane_abandon_retention_days'    => 90,
             'cartlane_abandon_require_marketing_consent' => 'no',
             'cartlane_abandon_capture_phone'     => 'yes',
+            'cartlane_abandon_restore_policy'     => 'ask',
             'cartlane_analytics_retention_days'  => 0,
-            'cartlane_revenue_health_retention_days' => 400,
-            'cartlane_revenue_opportunity_retention_days' => 400,
             'cartlane_keep_data_on_uninstall'    => 'yes',
         ];
 
@@ -548,6 +588,178 @@ class Installer {
                 add_option( $key, $value );
             }
         }
+    }
+
+    private static function migrate_abandoned_cart_email_defaults(): void {
+        if ( self::ABANDONED_EMAIL_COPY_VERSION === (string) get_option( 'cartlane_abandon_email_copy_version', '' ) ) {
+            return;
+        }
+
+        $old_step_2_body = implode( "\n", [
+            cartlane_i18n_text( 'Hi [Customer Name],', 'cartlane' ),
+            '',
+            cartlane_i18n_text( "We noticed you didn't complete your purchase. We want to make it easier with a discount for your cart.", 'cartlane' ),
+            '',
+            '[Cart Items Summary]',
+            '',
+            '[Coupon Code]',
+            '',
+            '[Button: Return to checkout]',
+            '',
+            cartlane_i18n_text( 'The [Store Name] Team', 'cartlane' ),
+        ] );
+        $new_step_2_body = implode( "\n", [
+            cartlane_i18n_text( 'Hi [Customer Name],', 'cartlane' ),
+            '',
+            cartlane_i18n_text( 'Your saved items are still available when stock permits. Return to your cart whenever you are ready to continue checkout.', 'cartlane' ),
+            '',
+            '[Cart Items Summary]',
+            '',
+            '[Coupon Code]',
+            '',
+            '[Button: Return to checkout]',
+            '',
+            cartlane_i18n_text( 'The [Store Name] Team', 'cartlane' ),
+        ] );
+        $old_step_3_body = implode( "\n", [
+            cartlane_i18n_text( 'Hi [Customer Name],', 'cartlane' ),
+            '',
+            cartlane_i18n_text( "Your cart is about to expire. After tonight, we can't guarantee these items will still be available.", 'cartlane' ),
+            '',
+            '[Cart Items Summary]',
+            '',
+            '[Coupon Code]',
+            '',
+            '[Button: Return to checkout]',
+            '',
+            cartlane_i18n_text( 'The [Store Name] Team', 'cartlane' ),
+        ] );
+        $new_step_3_body = implode( "\n", [
+            cartlane_i18n_text( 'Hi [Customer Name],', 'cartlane' ),
+            '',
+            cartlane_i18n_text( 'This is a final reminder about the items you saved at [Store Name]. Availability can change, so return to your cart when you are ready.', 'cartlane' ),
+            '',
+            '[Cart Items Summary]',
+            '',
+            '[Coupon Code]',
+            '',
+            '[Button: Return to checkout]',
+            '',
+            cartlane_i18n_text( 'The [Store Name] Team', 'cartlane' ),
+        ] );
+        $migrations = [
+            'cartlane_abandon_email_2_subject' => [
+                'known'       => [
+                    "Still thinking? Here's a little discount for you",
+                    cartlane_i18n_text( "Still thinking? Here's a little discount for you", 'cartlane' ),
+                ],
+                'replacement' => cartlane_i18n_text( 'A reminder about your saved cart', 'cartlane' ),
+            ],
+            'cartlane_abandon_email_2_preheader' => [
+                'known'       => [
+                    'A saved cart and a small offer are waiting for you.',
+                    cartlane_i18n_text( 'A saved cart and a small offer are waiting for you.', 'cartlane' ),
+                ],
+                'replacement' => cartlane_i18n_text( 'Your saved items are ready when you are.', 'cartlane' ),
+            ],
+            'cartlane_abandon_email_2_body' => [
+                'known'       => [ $old_step_2_body ],
+                'replacement' => $new_step_2_body,
+            ],
+            'cartlane_abandon_email_2_cta' => [
+                'known'       => [
+                    'Claim My Discount Now',
+                    cartlane_i18n_text( 'Claim My Discount Now', 'cartlane' ),
+                ],
+                'replacement' => cartlane_i18n_text( 'Return to My Cart', 'cartlane' ),
+            ],
+            'cartlane_abandon_email_3_subject' => [
+                'known'       => [
+                    'Last chance - your cart expires soon!',
+                    cartlane_i18n_text( 'Last chance - your cart expires soon!', 'cartlane' ),
+                ],
+                'replacement' => cartlane_i18n_text( 'A final reminder about your saved cart', 'cartlane' ),
+            ],
+            'cartlane_abandon_email_3_preheader' => [
+                'known'       => [
+                    'Your saved cart may not be available much longer.',
+                    cartlane_i18n_text( 'Your saved cart may not be available much longer.', 'cartlane' ),
+                ],
+                'replacement' => cartlane_i18n_text( 'Your saved items are still available when stock permits.', 'cartlane' ),
+            ],
+            'cartlane_abandon_email_3_headline' => [
+                'known'       => [
+                    'This is your final reminder.',
+                    cartlane_i18n_text( 'This is your final reminder.', 'cartlane' ),
+                ],
+                'replacement' => cartlane_i18n_text( 'Your saved cart is waiting.', 'cartlane' ),
+            ],
+            'cartlane_abandon_email_3_body' => [
+                'known'       => [ $old_step_3_body ],
+                'replacement' => $new_step_3_body,
+            ],
+            'cartlane_abandon_email_3_cta' => [
+                'known'       => [
+                    'Complete My Order Now',
+                    cartlane_i18n_text( 'Complete My Order Now', 'cartlane' ),
+                ],
+                'replacement' => cartlane_i18n_text( 'Return to My Cart', 'cartlane' ),
+            ],
+        ];
+
+        foreach ( $migrations as $key => $migration ) {
+            $current = get_option( $key, false );
+            if ( false === $current ) {
+                continue;
+            }
+
+            $known_values = array_unique( array_map( 'strval', $migration['known'] ) );
+            if ( in_array( (string) $current, $known_values, true ) ) {
+                update_option( $key, $migration['replacement'], false );
+            }
+        }
+
+        update_option( 'cartlane_abandon_email_copy_version', self::ABANDONED_EMAIL_COPY_VERSION, false );
+    }
+
+    private static function for_each_site( callable $callback ): void {
+        $site_ids = get_sites(
+            [
+                'fields' => 'ids',
+                'number' => 0,
+            ]
+        );
+
+        foreach ( is_array( $site_ids ) ? $site_ids : [] as $site_id ) {
+            self::run_for_site( absint( $site_id ), $callback );
+        }
+    }
+
+    private static function run_for_site( int $site_id, callable $callback ): void {
+        if ( $site_id <= 0 ) {
+            return;
+        }
+
+        $current_site_id = get_current_blog_id();
+        if ( $current_site_id === $site_id ) {
+            $callback();
+            return;
+        }
+
+        switch_to_blog( $site_id );
+        try {
+            $callback();
+        } finally {
+            restore_current_blog();
+        }
+    }
+
+    private static function is_network_active(): bool {
+        if ( ! function_exists( 'is_plugin_active_for_network' ) ) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+
+        return is_plugin_active_for_network( CARTLANE_BASENAME );
     }
 
     private static function schedule_crons(): void {
@@ -559,9 +771,6 @@ class Installer {
         }
         if ( ! wp_next_scheduled( 'cartlane_cleanup_abandoned_carts' ) ) {
             wp_schedule_event( time(), 'daily', 'cartlane_cleanup_abandoned_carts' );
-        }
-        if ( ! wp_next_scheduled( 'cartlane_capture_revenue_health_snapshot' ) ) {
-            wp_schedule_event( time(), 'daily', 'cartlane_capture_revenue_health_snapshot' );
         }
     }
 }

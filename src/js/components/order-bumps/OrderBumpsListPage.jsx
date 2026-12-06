@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
-import { Badge, Button, SearchField, Spinner, StatusBadge } from '../UI/index.jsx';
+import { ArrowLeft, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Badge, Button, CardHeader, FilterToolbar, SearchField, Select, Spinner, StatusBadge } from '../UI/index.jsx';
 import { api } from '../../api/index.js';
 import { __, sprintf } from "../../lib/i18n.js";
 import { TEMPLATES } from "./config.js";
 import { getConditionLabel, getTemplateLabel, scrollAdminContentToTop, toPlainPrice } from "./utils.js";
-import { BumpStat, ToolbarSelect } from "./OrderBumpsShared.jsx";
+import { ActivationPrompt } from "../activation/ActivationPrompt.jsx";
 
-export function OrderBumpsListPage({ onEdit, onNotify }) {
+export function OrderBumpsListPage({ onEdit, onNotify, onReturnToFunnel, returnToFunnelId = 0 }) {
   const qc = useQueryClient();
   const [deleting, setDeleting] = useState(null);
   const [query, setQuery] = useState('');
@@ -43,8 +43,12 @@ export function OrderBumpsListPage({ onEdit, onNotify }) {
   const bumps = useMemo(() => data?.items || [], [data?.items]);
   const limit = Number(data?.limit ?? 0);
   const activeCount = Number(data?.active_count || 0);
-  const inactiveCount = Math.max(0, bumps.length - activeCount);
-  const canAdd = Boolean(data?.can_create ?? (limit === 0 ? true : activeCount < limit));
+  const servingCount = useMemo(
+    () => bumps.filter((bump) => Boolean(bump.status) && !bump.plan_blocked).length,
+    [bumps]
+  );
+  const canCreate = Boolean(data?.can_create ?? true);
+  const canActivate = Boolean(data?.can_activate ?? (limit === 0 ? true : activeCount < limit));
   const hasFilters = Boolean(query.trim() || statusFilter !== 'all' || templateFilter !== 'all');
 
   const visibleBumps = useMemo(() => {
@@ -87,15 +91,42 @@ export function OrderBumpsListPage({ onEdit, onNotify }) {
   }
 
   let addButtonTitle = '';
-  if (!canAdd) {
-    addButtonTitle = limit > 0
-      ? sprintf(
-        /* translators: %d is the active order bump limit. */
-        __("Active bump limit reached (%d).", "cartlane"),
-        limit
-      )
-      : __("Active bump limit reached.", "cartlane");
+  if (canCreate && !canActivate && limit > 0) {
+    addButtonTitle = sprintf(
+      /* translators: %d is the active order bump limit. */
+      __("Active bump limit reached (%d). You can still create an inactive draft.", "cartlane"),
+      limit
+    );
   }
+
+  const librarySummary = !isLoading && !isError && bumps.length > 0 ? (
+    <div className="cartlane-order-bumps-panel__summary cartlane-type-meta-xs">
+      <span>
+        {sprintf(
+          /* translators: %d is the total number of order bumps. */
+          __("%d bumps", "cartlane"),
+          bumps.length
+        )}
+      </span>
+      <span aria-hidden="true">·</span>
+      <span>
+        {sprintf(
+          /* translators: %d is the number of order bumps currently serving customers. */
+          __("%d active", "cartlane"),
+          servingCount
+        )}
+      </span>
+      <span aria-hidden="true">·</span>
+      <span>
+        {limit > 0 ? sprintf(
+          /* translators: 1: used active order bump slots, 2: active order bump limit. */
+          __("%1$d/%2$d slots", "cartlane"),
+          Math.min(servingCount, limit),
+          limit
+        ) : __("Unlimited slots", "cartlane")}
+      </span>
+    </div>
+  ) : null;
 
   let libraryContent;
   if (isLoading) {
@@ -178,7 +209,7 @@ export function OrderBumpsListPage({ onEdit, onNotify }) {
                 </p>
               </div>
               <div className="cartlane-order-bumps-row__actions">
-                <StatusBadge status={bump.status ? 'active' : 'inactive'} size="sm" />
+                <StatusBadge status={bump.plan_blocked ? 'plan_blocked' : (bump.status ? 'active' : 'inactive')} size="sm" />
                 <button
                   type="button"
                   onClick={() => openEditor(bump)}
@@ -206,17 +237,19 @@ export function OrderBumpsListPage({ onEdit, onNotify }) {
   return (
     <div className="cartlane-page-frame cartlane-ac-token-scope cartlane-order-bumps-page">
       <header className="cartlane-order-bumps-hero">
-        <div>
+        <div className="cartlane-order-bumps-hero__leading">
+          {returnToFunnelId > 0 && onReturnToFunnel ? (
+            <Button type="button" variant="ghost" size="sm" onClick={onReturnToFunnel}>
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              {__("Back to funnel", "cartlane")}
+            </Button>
+          ) : null}
           <h1 className="cartlane-order-bumps-title cartlane-type-heading-lg">{__("Order Bumps", "cartlane")}</h1>
-          <p className="cartlane-order-bumps-subtitle cartlane-type-meta-md">
-            {__("Create checkout offers and monitor acceptance.", "cartlane")}
-          </p>
         </div>
         <Button
           type="button"
-          size="lg"
           onClick={() => openEditor({})}
-          disabled={!canAdd}
+          disabled={!canCreate}
           title={addButtonTitle}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -224,81 +257,73 @@ export function OrderBumpsListPage({ onEdit, onNotify }) {
         </Button>
       </header>
 
-      <section className="cartlane-order-bumps-stat-grid" aria-label={__("Order bump summary", "cartlane")}>
-        <BumpStat label={__("Total bumps", "cartlane")} value={bumps.length} tone="total" />
-        <BumpStat label={__("Active", "cartlane")} value={activeCount} accent tone="active" />
-        <BumpStat label={__("Inactive", "cartlane")} value={inactiveCount} tone="inactive" />
-        <BumpStat label={__("Free limit", "cartlane")} value={limit > 0 ? `${activeCount}/${limit}` : __("Unlimited", "cartlane")} tone="limit" />
-      </section>
+      <ActivationPrompt
+        actionLabel={__("Create order bump", "cartlane")}
+        description={__("Choose one relevant product and publish your first checkout offer.", "cartlane")}
+        icon="gift"
+        onAction={() => openEditor({})}
+        promptKey="order_bumps"
+        show={!isLoading && !isError && activeCount === 0}
+        title={__("Create your first checkout offer", "cartlane")}
+      />
 
       <section className="cartlane-order-bumps-panel">
-        <div className="cartlane-order-bumps-panel__header">
-          <h2 className="cartlane-order-bumps-panel__title cartlane-type-heading-sm">{__("Offer library", "cartlane")}</h2>
-          <Badge variant="neutral" rounded="full">
-            {visibleBumps.length} {__("showing", "cartlane")}
-          </Badge>
-        </div>
-
-        <div className="cartlane-order-bumps-toolbar">
-          <SearchField
-            className="cartlane-order-bumps-search"
-            value={query}
-            onChange={setQuery}
-            placeholder={__("Search title, product, or ID", "cartlane")}
-            ariaLabel={__("Search order bumps", "cartlane")}
-            clearable
-          />
-          <div className="cartlane-order-bumps-toolbar__filters">
-            <ToolbarSelect
-              value={statusFilter}
-              onChange={setStatusFilter}
-              ariaLabel={__("Filter order bumps by status", "cartlane")}
-              options={[
-                { value: 'all', label: __("All status", "cartlane") },
-                { value: 'active', label: __("Active", "cartlane") },
-                { value: 'inactive', label: __("Inactive", "cartlane") }
-              ]}
-            />
-            <ToolbarSelect
-              value={templateFilter}
-              onChange={setTemplateFilter}
-              ariaLabel={__("Filter order bumps by template", "cartlane")}
-              options={[
-                { value: 'all', label: __("All templates", "cartlane") },
-                ...TEMPLATES.map((template) => ({ value: template.value, label: template.label }))
-              ]}
-            />
-            {hasFilters && (
-              <Button
-                type="button"
-                variant="secondary"
-                className="cartlane-order-bumps-clear"
-                onClick={resetFilters}
-              >
-                {__("Clear", "cartlane")}
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {!isLoading && !isError && bumps.length > 0 && (
-          <div className="cartlane-order-bumps-library-summary">
-            <div className="cartlane-order-bumps-library-summary__item">
-              <span className="cartlane-order-bumps-summary-dot" aria-hidden="true" />
-              <span>
-                <strong>{activeCount}</strong> {__("active", "cartlane")} · <strong>{inactiveCount}</strong> {__("inactive", "cartlane")}
-              </span>
-            </div>
+        <CardHeader
+          className="cartlane-order-bumps-panel__header"
+          title={__("Bump library", "cartlane")}
+          meta={librarySummary}
+          action={hasFilters ? (
             <Badge variant="neutral" rounded="full">
-              {limit > 0 ? sprintf(
-                /* translators: 1: active order bump count, 2: active order bump limit. */
-                __("%1$d of %2$d active", "cartlane"),
-                activeCount,
-                limit
-              ) : __("Unlimited active bumps", "cartlane")}
+              {visibleBumps.length} {__("showing", "cartlane")}
             </Badge>
-          </div>
-        )}
+          ) : null}
+        />
+
+        <FilterToolbar
+          className="cartlane-order-bumps-toolbar"
+          search={(
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              placeholder={__("Search title, product, or ID", "cartlane")}
+              ariaLabel={__("Search order bumps", "cartlane")}
+              clearable
+            />
+          )}
+          filters={(
+            <>
+              <Select
+                value={statusFilter}
+                onChange={setStatusFilter}
+                aria-label={__("Filter order bumps by status", "cartlane")}
+                options={[
+                  { value: 'all', label: __("All status", "cartlane") },
+                  { value: 'active', label: __("Active", "cartlane") },
+                  { value: 'inactive', label: __("Inactive", "cartlane") }
+                ]}
+              />
+              <Select
+                value={templateFilter}
+                onChange={setTemplateFilter}
+                aria-label={__("Filter order bumps by template", "cartlane")}
+                options={[
+                  { value: 'all', label: __("All templates", "cartlane") },
+                  ...TEMPLATES.map((template) => ({ value: template.value, label: template.label }))
+                ]}
+              />
+            </>
+          )}
+          action={hasFilters ? (
+            <Button
+              type="button"
+              variant="secondary"
+              className="cartlane-order-bumps-clear"
+              onClick={resetFilters}
+            >
+              {__("Clear", "cartlane")}
+            </Button>
+          ) : null}
+        />
 
         {libraryContent}
       </section>

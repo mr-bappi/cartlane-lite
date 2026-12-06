@@ -1,23 +1,31 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/index.js';
 import { __ } from '../lib/i18n.js';
 import { DashboardHeader } from './dashboard/DashboardHeader.jsx';
-import { DashboardRevenueChart } from './dashboard/DashboardRevenueChart.jsx';
-import { DashboardAttention, DashboardRecentOutcomes, DashboardSideStack } from './dashboard/DashboardSideStack.jsx';
-import { DashboardCheckoutJourney, DashboardPerformancePanels } from './dashboard/DashboardOutcomePanels.jsx';
+import { DashboardCardHeader } from './dashboard/DashboardCardHeader.jsx';
+import { DashboardCommandGrid } from './dashboard/DashboardCommandGrid.jsx';
+import { DashboardActivationJourney } from './dashboard/DashboardActivationJourney.jsx';
+import { DashboardFirstValueMilestones } from './dashboard/DashboardFirstValueMilestones.jsx';
+import { DashboardOrdersCard } from './dashboard/DashboardOrdersCard.jsx';
+import { DashboardRevenuePerformance } from './dashboard/DashboardOutcomePanels.jsx';
 import { DashboardStats } from './dashboard/DashboardStats.jsx';
+import { readDashboardOverviewCache, writeDashboardOverviewCache } from './dashboard/cache.js';
 import { errorMessage, getDashboardMetricCards } from './dashboard/utils.js';
 import '../../css/routes/dashboard.css';
 
 export default function Dashboard() {
   const [days, setDays] = useState(7);
+  const queryClient = useQueryClient();
+  const isPro = Boolean(window.cartlaneAdmin?.isPro);
 
   const overviewQuery = useQuery({
     queryKey: ['dashboard', 'overview', days],
     queryFn: () => api.getDashboardOverview(days),
     staleTime: 2 * 60_000,
     gcTime: 15 * 60_000,
+    initialData: () => readDashboardOverviewCache(days),
+    initialDataUpdatedAt: 0,
     placeholderData: (previous) => previous
   });
 
@@ -25,10 +33,58 @@ export default function Dashboard() {
   const effectiveDays = Number.isFinite(Number(overview?.period?.days)) ? Number(overview.period.days) : days;
   const metricCards = getDashboardMetricCards(overview);
   const hasCriticalError = overviewQuery.isError && !overview;
-  const updating = overviewQuery.isFetching && !overviewQuery.isLoading;
-  const showRevenueSeries = overview?.revenue_series?.status && overview.revenue_series.status !== 'unavailable';
-  const showRecentOutcomes = overview?.recent_outcomes?.status && overview.recent_outcomes.status !== 'unavailable';
-  const showSetupChecklist = overview?.setup_state?.status === 'incomplete';
+  const activationJourney = overview?.activation_journey || null;
+  const showActivationJourney = Boolean(activationJourney && activationJourney?.state?.status !== 'complete');
+  const firstValue = activationJourney?.first_value || null;
+  const showFirstValue = Boolean(
+    activationJourney?.state?.status === 'complete'
+    && firstValue?.visible
+    && firstValue?.status !== 'complete'
+  );
+  const revenueRescue = overview?.revenue_rescue || null;
+
+  const rescueAction = useMutation({
+    mutationFn: (action) => api.runRevenueRescueAction(action),
+    onSuccess: (payload) => {
+      const health = payload?.health || null;
+      if (!health) return;
+      queryClient.setQueriesData({ queryKey: ['dashboard', 'overview'] }, (current) => current ? { ...current, revenue_rescue: health } : current);
+    },
+  });
+
+  const rescueAutopilot = useMutation({
+    mutationFn: () => api.applyRevenueRescueAutopilot(),
+    onSuccess: (payload) => {
+      const health = payload?.health || null;
+      if (!health) return;
+      queryClient.setQueriesData({ queryKey: ['dashboard', 'overview'] }, (current) => current ? { ...current, revenue_rescue: health } : current);
+    },
+  });
+
+  const rescueTest = useMutation({
+    mutationFn: () => api.runRevenueRescueTest(),
+    onSuccess: (payload) => {
+      const health = payload?.health || null;
+      if (!health) return;
+      queryClient.setQueriesData({ queryKey: ['dashboard', 'overview'] }, (current) => current ? { ...current, revenue_rescue: health } : current);
+    },
+  });
+
+  const dismissFirstValue = useMutation({
+    mutationFn: () => api.updateOnboarding({ action: 'dismiss_prompt', prompt: 'first_value' }),
+    onSuccess: (activation) => {
+      queryClient.setQueriesData(
+        { queryKey: ['dashboard', 'overview'] },
+        (current) => current ? { ...current, activation_journey: activation } : current
+      );
+    },
+  });
+
+  useEffect(() => {
+    if (overviewQuery.data) {
+      writeDashboardOverviewCache(days, overviewQuery.data);
+    }
+  }, [days, overviewQuery.data]);
 
   return (
     <div className="cartlane-page-frame cartlane-ac-token-scope cartlane-dashboard-page">
@@ -36,37 +92,47 @@ export default function Dashboard() {
         days={effectiveDays}
         onDaysChange={setDays}
         overview={overview}
-        updating={updating}
         loading={overviewQuery.isLoading && !overview}
+        isPro={isPro}
       />
 
       {hasCriticalError ? (
         <DashboardErrorState error={overviewQuery.error} />
       ) : (
         <>
-          {updating ? <DashboardUpdatingNotice /> : null}
+          {showActivationJourney ? <DashboardActivationJourney activation={activationJourney} /> : null}
+          {showFirstValue ? (
+            <DashboardFirstValueMilestones
+              firstValue={firstValue}
+              onDismiss={() => dismissFirstValue.mutate()}
+              dismissing={dismissFirstValue.isPending}
+              error={dismissFirstValue.error?.message || ''}
+            />
+          ) : null}
+
           <DashboardStats loading={overviewQuery.isLoading} metrics={metricCards} revenueSeries={overview?.revenue_series} />
 
           {overview ? (
             <section className="cartlane-dashboard-main-grid">
-              <div className={showSetupChecklist ? 'cartlane-dashboard-priority-grid has-side-stack' : 'cartlane-dashboard-priority-grid'}>
-                <DashboardAttention attention={overview.attention_items} />
-                {showSetupChecklist ? <DashboardSideStack overview={overview} /> : null}
-              </div>
+              <DashboardCommandGrid
+                revenueSeries={overview.revenue_series}
+                days={effectiveDays}
+                loadingChart={overviewQuery.isLoading}
+                chartError={overviewQuery.error}
+                ordersSummary={overview.orders_summary}
+                attention={overview.attention_items}
+                revenueRescue={revenueRescue}
+                onExecuteRecovery={(action) => rescueAction.mutate(action)}
+                executingAction={rescueAction.isPending ? rescueAction.variables : ''}
+                onRunTest={() => rescueTest.mutate()}
+                testPending={rescueTest.isPending}
+                onAutopilot={() => rescueAutopilot.mutate()}
+                autopilotPending={rescueAutopilot.isPending}
+                actionError={rescueAction.error?.message || rescueAutopilot.error?.message || rescueTest.error?.message || ''}
+              />
 
-              <div className="cartlane-dashboard-primary-stack">
-                {showRevenueSeries ? (
-                  <DashboardRevenueChart
-                    revenueSeries={overview.revenue_series}
-                    days={effectiveDays}
-                    loadingChart={overviewQuery.isLoading}
-                    chartError={overviewQuery.error}
-                  />
-                ) : null}
-                <DashboardPerformancePanels overview={overview} />
-                <DashboardCheckoutJourney journey={overview.checkout_journey} />
-                {showRecentOutcomes ? <DashboardRecentOutcomes outcomes={overview.recent_outcomes} /> : null}
-              </div>
+              <DashboardRevenuePerformance overview={overview} />
+              <DashboardOrdersCard summary={overview.orders_summary} />
             </section>
           ) : <DashboardMainSkeleton />}
         </>
@@ -85,35 +151,31 @@ function DashboardErrorState({ error }) {
   );
 }
 
-function DashboardUpdatingNotice() {
-  return (
-    <div className="cartlane-dashboard-notice" role="status">
-      <strong className="cartlane-type-button">{__("Refreshing dashboard data.", "cartlane")}</strong>
-      <span className="cartlane-type-body">{__("The displayed period labels remain server-provided while the latest overview refreshes.", "cartlane")}</span>
-    </div>
-  );
-}
-
 function DashboardMainSkeleton() {
   return (
     <section className="cartlane-dashboard-main-grid is-loading" aria-hidden="true">
-      <div className="cartlane-dashboard-priority-grid">
-        <article className="cartlane-dashboard-card cartlane-dashboard-skeleton-card is-attention">
-          <span className="cartlane-dashboard-skeleton-card__header" />
-          <span className="cartlane-dashboard-skeleton-card__center" />
-          <span className="cartlane-dashboard-skeleton-card__line is-wide" />
-          <span className="cartlane-dashboard-skeleton-card__line" />
-        </article>
-      </div>
-      <div className="cartlane-dashboard-primary-stack">
+      <DashboardChartSkeleton />
+      <div className="cartlane-dashboard-performance-grid">
         <DashboardPanelSkeleton />
-        <div className="cartlane-dashboard-performance-grid">
-          <DashboardPanelSkeleton />
-          <DashboardPanelSkeleton />
-        </div>
         <DashboardPanelSkeleton />
       </div>
     </section>
+  );
+}
+
+function DashboardChartSkeleton() {
+  return (
+    <article className="cartlane-dashboard-card cartlane-dashboard-card--chart cartlane-dashboard-chart-skeleton">
+      <DashboardCardHeader
+        action={<span className="cartlane-dashboard-chart-skeleton__actions" />}
+        className="cartlane-dashboard-card__header--chart"
+        title={<span className="cartlane-dashboard-chart-skeleton__title" />}
+      />
+      <div className="cartlane-dashboard-chart">
+        <span className="cartlane-dashboard-chart-skeleton__legend" />
+        <span className="cartlane-dashboard-chart__plot cartlane-dashboard-chart-skeleton__plot" />
+      </div>
+    </article>
   );
 }
 

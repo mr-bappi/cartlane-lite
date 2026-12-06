@@ -5,7 +5,7 @@ export const ICON_NAMES = [
   'funnel', 'upsell', 'abtest', 'pricing', 'settings', 'bolt',
   'lock', 'revenue', 'orders', 'aov', 'target', 'recovery',
   'phone', 'document', 'support', 'star', 'info', 'check', 'x',
-  'trend-up', 'trend-down', 'trend-flat',
+  'trend-up', 'trend-down', 'trend-flat', 'search', 'calendar', 'users', 'filter', 'reset', 'clock', 'more', 'chevron-right',
 ];
 
 export function isValidIconName(name) {
@@ -83,6 +83,22 @@ export function Icon({ name, size = 16, color = 'currentColor', strokeWidth = 1.
       return <svg {...props}><path {...stroke} d="M4 7l6 6 4-4 6 8M14 17h6v-6" /></svg>;
     case 'trend-flat':
       return <svg {...props}><path {...stroke} d="M5 12h14" /></svg>;
+    case 'search':
+      return <svg {...props}><circle {...stroke} cx="11" cy="11" r="7" /><path {...stroke} d="m20 20-4-4" /></svg>;
+    case 'calendar':
+      return <svg {...props}><rect {...stroke} x="3" y="5" width="18" height="16" rx="2" /><path {...stroke} d="M8 3v4M16 3v4M3 10h18" /></svg>;
+    case 'users':
+      return <svg {...props}><circle {...stroke} cx="9" cy="8" r="3" /><path {...stroke} d="M3.5 20a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 4.8" /></svg>;
+    case 'filter':
+      return <svg {...props}><path {...stroke} d="M4 6h16M7 12h10M10 18h4" /></svg>;
+    case 'reset':
+      return <svg {...props}><path {...stroke} d="M3 12a9 9 0 1 0 2.6-6.4M3 4v5h5" /></svg>;
+    case 'clock':
+      return <svg {...props}><circle {...stroke} cx="12" cy="12" r="9" /><path {...stroke} d="M12 7v5l3 2" /></svg>;
+    case 'more':
+      return <svg {...props}><circle cx="6" cy="12" r="1.2" fill={color} /><circle cx="12" cy="12" r="1.2" fill={color} /><circle cx="18" cy="12" r="1.2" fill={color} /></svg>;
+    case 'chevron-right':
+      return <svg {...props}><path {...stroke} d="m9 6 6 6-6 6" /></svg>;
     default:
       return <svg {...props}><circle cx="12" cy="12" r="2" fill={color} /></svg>;
   }

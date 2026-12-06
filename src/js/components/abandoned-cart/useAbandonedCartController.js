@@ -139,6 +139,7 @@ export default function useAbandonedCartController() {
   const set = useCallback((key, value) => setSettings((current) => ({ ...current, [key]: value })), []);
   const hasChanges = settings && JSON.stringify(settings) !== original;
   const stats = abandonData?.stats || {};
+  const scheduler = abandonData?.scheduler || {};
   const carts = useMemo(() => abandonData?.items || abandonData?.carts || [], [abandonData?.carts, abandonData?.items]);
   const pagination = abandonData?.pagination || { page, per_page: 10, total: carts.length, total_pages: 1 };
   const abandonedCurrency = abandonData?.currency || cartlaneAdminConfig.currency || {};
@@ -206,7 +207,7 @@ export default function useAbandonedCartController() {
       emailNumber: 3,
       number: '03',
       label: __('Final reminder', 'cartlane'),
-      subtitle: __('Last call before the cart goes cold', 'cartlane'),
+      subtitle: __('A final reminder without unsupported urgency', 'cartlane'),
       value: activeSettings.cartlane_abandon_email_3_delay || 4320,
       onChange: (value) => set('cartlane_abandon_email_3_delay', Number.parseInt(value, 10) || 4320),
       couponValue: activeSettings.cartlane_abandon_coupon_3 || '',
@@ -301,6 +302,7 @@ export default function useAbandonedCartController() {
     revenuePerSend,
     revenueRecovered,
     saveCurrentPage,
+    scheduler,
     searchTerm,
     selectedCart,
     selectedCartId,

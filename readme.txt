@@ -1,51 +1,38 @@
-=== CartLane – Abandoned Cart Recovery, Side Cart & Order Bumps for WooCommerce ===
+=== CartLane - Side Cart for WooCommerce ===
 Contributors: tophive
-Tags: woocommerce, side cart, order bump, abandoned cart, checkout
+Tags: woocommerce, side cart, ajax cart, free shipping bar, abandoned cart
 Requires at least: 6.3
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 8.0
 WC requires at least: 7.0
-WC tested up to: 10.9
-Stable tag: 1.1.4
+WC tested up to: 11.0
+Stable tag: 1.1.9
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Recover abandoned carts, add a fast AJAX side cart, offer checkout order bumps, and understand WooCommerce conversion performance.
+Add a fast AJAX side cart with free-shipping progress, smart product offers, checkout bumps, and abandoned-cart recovery for WooCommerce.
 
 == Description ==
 
-= Recover More WooCommerce Sales Without Stacking Multiple Plugins =
+= A Faster WooCommerce Cart With More Ways to Grow Order Value =
 
-[CartLane](https://cartlane.tophivetheme.com/) is a performance-focused WooCommerce conversion toolkit for store owners who want to recover abandoned carts, increase average order value, and create a smoother shopping experience.
+[CartLane](https://cartlane.tophive.dev/) gives WooCommerce stores a fast AJAX Side Cart customers can use without leaving the page they are browsing. Shoppers can update quantities, apply coupons, see live totals, follow a free-shipping goal, and continue to checkout from one focused cart drawer.
 
-Instead of installing separate plugins for a side cart, checkout enhancements, order bumps, abandoned cart recovery, and conversion reporting, CartLane brings these workflows together inside one unified admin experience.
+Start with the Side Cart and see the storefront result immediately. When you are ready, expand the same CartLane setup with Smart Offers, checkout Order Bumps, abandoned-cart recovery, pricing rules, funnels, and built-in conversion analytics.
 
-CartLane Free includes:
+No external SaaS account is required for CartLane Free.
 
-* AJAX side cart with quantity controls, coupon support, and live totals
-* Free-shipping progress messaging
-* Checkout trust signals and urgency controls
-* One active checkout order bump
-* Automated abandoned-cart recovery workflows
-* Restore-cart links for recovery emails
-* WooCommerce revenue and conversion analytics
-* Event Intelligence for deeper journey investigation
-* HPOS compatibility
-* Conditional frontend asset loading
+= Get Your First Storefront Result Fast =
 
-No coding is required. Enable the modules you need, configure them from the CartLane dashboard, and keep the rest switched off.
+CartLane is designed so a new store can verify its first useful result before configuring advanced conversion workflows.
 
-For setup guides and feature documentation, visit the [CartLane documentation](https://cartlane.tophivetheme.com/docs/).
+1. Confirm the WooCommerce store pages CartLane needs.
+2. Enable or review the Side Cart with the recommended defaults.
+3. Open the guided storefront test and add a product.
+4. Confirm the CartLane Side Cart opens and updates the cart.
+5. Finish setup, then add optional offers, recovery, and checkout enhancements when they fit your store.
 
-= Why Store Owners Use CartLane =
-
-Every unfinished checkout represents potential revenue left behind. CartLane helps you address the most common conversion leaks around the cart and checkout journey:
-
-* Recover shoppers who leave after entering their email address
-* Encourage larger carts with relevant checkout offers
-* Let customers update their cart without disruptive page reloads
-* Reinforce trust and urgency at checkout
-* Understand revenue, offer acceptance, recovery activity, and customer journeys
+The guided test is bounded and does not create a real order or count test activity as customer revenue.
 
 = AJAX Side Cart for WooCommerce =
 
@@ -60,6 +47,38 @@ Give customers a faster way to review and update their cart without leaving the 
 * Accessible controls, labels, and keyboard behavior
 * Store-page visibility controls
 
+= What You Get in CartLane Free =
+
+* AJAX Side Cart with quantity controls, coupon support, and live totals
+* Free-shipping progress messaging
+* One active Side Cart Smart Offer with manual products and simple cart targeting
+* Two active checkout Order Bumps
+* Checkout trust signals and urgency controls
+* Automated abandoned-cart recovery workflows
+* Secure restore-cart links for recovery emails
+* Recovery email preview and test-email workflow
+* One active basic Dynamic Pricing or BOGO rule
+* One active basic linear Funnel with up to two executable steps
+* WooCommerce revenue and conversion analytics
+* Recent privacy-safe analytics activity
+* HPOS compatibility
+* Conditional frontend asset loading
+
+No coding is required. Start with the Side Cart, then enable the additional CartLane modules that fit your store.
+
+For setup guides and feature documentation, visit the [CartLane documentation](https://cartlane.tophive.dev/docs/).
+
+= WooCommerce Order Bumps =
+
+Present a complementary offer during checkout and let customers add it to their order with one click.
+
+* Two active order bumps in CartLane Free
+* AJAX add-to-order interaction
+* Product, category, and cart-condition targeting
+* Classic and Minimal templates in CartLane Free
+* Configurable offer copy, labels, and core presentation controls
+* Offer impression, acceptance, paid-conversion, and revenue reporting
+
 = Checkout Optimization =
 
 Reduce friction and add confidence-building elements around the WooCommerce checkout.
@@ -69,35 +88,57 @@ Reduce friction and add confidence-building elements around the WooCommerce chec
 * Countdown and urgency messaging
 * Configurable accent presets
 * Cleaner customer-facing checkout presentation
-* Compatibility with supported classic and block-based WooCommerce flows
-
-= WooCommerce Order Bumps =
-
-Present a complementary offer during checkout and let customers add it to their order with one click.
-
-* One active order bump in CartLane Free
-* AJAX add-to-order interaction
-* Product, category, and cart-condition targeting
-* Classic, Highlight, and Minimal templates
-* Configurable content order, colors, labels, and timer behavior
-* Offer impression, acceptance, paid-conversion, and revenue reporting
+* WooCommerce classic checkout and Checkout Blocks support
 
 = Abandoned Cart Recovery =
 
-Automatically follow up with shoppers who begin checkout but do not complete their purchase.
+Keep recovery available as a focused follow-up workflow after the storefront experience is working. When an eligible shopper provides an email address but leaves before completing checkout, CartLane can retain the cart session and run your configured recovery sequence.
 
 * Capture eligible guest and registered-customer cart sessions
-* Configurable recovery email sequence
-* Secure restore-cart links
-* Email preview and test-email workflow
-* Manual resend controls
-* Cart status, customer, product, date, and recovery information
-* Recovered-order and recovered-revenue attribution
-* Unsubscribe handling and scheduled cleanup
+* Configure a recovery email sequence and timing
+* Bring shoppers back with secure restore-cart links
+* Preview recovery emails and send test emails before going live
+* Resend recovery messages manually when needed
+* Track abandoned, recovered, and recovery-attributed revenue
+* Respect unsubscribe requests and scheduled data cleanup
 
 Recovery email delivery depends on your WordPress email configuration. For reliable production delivery, use a properly configured transactional email or SMTP provider.
 
-= Analytics and Event Intelligence =
+= Smart Offers =
+
+Recommend relevant products inside the Side Cart without adding a separate recommendation service.
+
+* One effectively active Smart Offer in CartLane Free
+* Manual recommended-product selection
+* Side Cart placement
+* Optional minimum cart subtotal and item-count targeting
+* Impression, click, accepted-offer, and paid-revenue attribution where reliable evidence exists
+* Additional campaigns can be kept as drafts without deleting configuration
+
+CartLane Pro adds unlimited active campaigns, multiple placements, recommendation scoring, Frequently Bought Together, Checkout Add-ons, recipes, advanced targeting, and deeper Smart Offer intelligence.
+
+= Dynamic Pricing and BOGO =
+
+Create a basic cart pricing rule without adding a separate pricing plugin.
+
+* One active pricing rule in CartLane Free
+* Percentage and fixed discounts
+* Basic same-item BOGO rules
+* Product and category scope
+* Minimum quantity and minimum subtotal conditions
+* Advanced targeting, schedules, usage limits, quantity tiers, role pricing, and unlimited active rules require CartLane Pro
+
+= Funnels =
+
+Build a bounded basic conversion path in CartLane Free and extend it with advanced Pro capabilities when needed.
+
+* One active Funnel in CartLane Free
+* Basic linear path
+* Up to two executable steps
+* Shared CartLane runtime and management workspace
+* Advanced branching, deeper step sequences, advanced targeting, multi-offer sequences, and advanced analytics require CartLane Pro
+
+= Analytics and Conversion Activity =
 
 Use the built-in reporting tools to understand what is happening across your store.
 
@@ -105,10 +146,11 @@ Use the built-in reporting tools to understand what is happening across your sto
 * Average order value and conversion signals
 * Order-bump performance
 * Abandoned-cart and recovered-revenue reporting
-* Recent events and system-status context
-* Visit-scoped analytics sessions
-* Event Intelligence journey and related-object investigation
+* Recent privacy-safe conversion activity
+* 7, 30, and 90-day reporting periods
 * Bounded analytics queries and versioned report caching
+
+Advanced revenue intelligence, complete event history, customer segmentation, investigation tools, advanced filters, and exports are available through CartLane Pro.
 
 CartLane stores its operational and analytics records in your WordPress database. The free plugin does not require an external analytics SaaS account.
 
@@ -137,7 +179,10 @@ CartLane Pro extends the free plugin inside the same CartLane interface. Dependi
 * Role-based and quantity-based pricing
 * Unlimited active order bumps
 * Extended reporting ranges
-* Advanced recommendations and revenue workflows
+* Advanced revenue intelligence and forecasting
+* Customer segmentation and event investigation
+* Advanced filters, complete history, and exports
+* Unlimited Smart Offers with advanced recommendations, placements, targeting, and revenue workflows
 
 CartLane Pro requires the free CartLane plugin. Free features continue to work without a Pro license.
 
@@ -186,22 +231,23 @@ CartLane includes a namespaced REST API and WordPress hooks used by its admin an
 
 = Recommended First Setup =
 
-1. Open CartLane > Dashboard and review the system status.
-2. Configure the Side Cart and test it on desktop and mobile.
-3. Configure Checkout controls and verify your checkout page.
-4. Create one Order Bump and test its targeting rules.
-5. Configure Abandoned Cart recovery timing and email content.
-6. Send a test recovery email.
-7. Place test orders using each payment method you support.
-8. Clear all page, object, CDN, and browser caches before final testing.
+1. Open CartLane > Dashboard and review Revenue Rescue and system status.
+2. Configure Abandoned Cart recovery timing and email content.
+3. Send a test recovery email and verify that the restore-cart link works.
+4. Run a recovery test before enabling the workflow for live shoppers.
+5. Configure the Side Cart and test it on desktop and mobile.
+6. Configure Checkout controls and verify your checkout page.
+7. Create one Order Bump and test its targeting rules.
+8. Place test orders using each payment method you support.
+9. Clear all page, object, CDN, and browser caches before final testing.
 
 Always test cart restoration, coupons, taxes, shipping, checkout fields, and payment completion on a staging site before enabling conversion workflows in production.
 
 == Frequently Asked Questions ==
 
-= 1. What exactly is CartLane? =
+= What does CartLane help a WooCommerce store do? =
 
-CartLane combines an AJAX side cart, checkout optimization controls, one free order bump, abandoned-cart recovery, and conversion analytics for WooCommerce.
+CartLane starts with abandoned-cart recovery: it can retain eligible checkout sessions, send your configured recovery emails, restore saved carts, and attribute recovered revenue. It also includes an AJAX side cart, checkout optimization controls, two active order bumps, and conversion analytics.
 
 = Can CartLane recover abandoned carts automatically? =
 
@@ -225,7 +271,7 @@ The Side Cart can reduce the need to visit the traditional cart page, but CartLa
 
 = How many order bumps are included for free? =
 
-CartLane Free supports one active order bump. CartLane Pro unlocks additional order-bump capacity and advanced conversion modules.
+CartLane Free supports two active order bumps. CartLane Pro unlocks unlimited order-bump capacity and advanced conversion modules.
 
 = What is a WooCommerce order bump? =
 
@@ -241,7 +287,7 @@ Yes. CartLane declares and implements compatibility with WooCommerce High-Perfor
 
 = Does CartLane support WooCommerce Checkout Blocks? =
 
-CartLane contains compatibility paths for supported WooCommerce checkout experiences. Exact placement and behavior can differ between classic checkout, Checkout Blocks, themes, and third-party checkout extensions. Test every enabled feature on your actual checkout.
+Yes. CartLane supports both the classic WooCommerce checkout and WooCommerce Checkout Blocks. Supported CartLane features include Order Bumps, trust signals, countdown messaging, stock scarcity, and abandoned-cart contact capture. CartLane Pro can also extend Checkout Blocks with Checkout Add-ons. Field customization can differ between classic checkout and Checkout Blocks where WooCommerce does not expose an equivalent extension API. Test every enabled feature on your actual checkout.
 
 = Will CartLane slow down my store? =
 
@@ -277,17 +323,158 @@ No. CartLane Free works independently. CartLane Pro is an optional add-on that r
 
 = Where can I get support and documentation? =
 
-Use the WordPress.org support forum for the free plugin. Setup guides and documentation are available on the [CartLane documentation site](https://cartlane.tophivetheme.com/docs/).
+Use the WordPress.org support forum for the free plugin. Setup guides and documentation are available on the [CartLane documentation site](https://cartlane.tophive.dev/docs/).
 
 == Screenshots ==
 
-1. CartLane dashboard with WooCommerce revenue, conversion signals, recent activity, and system status.
-2. AJAX Side Cart with product controls, coupon entry, live totals, and free-shipping progress.
-3. Checkout Order Bump editor with targeting, content, design, timer, and live-preview controls.
-4. Abandoned Cart workspace with cart records, recovery status, email workflow, and recovered-revenue context.
-5. Checkout optimization controls for trust signals, urgency messaging, and customer-facing presentation.
-6. Analytics and Event Intelligence views for investigating revenue, journeys, sessions, and conversion activity.
+1. AJAX Side Cart open on a WooCommerce storefront with live totals, quantity controls, coupon access, free-shipping progress, and a Smart Offer.
+2. Free-shipping progress inside the Side Cart showing how much remains before the shopper reaches the configured goal.
+3. Side Cart Smart Offer added with one click while the cart stays open and totals update.
+4. Mobile Side Cart with responsive product controls, coupon access, totals, and checkout action.
+5. Guided First Value Journey verifying add-to-cart and Side Cart activity on the real storefront without counting test revenue.
+6. Checkout Order Bump editor with targeting, content, design, timer, and live-preview controls.
+7. Abandoned Cart workspace with recovery health, cart records, campaigns, performance, and recovered-revenue context.
+8. Recovery email editor with merge tags, message content, CTA controls, preview, and test sending.
+9. Orders workspace with action queues, filtering, order details, and safe fulfilment actions.
+10. Revenue Overview dashboard with WooCommerce revenue, conversion signals, recent orders, and system status.
+
+11. WooCommerce Checkout Block with order summary, trust badges, urgency timer, low-stock notice, and a one-click checkout order bump.
+
 == Changelog ==
+
+= 1.1.9 =
+* Fixed WooCommerce product searches by name and SKU across CartLane product selectors.
+* Added paginated product browsing and Load More controls for large catalogs without loading all products at once.
+* Improved product variation search and excluded variations of unpublished parent products from public selectors.
+* Preserved selected products across search and improved product-lookup loading, empty and error states.
+* Corrected plain-text price and SKU display in Smart Offers and onboarding product pickers.
+* Preserved the existing REST response formats for earlier CartLane Free integrations.
+
+= 1.1.8 =
+
+= Acquisition and First Value =
+- Repositioned CartLane around its fastest visible outcome: the WooCommerce Side Cart, while keeping recovery, checkout, offers, pricing, funnels, and analytics as expandable modules.
+- Refocused first-run onboarding so Side Cart activation and storefront verification are the required conversion milestones; checkout, recovery, and offers remain optional expansion paths.
+- Reordered WordPress.org screenshot guidance around storefront outcomes before admin workspaces.
+- Updated the plugin title, short description, tags, and readme introduction for clearer WooCommerce Side Cart discovery and faster merchant comprehension.
+
+= Orders Workspace =
+- Added a dedicated CartLane Orders workspace with All, Needs action, Processing, and Completed work queues, search and filtering, and a focused order-details drawer.
+- Added safe order operations for confirming genuine offline payments and completing fulfilment, with WooCommerce deep links and HPOS-safe data handling.
+- Added Orders navigation attention counts and compact Recent Orders integration on the Dashboard.
+
+= Revenue Overview Dashboard =
+- Rebuilt the Dashboard as a Revenue Overview command center with KPI metrics, the revenue-and-orders trend, a deduplicated Action Center, revenue performance cards, and compact Recent Orders.
+- Added responsive container-based layout behavior, clearer verified-data coverage messaging, semantic order status pills, and compact recovery-system health status.
+
+= WooCommerce Checkout Blocks =
+- Added WooCommerce Checkout Blocks support for CartLane checkout enhancements and Order Bumps.
+- Added Store API-powered Order Bump add/remove actions with live cart total updates.
+- Added Checkout Blocks support for trust signals, countdown messaging, stock scarcity, and abandoned-cart contact capture.
+- Added the shared Checkout Blocks extension contract used by CartLane Pro Checkout Add-ons.
+- Declared WooCommerce Cart & Checkout Blocks compatibility after regression and storefront acceptance testing.
+
+= Smart Offers, Pricing, and Funnels =
+- Added the Free Smart Offers foundation with Side Cart recommendations, manual product selection, simple cart targeting, and conversion attribution.
+- Added the Free Dynamic Pricing and BOGO foundation with bounded active-rule limits and Pro extension support.
+- Added the Free Funnels core with shared storage, API, runtime, and Pro extension contracts.
+- Unified Free and Pro growth workflows so premium capabilities extend the same CartLane interface instead of duplicating screens.
+
+= Checkout, Side Cart, and Recovery UX =
+- Rebuilt the Checkout and Side Cart editors around a shared Store Experience architecture and device-preview system.
+- Completed the Abandoned Cart Recovery command-center refactor with compact recovery health, clearer Campaigns/Recent Carts/Performance navigation, responsive loading skeletons, and a denser information hierarchy.
+- Reworked recovery-sequence timing and coupon controls into keyboard-accessible popovers and simplified recent-cart actions and customer disclosure.
+- Added a shared accessible row-actions menu used across recovery, Funnels, Pricing, and commercial management tables for consistent keyboard, focus, danger-action, and overflow behavior.
+- Redesigned the Abandoned Cart recovery workspace, loading states, cart details, recovery sequence, email editing, and preview experience.
+- Refined Order Bumps, Funnels, Pricing, Smart Offers, Integrations, Dashboard, and shared management workspaces.
+
+= Admin design system and release hardening =
+- Standardized page headers, typography, card headers, spacing, responsive page widths, sidebar behavior, and shared field primitives.
+- Reduced duplicate route styling and strengthened canonical CSS ownership across the CartLane admin.
+- Moved commercial licensing ownership to the AnyLicense integration and removed the legacy CartLane-owned licensing runtime.
+- Improved database query safety, Free/Pro boundaries, source correspondence, deterministic release checks, and regression coverage.
+
+= 1.1.7 =
+
+= Revenue Rescue and activation =
+- Added a compact Revenue Rescue dashboard experience with verified recovery health, recovered outcomes, prioritized recommendations, safe repair actions, recovery testing, and optional Autopilot setup.
+- Added extension-ready health and action contracts so licensed recovery capabilities can contribute diagnostics and safe actions without duplicating CartLane Free ownership.
+- Refined onboarding around a focused revenue-recovery setup journey while preserving resumable milestones and storefront verification.
+
+= Analytics and revenue integrity =
+- Rebuilt Analytics Revenue as a distinct revenue workspace with period comparisons, source composition, a compact revenue-only trend, concise opportunities and signals, and progressive forecasting without duplicating the Overview chart.
+- Hardened revenue and checkout analytics around authoritative paid-order states, verified checkout cohorts, exact recovery attribution, honest missing-data gaps, and stable long-range chart granularity.
+- Split dashboard and analytics data access into focused providers, queries, and controllers while preserving backward-compatible contracts and fail-closed Free/Pro boundaries.
+- Bounded Free event history, search, and preview APIs and tightened request-coalesced analytics cache invalidation.
+- Improved Dashboard comparison handling, background refresh behavior, compact system-health disclosure, and revenue-first metric hierarchy.
+
+= Recovery, cart, and uninstall safety =
+- Hardened abandoned-cart recovery retention, scheduling, signed links, exact paid-order attribution, restore policies, and cancellation behavior across purchase, unsubscribe, privacy, deletion, and disabled states.
+- Hardened cart REST handling so invalid quantities fail safely and Order Bump cart mutations continue through the authoritative eligibility checks.
+- Protected shared and extension-owned data when CartLane Free is uninstalled, preventing Free cleanup from deleting data owned by installed commercial extensions.
+
+= Admin and conversion editor polish =
+- Refined the Upgrade experience with contextual feature routing, safe return paths, installed/inactive Pro handling, clearer comparison content, and purchase guidance.
+- Refined Integrations with source-backed provider, gateway, adapter, and environment states plus accessible loading, empty, and retryable error handling.
+- Refactored Side Cart and Checkout editors around shared device-preview primitives, more consistent control grouping, and synchronized storefront preview/runtime behavior.
+- Polished Order Bump editor structure and shared conversion-editor layout behavior for clearer, more consistent admin workflows.
+- Tightened sidebar density, collapse behavior, navigation hierarchy, and responsive admin-shell consistency.
+
+= Quality and regression coverage =
+- Expanded PHP and JavaScript coverage for analytics integrity, dashboard contracts, checkout cohorts, recovery lifecycle, cart safety, onboarding, integrations, upgrade routing, and Free/Pro boundaries.
+- Strengthened analytics architecture and release regression gates while keeping production bundles and shared runtime ownership bounded.
+
+= 1.1.6 =
+
+= Dashboard and Analytics UI hardening =
+- Fixed shared KPI cards so Dashboard and Analytics use divider-free metric footers by default, with divider treatment now opt-in through the global MetricCard primitive.
+- Made Analytics overview sections content-driven so conversion metrics, recommendations, and recent events no longer create unnecessary empty space.
+- Tightened Analytics overview rhythm with connected page spacing and compact shared metric-card density.
+- Centralized Dashboard and Analytics metric-card geometry and card-header anatomy for consistent KPI height, padding, icon treatment, responsive columns, and section rhythm.
+- Added a shared semantic CardHeader primitive with consistent icon, title, description, metadata, action, divider, and responsive behavior.
+- Rebuilt the Analytics overview around verified trends, consolidated conversion performance, concise recommended actions, and compact recent events.
+- Migrated Analytics overview, Free section previews, and the event workspace to the shared page, card, spacing, surface, radius, and border systems.
+- Centralized admin page spacing, section gaps, card rhythm, radii, borders, and shared layout primitives into the global token system.
+- Migrated the Settings workspace to the shared page-header and layout-token architecture while preserving save, preview, module, data, and support behavior.
+
+= Recovery extension boundary =
+- Exposed the existing privacy-safe email suppression lookup as a typed public boundary for licensed failed-order and pending-payment recovery without transferring suppression ownership to Pro.
+- Added regression coverage confirming order-recovery extensions cannot duplicate Free scheduling or public recovery routing.
+
+= 1.1.5 =
+
+**Onboarding and activation**
+- Added a guided first-run Quick Setup journey with store readiness, essential setup, storefront testing, and go-live milestones.
+- Added guided Order Bump setup and a privacy-safe storefront test session.
+- Added resumable onboarding progress and a focused completion experience that sends merchants directly to the Dashboard.
+- Added a compact First Value Journey with verified activation progress and a contextual next action.
+
+**Dashboard and admin experience**
+- Redesigned the Dashboard with clearer KPIs, real period comparisons, merchant-safe revenue trends, attribution insights, and stable loading states.
+- Improved Dashboard loading performance with local caching and background refresh.
+- Redesigned the Settings, Integrations, Analytics, and Abandoned Cart Recovery workspaces for clearer navigation and consistent page structure.
+- Standardized admin headers, badges, tooltips, segmented controls, typography presets, spacing, radius, and color tokens.
+- Improved responsive layouts, keyboard navigation, focus management, screen-reader behavior, and reduced-motion support.
+
+**Abandoned cart recovery**
+- Improved recovery scheduling, email rendering, secure cart restoration, attribution, targeting context, coupon handling, and structured recovery analytics.
+- Added customer avatars with initials fallback to the abandoned-cart customer list.
+- Hardened durable unsubscribe links, recovery-token lifecycle, legacy token migration, suppression handling, and privacy-safe cleanup.
+- Prevented duplicate recovered-revenue attribution and kept operational events out of customer-focused analytics activity.
+
+**Analytics and Free/Pro boundaries**
+- Preserved useful Free analytics including revenue, orders, average order value, conversion signals, order-bump performance, recovery reporting, recent activity, and 7/30/90-day periods.
+- Moved advanced revenue intelligence, forecasting, customer segmentation, event investigation, advanced filters, complete history, and exports into entitlement-gated CartLane Pro extensions.
+- Prevented premium Analytics code and requests from loading without a valid CartLane Pro entitlement.
+- Improved Analytics filters, drawer behavior, layout clarity, accessibility, and performance.
+
+**Side Cart, compatibility, and release quality**
+- Fixed Side Cart synchronization and runtime stability after WooCommerce cart-fragment refreshes.
+- Fixed Side Cart typography, button semantics, stale interface states, and structured errors displaying as `[object Object]`.
+- Hardened translation escaping, output escaping, input sanitization, WordPress Plugin Check compliance, and production bundle diagnostics.
+- Improved safeguards for WooCommerce HPOS, classic order storage, multisite, Action Scheduler, privacy erasure, and persistent object caches.
+- Added stricter marketplace runtime certification, generated-asset validation, source correspondence checks, and deterministic release verification.
+- Updated the public plugin name and corrected plugin license metadata.
 
 = 1.1.4 =
 
@@ -465,6 +652,21 @@ Initial Release!
 
 == Upgrade Notice ==
 
+= 1.1.9 =
+This update fixes product selection and search in Smart Offers and checkout Order Bumps, adds pagination for larger WooCommerce catalogs, and improves variation eligibility. CartLane Pro users should update to Pro 1.1.1 after updating Free.
+
+= 1.1.8 =
+This update adds the CartLane Orders workspace, a rebuilt Revenue Overview dashboard, Checkout Blocks support, and Free Smart Offers, Pricing, and Funnels foundations. Test conversion features on staging before production.
+
+= 1.1.7 =
+This update strengthens revenue recovery, analytics integrity, checkout and cart safety, and the CartLane admin experience. No manual data migration is required.
+
+= 1.1.6 =
+This update hardens the Dashboard and Analytics admin UI with shared card, spacing, focus, and layout primitives while preserving existing data and runtime behavior.
+
+= 1.1.5 =
+This update adds guided Quick Setup, a redesigned Dashboard and admin experience, stronger abandoned-cart recovery, improved Side Cart reliability, and clearer Free/Pro Analytics boundaries. No manual data migration is required.
+
 = 1.1.4 =
 This update corrects paid-order and recovered-revenue attribution, introduces visit-level analytics sessions, and removes high-cost analytics cache deletion scans. CartLane Pro must be updated to a version that requires CartLane 1.1.4 or newer.
 
@@ -480,7 +682,7 @@ CartLane distributes compiled production assets in the installable plugin packag
 
 The matching human-readable source code and build instructions for each release are published at:
 
-[**View CartLane source code and build instructions**](https://cartlane.tophivetheme.com/source/)
+[**View CartLane source code and build instructions**](https://cartlane.tophive.dev/source/)
 
 For every CartLane release, the source page publishes a versioned source archive, its SHA-256 checksum, matching build instructions, and historical source versions.
 

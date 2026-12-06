@@ -2,18 +2,24 @@ import { __ } from '../../lib/i18n.js';
 import { OUTCOMES } from './config.js';
 import { UpgradeSectionHeader } from './UpgradePrimitives.jsx';
 
-function OutcomeItem({ outcome }) {
+function OutcomeItem({ index, outcome, total }) {
   const Icon = outcome.Icon;
+  const step = String(index + 1).padStart(2, '0');
+  const isLast = index === total - 1;
 
   return (
-    <article className="cartlane-upgrade-outcome">
-      <div className="cartlane-upgrade-outcome__icon" aria-hidden="true"><Icon /></div>
-      <div>
+    <li className="cartlane-upgrade-outcome">
+      <div className="cartlane-upgrade-outcome__node">
+        <span className="cartlane-upgrade-outcome__step">{step}</span>
+        <span className="cartlane-upgrade-outcome__icon" aria-hidden="true"><Icon /></span>
+      </div>
+      <div className="cartlane-upgrade-outcome__copy">
         <p className="cartlane-upgrade-outcome__label">{outcome.label}</p>
         <h3>{outcome.title}</h3>
         <p>{outcome.description}</p>
       </div>
-    </article>
+      {!isLast ? <span className="cartlane-upgrade-outcome__connector" aria-hidden="true" /> : null}
+    </li>
   );
 }
 
@@ -27,9 +33,11 @@ export function UpgradeOutcomesSection() {
         id="cartlane-upgrade-outcomes-title"
         compact
       />
-      <div className="cartlane-upgrade-outcomes">
-        {OUTCOMES.map((outcome) => <OutcomeItem key={outcome.id} outcome={outcome} />)}
-      </div>
+      <ol className="cartlane-upgrade-outcomes">
+        {OUTCOMES.map((outcome, index) => (
+          <OutcomeItem index={index} key={outcome.id} outcome={outcome} total={OUTCOMES.length} />
+        ))}
+      </ol>
     </section>
   );
 }

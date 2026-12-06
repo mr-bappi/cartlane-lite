@@ -1,7 +1,7 @@
 <?php
 namespace CartLane\Modules\Analytics\Dashboard\Series;
 
-use CartLane\Modules\Analytics\Analytics_Cache_Version;
+use CartLane\Modules\Analytics\Core\Cache_Version;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -181,7 +181,7 @@ final class Revenue_Provider {
     private function rows( string $from_utc, string $to_utc ): array {
         global $wpdb;
 
-        $cache_key = Analytics_Cache_Version::key(
+        $cache_key = Cache_Version::key(
             'dashboard_revenue_series_' . md5( $from_utc . '|' . $to_utc )
         );
         $cached = get_transient( $cache_key );

@@ -63,7 +63,7 @@
   margin: 28px 0;
   padding: 16px;
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
+  border-radius: var(--cartlane-ac-radius-lg);
   background: #f8fafc;
 }
 .cartlane-upsell-offer__product strong,
@@ -76,7 +76,7 @@
   width: 100%;
   min-height: 48px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--cartlane-ac-radius);
   font-size: 15px;
   font-weight: 800;
   cursor: pointer;

@@ -1,0 +1,77 @@
+.cartlane-deactivation-dialog {
+  width: min(92vw, 520px);
+  padding: 0;
+  border: 1px solid #dcdcde;
+  border-radius: 12px;
+  background: #fff;
+  color: #1d2327;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+}
+
+.cartlane-deactivation-dialog::backdrop {
+  background: rgba(30, 35, 40, 0.44);
+}
+
+.cartlane-deactivation-form {
+  display: grid;
+  gap: 18px;
+  padding: 22px;
+}
+
+.cartlane-deactivation-head h2,
+.cartlane-deactivation-head p {
+  margin: 0;
+}
+
+.cartlane-deactivation-head p {
+  margin-top: 6px;
+  color: #646970;
+}
+
+.cartlane-deactivation-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cartlane-deactivation-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 38px;
+  padding: 9px 10px;
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.cartlane-deactivation-option:focus-within {
+  border-color: #2271b1;
+  box-shadow: 0 0 0 1px #2271b1;
+}
+
+.cartlane-deactivation-details {
+  display: grid;
+  gap: 6px;
+}
+
+.cartlane-deactivation-details textarea {
+  width: 100%;
+}
+
+.cartlane-deactivation-details small {
+  color: #646970;
+}
+
+.cartlane-deactivation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .cartlane-deactivation-options {
+    grid-template-columns: 1fr;
+  }
+}

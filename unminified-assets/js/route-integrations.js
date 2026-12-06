@@ -18,11 +18,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../lib/i18n.js */ 13758);
 /* harmony import */ var _integrations_IntegrationsGatewayWorkspace_jsx__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./integrations/IntegrationsGatewayWorkspace.jsx */ 13155);
 /* harmony import */ var _integrations_IntegrationsOverview_jsx__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./integrations/IntegrationsOverview.jsx */ 35059);
-/* harmony import */ var _integrations_IntegrationsProviders_jsx__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./integrations/IntegrationsProviders.jsx */ 90038);
-/* harmony import */ var _integrations_integrationsUtils_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./integrations/integrationsUtils.js */ 85845);
-/* harmony import */ var _css_routes_integrations_css__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ../../css/routes/integrations.css */ 91921);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
-
+/* harmony import */ var _integrations_integrationsUtils_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./integrations/integrationsUtils.js */ 85845);
+/* harmony import */ var _css_routes_integrations_css__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ../../css/routes/integrations.css */ 91921);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
 
 
 
@@ -40,12 +38,12 @@ function getGatewaySettingsUrl() {
   return `${baseUrl}${separator}page=wc-settings&tab=checkout`;
 }
 function IntegrationsLoading() {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.PageShell, {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.PageShell, {
     className: "cartlane-integrations-page",
-    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsxs)("div", {
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("div", {
       className: "cartlane-integrations-loading",
       role: "status",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Spinner, {}), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsx)("span", {
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Spinner, {}), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("span", {
         children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Loading integration status…', 'cartlane')
       })]
     })
@@ -65,49 +63,44 @@ function FreeIntegrations() {
     gcTime: 5 * 60_000
   });
   if (isLoading && !data) {
-    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsx)(IntegrationsLoading, {});
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(IntegrationsLoading, {});
   }
-  const summary = (0,_integrations_integrationsUtils_js__WEBPACK_IMPORTED_MODULE_8__.getIntegrationSummary)(data || {});
+  const summary = (0,_integrations_integrationsUtils_js__WEBPACK_IMPORTED_MODULE_7__.getIntegrationSummary)(data || {});
   const gateways = Array.isArray(data?.woocommerceGateways) ? data.woocommerceGateways : [];
   const gatewaySettingsUrl = getGatewaySettingsUrl();
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.PageShell, {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.PageShell, {
     className: "cartlane-integrations-page",
-    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsxs)("div", {
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("div", {
       className: "cartlane-integrations-inner",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsx)(_integrations_IntegrationsOverview_jsx__WEBPACK_IMPORTED_MODULE_6__.IntegrationsOverview, {
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(_integrations_IntegrationsOverview_jsx__WEBPACK_IMPORTED_MODULE_6__.IntegrationsOverview, {
         summary: summary
-      }), error ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsxs)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Alert, {
+      }), error ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Alert, {
         type: "error",
         className: "cartlane-integrations-error",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsxs)("div", {
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsx)("strong", {
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("div", {
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("strong", {
             children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Integration status could not be loaded.', 'cartlane')
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsx)("p", {
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)("p", {
             children: error.message || (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Refresh the page or try again.', 'cartlane')
           })]
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Button, {
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_1__.Button, {
           variant: "secondary",
           size: "sm",
           loading: isFetching,
           onClick: () => refetch(),
           children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Try again', 'cartlane')
         })]
-      }) : null, data ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.Fragment, {
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsx)(_integrations_IntegrationsProviders_jsx__WEBPACK_IMPORTED_MODULE_7__.IntegrationsProviders, {
-          providers: summary.providers,
-          gatewaySettingsUrl: gatewaySettingsUrl
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsx)(_integrations_IntegrationsGatewayWorkspace_jsx__WEBPACK_IMPORTED_MODULE_5__.IntegrationsGatewayWorkspace, {
-          gateways: gateways,
-          realAdapters: data.realAdapters || {},
-          gatewaySettingsUrl: gatewaySettingsUrl
-        })]
+      }) : null, data ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(_integrations_IntegrationsGatewayWorkspace_jsx__WEBPACK_IMPORTED_MODULE_5__.IntegrationsGatewayWorkspace, {
+        gateways: gateways,
+        realAdapters: data.realAdapters || {},
+        gatewaySettingsUrl: gatewaySettingsUrl
       }) : null]
     })
   });
 }
 function Integrations() {
   const ProIntegrations = (0,_app_proExtensions_jsx__WEBPACK_IMPORTED_MODULE_2__.useProAdminComponent)('extensions', 'integrations');
-  return ProIntegrations ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsx)(ProIntegrations, {}) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_10__.jsx)(FreeIntegrations, {});
+  return ProIntegrations ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(ProIntegrations, {}) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(FreeIntegrations, {});
 }
 
 /***/ },
@@ -129,11 +122,16 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! lucide-react */ 77905);
 /* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! lucide-react */ 90917);
 /* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! lucide-react */ 93979);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! lucide-react */ 93614);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! lucide-react */ 51166);
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
-/* harmony import */ var _integrationsUtils_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ./integrationsUtils.js */ 85845);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! lucide-react */ 19663);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! lucide-react */ 22819);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! lucide-react */ 51166);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
+/* harmony import */ var _UI_index_jsx__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ../UI/index.jsx */ 57692);
+/* harmony import */ var _upgrade_context_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ../upgrade/context.js */ 31929);
+/* harmony import */ var _integrationsUtils_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ./integrationsUtils.js */ 85845);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+
+
 
 
 
@@ -143,135 +141,95 @@ function GatewayIcon({
   category
 }) {
   if (category === 'paypal') {
-    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_8__["default"], {
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_9__["default"], {
       className: "h-4 w-4"
     });
   }
   if (category === 'offline') {
-    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_5__["default"], {
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_5__["default"], {
       className: "h-4 w-4"
     });
   }
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_6__["default"], {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_6__["default"], {
     className: "h-4 w-4"
   });
 }
-function GatewayTable({
+function GatewayList({
   gateways,
   realAdapters
 }) {
   if (gateways.length === 0) {
-    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("div", {
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
       className: "cartlane-integrations-empty-state",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("span", {
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("span", {
         className: "cartlane-integrations-empty-state__icon",
         "aria-hidden": "true",
-        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_3__["default"], {
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_3__["default"], {
           className: "h-5 w-5"
         })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("div", {
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("h3", {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("h3", {
           className: "cartlane-type-heading-sm",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('No supported gateways detected', 'cartlane')
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("p", {
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('No WooCommerce gateways detected', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("p", {
           className: "cartlane-type-meta-sm",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Install or enable a supported WooCommerce payment gateway, then use Sync to refresh this view.', 'cartlane')
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Enable at least one WooCommerce payment method, then refresh this page.', 'cartlane')
         })]
       })]
     });
   }
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("div", {
-    className: "cartlane-integrations-table-wrap",
-    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("table", {
-      className: "cartlane-integrations-table",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("caption", {
-        className: "sr-only",
-        children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('WooCommerce gateway status and post-purchase readiness', 'cartlane')
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("thead", {
-        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("tr", {
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("th", {
-            scope: "col",
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Gateway', 'cartlane')
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("th", {
-            scope: "col",
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Type', 'cartlane')
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("th", {
-            scope: "col",
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Post-purchase', 'cartlane')
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("th", {
-            scope: "col",
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Status', 'cartlane')
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("div", {
+    className: "cartlane-integrations-gateway-list",
+    role: "list",
+    children: gateways.map(gateway => {
+      const readiness = (0,_integrationsUtils_js__WEBPACK_IMPORTED_MODULE_13__.getGatewayReadiness)(gateway, realAdapters);
+      return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("article", {
+        className: "cartlane-integrations-gateway-row",
+        role: "listitem",
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("span", {
+          className: "cartlane-integrations-gateway-row__icon",
+          "aria-hidden": "true",
+          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(GatewayIcon, {
+            category: gateway.category
+          })
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+          className: "cartlane-integrations-gateway-row__copy",
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("strong", {
+            children: gateway.title || gateway.id
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("span", {
+            children: gateway.id
           })]
-        })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("tbody", {
-        children: gateways.map(gateway => {
-          const readiness = (0,_integrationsUtils_js__WEBPACK_IMPORTED_MODULE_10__.getGatewayReadiness)(gateway, realAdapters);
-          return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("tr", {
-            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("td", {
-              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("div", {
-                className: "cartlane-integrations-gateway-name",
-                children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("span", {
-                  className: "cartlane-integrations-gateway-name__icon",
-                  "aria-hidden": "true",
-                  children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)(GatewayIcon, {
-                    category: gateway.category
-                  })
-                }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("div", {
-                  children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("strong", {
-                    className: "cartlane-type-button",
-                    children: gateway.title || gateway.id
-                  }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("span", {
-                    className: "cartlane-type-code",
-                    children: gateway.id
-                  })]
-                })]
-              })
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("td", {
-              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("span", {
-                className: "cartlane-integrations-category",
-                children: (0,_integrationsUtils_js__WEBPACK_IMPORTED_MODULE_10__.getGatewayCategoryLabel)(gateway.category)
-              })
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("td", {
-              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("span", {
-                className: `cartlane-integrations-readiness-chip is-${readiness.state}`,
-                children: readiness.label
-              })
-            }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("td", {
-              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("span", {
-                className: `cartlane-integrations-gateway-status ${gateway.enabled ? 'is-enabled' : 'is-disabled'}`,
-                children: gateway.enabled ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Enabled', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Disabled', 'cartlane')
-              })
-            })]
-          }, gateway.id);
-        })
-      })]
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("span", {
+          className: "cartlane-integrations-category",
+          children: (0,_integrationsUtils_js__WEBPACK_IMPORTED_MODULE_13__.getGatewayCategoryLabel)(gateway.category)
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("span", {
+          className: `cartlane-integrations-readiness-chip is-${readiness.state}`,
+          children: readiness.label
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("span", {
+          className: `cartlane-integrations-gateway-status ${gateway.enabled ? 'is-enabled' : 'is-disabled'}`,
+          children: gateway.enabled ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Enabled', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Disabled', 'cartlane')
+        })]
+      }, gateway.id);
     })
   });
 }
-function AdapterRow({
-  adapter
+function ProFeature({
+  icon: Icon,
+  title,
+  description
 }) {
-  const available = adapter.state !== 'blocked';
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("article", {
-    className: `cartlane-integrations-adapter-row is-${adapter.state}`,
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("span", {
-      className: "cartlane-integrations-adapter-row__icon",
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("li", {
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("span", {
       "aria-hidden": "true",
-      children: available ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_2__["default"], {
-        className: "h-4 w-4"
-      }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_1__["default"], {
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(Icon, {
         className: "h-4 w-4"
       })
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("span", {
-      className: "cartlane-integrations-adapter-row__copy",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("strong", {
-        children: adapter.label
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("small", {
-        children: adapter.detail
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("strong", {
+        children: title
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("p", {
+        children: description
       })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("span", {
-      className: "cartlane-integrations-adapter-row__status",
-      children: adapter.statusLabel
     })]
   });
 }
@@ -280,89 +238,81 @@ function IntegrationsGatewayWorkspace({
   realAdapters,
   gatewaySettingsUrl
 }) {
-  const adapters = (0,_integrationsUtils_js__WEBPACK_IMPORTED_MODULE_10__.getAdapterRows)(realAdapters);
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("section", {
+  const adapters = (0,_integrationsUtils_js__WEBPACK_IMPORTED_MODULE_13__.getAdapterRows)(realAdapters);
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("section", {
     className: "cartlane-integrations-workspace",
-    "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Gateway and readiness overview', 'cartlane'),
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("article", {
+    "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Gateway and Pro integration overview', 'cartlane'),
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("article", {
       className: "cartlane-integrations-panel cartlane-integrations-gateway-panel",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("header", {
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_11__.CardHeader, {
         className: "cartlane-integrations-panel__header",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("div", {
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("span", {
-            className: "cartlane-integrations-panel__eyebrow",
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('WooCommerce registry', 'cartlane')
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("h2", {
-            className: "cartlane-type-heading-md",
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Payment gateways', 'cartlane')
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("p", {
-            className: "cartlane-type-meta-sm",
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Payment methods currently registered by WooCommerce.', 'cartlane')
-          })]
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("a", {
+        headingLevel: "h2",
+        icon: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_11__.Icon, {
+          name: "checkout",
+          size: 16
+        }),
+        title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('WooCommerce payment methods', 'cartlane'),
+        action: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("a", {
           className: "cartlane-integrations-manage-link",
           href: gatewaySettingsUrl,
-          children: [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Manage gateways', 'cartlane'), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_4__["default"], {
+          children: [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Manage gateways', 'cartlane'), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_4__["default"], {
             className: "h-3.5 w-3.5",
             "aria-hidden": "true"
           })]
-        })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)(GatewayTable, {
+        })
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(GatewayList, {
         gateways: gateways,
         realAdapters: realAdapters
       })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("aside", {
-      className: "cartlane-integrations-panel cartlane-integrations-readiness-panel",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("header", {
-        className: "cartlane-integrations-panel__header",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("div", {
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("span", {
-            className: "cartlane-integrations-panel__eyebrow",
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Compatibility', 'cartlane')
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("h2", {
-            className: "cartlane-type-heading-md",
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Post-purchase readiness', 'cartlane')
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("p", {
-            className: "cartlane-type-meta-sm",
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Source-backed adapter availability without exposing credentials.', 'cartlane')
-          })]
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("span", {
-          className: "cartlane-integrations-secure-chip",
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_7__["default"], {
-            className: "h-3.5 w-3.5",
-            "aria-hidden": "true"
-          }), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Protected', 'cartlane')]
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("aside", {
+      className: "cartlane-integrations-panel cartlane-integrations-pro-panel",
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_11__.CardHeader, {
+        className: "cartlane-integrations-pro-panel__hero",
+        headingLevel: "h2",
+        icon: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(_UI_index_jsx__WEBPACK_IMPORTED_MODULE_11__.Icon, {
+          name: "lock",
+          size: 16
+        }),
+        title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Unlock payment integrations', 'cartlane')
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("ul", {
+        className: "cartlane-integrations-pro-list",
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(ProFeature, {
+          icon: lucide_react__WEBPACK_IMPORTED_MODULE_7__["default"],
+          title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Provider credentials', 'cartlane'),
+          description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Store Stripe and PayPal keys with the Pro encryption flow.', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(ProFeature, {
+          icon: lucide_react__WEBPACK_IMPORTED_MODULE_8__["default"],
+          title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Secure readiness checks', 'cartlane'),
+          description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Check supported payment adapters before enabling revenue workflows.', 'cartlane')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(ProFeature, {
+          icon: lucide_react__WEBPACK_IMPORTED_MODULE_2__["default"],
+          title: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Order dry runs', 'cartlane'),
+          description: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Verify saved-payment orders without charging the customer.', 'cartlane')
         })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("div", {
-        className: "cartlane-integrations-adapter-list",
-        children: adapters.length > 0 ? adapters.map(adapter => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)(AdapterRow, {
-          adapter: adapter
-        }, adapter.id)) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("p", {
-          className: "cartlane-integrations-empty-copy",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('No compatible adapters are currently detected.', 'cartlane')
-        })
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("div", {
-        className: "cartlane-integrations-upgrade-card",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("span", {
-          className: "cartlane-integrations-upgrade-card__icon",
-          "aria-hidden": "true",
-          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_7__["default"], {
-            className: "h-4 w-4"
-          })
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)("div", {
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("strong", {
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Validate real order readiness with CartLane Pro', 'cartlane')
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)("p", {
-            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Manage encrypted credentials, run provider checks, and test compatible orders without capturing payment.', 'cartlane')
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+        className: "cartlane-integrations-adapter-summary",
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("div", {
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("strong", {
+            children: adapters.length
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("span", {
+            children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('adapter checks detected', 'cartlane')
           })]
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsxs)(react_router_dom__WEBPACK_IMPORTED_MODULE_0__.Link, {
-          className: "cartlane-integrations-upgrade-card__link",
-          to: "/upgrade",
-          children: [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_9__.__)('Explore Pro', 'cartlane'), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_11__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_4__["default"], {
-            className: "h-3.5 w-3.5",
-            "aria-hidden": "true"
-          })]
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)("p", {
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Detailed adapter diagnostics become actionable after Pro activation.', 'cartlane')
         })]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)(react_router_dom__WEBPACK_IMPORTED_MODULE_0__.Link, {
+        className: "cartlane-integrations-pro-cta cartlane-type-button cartlane-focus-ring",
+        to: (0,_upgrade_context_js__WEBPACK_IMPORTED_MODULE_12__.buildUpgradePath)('integrations', '/integrations'),
+        children: [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Upgrade to Pro', 'cartlane'), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_4__["default"], {
+          className: "h-3.5 w-3.5",
+          "aria-hidden": "true"
+        })]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsxs)("p", {
+        className: "cartlane-integrations-pro-note",
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_14__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_1__["default"], {
+          className: "h-3.5 w-3.5",
+          "aria-hidden": "true"
+        }), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_10__.__)('Free keeps this page read-only. Existing checkout payment methods continue working.', 'cartlane')]
       })]
     })]
   });
@@ -380,37 +330,35 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   IntegrationsOverview: () => (/* binding */ IntegrationsOverview)
 /* harmony export */ });
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! lucide-react */ 23867);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! lucide-react */ 82025);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! lucide-react */ 50933);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! lucide-react */ 22819);
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! lucide-react */ 82025);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! lucide-react */ 50933);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! lucide-react */ 93614);
+/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
 
 
 
-function OverviewItem({
+function SummaryMetric({
   icon: Icon,
   label,
   value,
   note,
   tone = 'neutral'
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("div", {
-    className: `cartlane-integrations-overview__item is-${tone}`,
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("span", {
-      className: "cartlane-integrations-overview__icon",
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("article", {
+    className: `cartlane-integrations-summary-card is-${tone}`,
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+      className: "cartlane-integrations-summary-card__icon",
       "aria-hidden": "true",
-      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(Icon, {
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(Icon, {
         className: "h-4 w-4"
       })
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("span", {
-      className: "cartlane-integrations-overview__copy",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("small", {
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
         children: label
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("strong", {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("strong", {
         children: value
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("span", {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("p", {
         children: note
       })]
     })]
@@ -419,207 +367,44 @@ function OverviewItem({
 function IntegrationsOverview({
   summary
 }) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.Fragment, {
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("header", {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.Fragment, {
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("header", {
       className: "cartlane-integrations-hero",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("div", {
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("span", {
-          className: "cartlane-integrations-eyebrow",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Payment operations', 'cartlane')
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("h1", {
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("h1", {
           className: "cartlane-integrations-title cartlane-type-heading-xl",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Integrations', 'cartlane')
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)("p", {
-          className: "cartlane-integrations-subtitle",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Review provider configuration, WooCommerce gateways, and post-purchase payment readiness from one workspace.', 'cartlane')
-        })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("span", {
+          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Integrations', 'cartlane')
+        })
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("span", {
         className: "cartlane-integrations-readonly-chip",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_2__["default"], {
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_1__["default"], {
           className: "h-3.5 w-3.5",
           "aria-hidden": "true"
-        }), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Read-only overview', 'cartlane')]
+        }), (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Read-only in Free', 'cartlane')]
       })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsxs)("section", {
-      className: "cartlane-integrations-overview",
-      "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Integration status summary', 'cartlane'),
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(OverviewItem, {
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("section", {
+      className: "cartlane-integrations-summary",
+      "aria-label": (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Integration status summary', 'cartlane'),
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(SummaryMetric, {
         icon: lucide_react__WEBPACK_IMPORTED_MODULE_0__["default"],
-        label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Provider setup', 'cartlane'),
-        value: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.sprintf)(/* translators: %1$s is the configured provider count and %2$s is the supported provider count. */
-        (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('%1$s of %2$s ready', 'cartlane'), String(summary.configuredProviders), '2'),
-        note: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Stripe and PayPal configuration', 'cartlane'),
-        tone: summary.configuredProviders === 2 ? 'success' : 'warning'
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(OverviewItem, {
-        icon: lucide_react__WEBPACK_IMPORTED_MODULE_1__["default"],
-        label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('WooCommerce gateways', 'cartlane'),
-        value: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.sprintf)(/* translators: %1$s is the enabled gateway count and %2$s is the detected gateway count. */
-        (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('%1$s of %2$s enabled', 'cartlane'), String(summary.enabledGateways), String(summary.gatewayCount)),
-        note: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Detected payment methods', 'cartlane')
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(OverviewItem, {
-        icon: lucide_react__WEBPACK_IMPORTED_MODULE_3__["default"],
-        label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Post-purchase adapters', 'cartlane'),
-        value: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.sprintf)(/* translators: %1$s is the available adapter count and %2$s is the detected adapter count. */
-        (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('%1$s of %2$s available', 'cartlane'), String(summary.availableAdapters), String(summary.adapterCount)),
-        note: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Source-backed compatibility checks', 'cartlane'),
-        tone: summary.availableAdapters > 0 ? 'brand' : 'neutral'
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__.jsx)(OverviewItem, {
+        label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('WooCommerce gateways', 'cartlane'),
+        value: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.sprintf)(/* translators: %1$s is the enabled gateway count and %2$s is the detected gateway count. */
+        (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('%1$s of %2$s enabled', 'cartlane'), String(summary.enabledGateways), String(summary.gatewayCount)),
+        note: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Detected from WooCommerce checkout settings.', 'cartlane'),
+        tone: summary.enabledGateways > 0 ? 'success' : 'neutral'
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(SummaryMetric, {
         icon: lucide_react__WEBPACK_IMPORTED_MODULE_2__["default"],
-        label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Payment environment', 'cartlane'),
-        value: summary.environment,
-        note: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_4__.__)('Derived from enabled providers', 'cartlane'),
-        tone: summary.environmentState
+        label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Provider setup', 'cartlane'),
+        value: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Locked in Free', 'cartlane'),
+        note: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Stripe and PayPal credentials are configured in Pro.', 'cartlane'),
+        tone: "locked"
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(SummaryMetric, {
+        icon: lucide_react__WEBPACK_IMPORTED_MODULE_1__["default"],
+        label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Order validation', 'cartlane'),
+        value: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Pro workflow', 'cartlane'),
+        note: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_3__.__)('Run adapter checks without capturing payment after upgrade.', 'cartlane'),
+        tone: "brand"
       })]
-    })]
-  });
-}
-
-/***/ },
-
-/***/ 90038
-/*!******************************************************************!*\
-  !*** ./src/js/components/integrations/IntegrationsProviders.jsx ***!
-  \******************************************************************/
-(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
-
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   IntegrationsProviders: () => (/* binding */ IntegrationsProviders)
-/* harmony export */ });
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! lucide-react */ 60526);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! lucide-react */ 85824);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! lucide-react */ 77905);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! lucide-react */ 32747);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! lucide-react */ 93979);
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! lucide-react */ 51166);
-/* harmony import */ var _lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ../../lib/i18n.js */ 13758);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! react/jsx-runtime */ 74848);
-
-
-
-const PROVIDER_ICONS = {
-  stripe: lucide_react__WEBPACK_IMPORTED_MODULE_4__["default"],
-  paypal: lucide_react__WEBPACK_IMPORTED_MODULE_5__["default"]
-};
-const STATUS_ICONS = {
-  configured: lucide_react__WEBPACK_IMPORTED_MODULE_1__["default"],
-  attention: lucide_react__WEBPACK_IMPORTED_MODULE_0__["default"],
-  disabled: lucide_react__WEBPACK_IMPORTED_MODULE_3__["default"],
-  'not-installed': lucide_react__WEBPACK_IMPORTED_MODULE_3__["default"]
-};
-function ProviderSignal({
-  label,
-  value,
-  state = 'neutral'
-}) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
-    className: `cartlane-integrations-provider-signal is-${state}`,
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("span", {
-      children: label
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("strong", {
-      children: value
-    })]
-  });
-}
-function ProviderCard({
-  provider
-}) {
-  const ProviderIcon = PROVIDER_ICONS[provider.key] || lucide_react__WEBPACK_IMPORTED_MODULE_4__["default"];
-  const StatusIcon = STATUS_ICONS[provider.state] || lucide_react__WEBPACK_IMPORTED_MODULE_0__["default"];
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("article", {
-    className: `cartlane-integrations-provider-card is-${provider.key} state-${provider.state}`,
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("header", {
-      className: "cartlane-integrations-provider-card__header",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
-        className: "cartlane-integrations-provider-card__brand",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("span", {
-          className: "cartlane-integrations-provider-card__icon",
-          "aria-hidden": "true",
-          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(ProviderIcon, {
-            className: "h-5 w-5"
-          })
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("h2", {
-            className: "cartlane-type-heading-md",
-            children: provider.name
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("p", {
-            className: "cartlane-type-meta-sm",
-            children: provider.key === 'stripe' ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Card payments and compatible Stripe-based post-purchase paths.', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('PayPal REST credentials and compatible vaulted-payment paths.', 'cartlane')
-          })]
-        })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("span", {
-        className: `cartlane-integrations-status state-${provider.state}`,
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(StatusIcon, {
-          className: "h-3.5 w-3.5",
-          "aria-hidden": "true"
-        }), provider.statusLabel]
-      })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
-      className: "cartlane-integrations-provider-card__state",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("strong", {
-        children: provider.statusDetail
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("span", {
-        children: provider.adapter.detail
-      })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
-      className: "cartlane-integrations-provider-card__signals",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(ProviderSignal, {
-        label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Credentials', 'cartlane'),
-        value: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.sprintf)(/* translators: %1$s is the saved credential count and %2$s is the expected credential count. */
-        (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('%1$s / %2$s', 'cartlane'), String(provider.credentialCount), String(provider.credentialTotal)),
-        state: provider.credentialCount === provider.credentialTotal ? 'ready' : 'attention'
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(ProviderSignal, {
-        label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Gateway', 'cartlane'),
-        value: provider.enabledGatewayCount > 0 ? (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Enabled', 'cartlane') : (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Unavailable', 'cartlane'),
-        state: provider.enabledGatewayCount > 0 ? 'ready' : 'blocked'
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(ProviderSignal, {
-        label: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Adapter', 'cartlane'),
-        value: provider.adapter.label,
-        state: provider.adapter.state
-      })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("footer", {
-      className: "cartlane-integrations-provider-card__footer",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("span", {
-        className: "cartlane-integrations-provider-card__mode",
-        children: provider.modeLabel
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("span", {
-        children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.sprintf)(/* translators: %s is the number of compatible WooCommerce gateways. */
-        (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('%s compatible gateways', 'cartlane'), String(provider.compatibleGatewayCount))
-      })]
-    })]
-  });
-}
-function IntegrationsProviders({
-  providers,
-  gatewaySettingsUrl
-}) {
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("section", {
-    className: "cartlane-integrations-provider-section",
-    "aria-labelledby": "cartlane-integrations-provider-heading",
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("header", {
-      className: "cartlane-integrations-section-heading",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("div", {
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("span", {
-          className: "cartlane-integrations-section-heading__eyebrow",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Provider readiness', 'cartlane')
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("h2", {
-          id: "cartlane-integrations-provider-heading",
-          className: "cartlane-type-heading-md",
-          children: (0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Payment providers', 'cartlane')
-        })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsxs)("a", {
-        className: "cartlane-integrations-text-link",
-        href: gatewaySettingsUrl,
-        children: [(0,_lib_i18n_js__WEBPACK_IMPORTED_MODULE_6__.__)('Open WooCommerce payments', 'cartlane'), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_2__["default"], {
-          className: "h-3.5 w-3.5",
-          "aria-hidden": "true"
-        })]
-      })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)("div", {
-      className: "cartlane-integrations-provider-grid",
-      children: providers.map(provider => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_7__.jsx)(ProviderCard, {
-        provider: provider
-      }, provider.key))
     })]
   });
 }

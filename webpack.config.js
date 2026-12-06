@@ -252,8 +252,10 @@ module.exports = (env = {}, argv) => {
   return {
     entry: {
       'admin-app': './src/js/app/main.jsx',
+      'deactivation-feedback': './src/js/admin/deactivation-feedback.js',
       'side-cart': './src/js/frontend/side-cart.js',
       checkout: './src/js/frontend/checkout.js',
+      'checkout-blocks': './src/js/frontend/checkout-blocks.jsx',
     },
     output: {
       path:       outputPath,

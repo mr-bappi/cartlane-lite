@@ -1,12 +1,14 @@
 <?php
 namespace CartLane\Modules\Analytics\Dashboard\Insights;
 
-use CartLane\Modules\Analytics\Revenue_Intelligence_Service;
-
+// Prevent direct access.
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Adapts Revenue Intelligence opportunities to Dashboard-safe action items.
+ * Adapts extension-provided revenue opportunities to Dashboard-safe actions.
+ *
+ * CartLane Free owns only the validation and presentation boundary. Premium
+ * intelligence generation remains physically owned by CartLane Pro.
  */
 final class Adapter {
 
@@ -37,8 +39,19 @@ final class Adapter {
      * @return array<string,array<string,mixed>>
      */
     public function get( array $current, int $days = 7, ?array $intelligence = null ): array {
-        $overview     = $this->overview_for_intelligence( $current );
-        $intelligence = $intelligence ?? ( new Revenue_Intelligence_Service() )->get_for_overview( $overview, $days, '', false );
+        $overview = $this->overview_for_intelligence( $current );
+
+        if ( null === $intelligence ) {
+            $seed = [
+                'schema_version' => '1.0',
+                'overall'        => [],
+                'dimensions'     => [],
+                'opportunities'  => [],
+                'coverage'       => [],
+            ];
+            $filtered = apply_filters( 'cartlane_analytics_revenue_intelligence', $seed, $overview, $days );
+            $intelligence = is_array( $filtered ) ? $filtered : $seed;
+        }
 
         return [
             'attention_items' => $this->attention_items( $intelligence ),
@@ -84,16 +97,16 @@ final class Adapter {
             return null;
         }
 
-        $key       = sanitize_key( (string) ( $candidate['key'] ?? '' ) );
-        $severity  = sanitize_key( (string) ( $candidate['severity'] ?? '' ) );
-        $metric    = sanitize_key( (string) ( $candidate['metric'] ?? '' ) );
-        $action    = sanitize_key( (string) ( $candidate['action_key'] ?? $candidate['action'] ?? '' ) );
-        $route     = $this->route_for_action( $action, (string) ( $candidate['action_route'] ?? '' ) );
-        $priority  = $candidate['priority'] ?? null;
-        $value     = $candidate['value'] ?? null;
-        $sample    = $candidate['sample_size'] ?? null;
-        $affected  = $candidate['affected_count'] ?? null;
-        $id        = $this->stable_id( $candidate, $key, $action );
+        $key      = sanitize_key( (string) ( $candidate['key'] ?? '' ) );
+        $severity = sanitize_key( (string) ( $candidate['severity'] ?? '' ) );
+        $metric   = sanitize_key( (string) ( $candidate['metric'] ?? '' ) );
+        $action   = sanitize_key( (string) ( $candidate['action_key'] ?? $candidate['action'] ?? '' ) );
+        $route    = $this->route_for_action( $action, (string) ( $candidate['action_route'] ?? '' ) );
+        $priority = $candidate['priority'] ?? null;
+        $value    = $candidate['value'] ?? null;
+        $sample   = $candidate['sample_size'] ?? null;
+        $affected = $candidate['affected_count'] ?? null;
+        $id       = $this->stable_id( $candidate, $key, $action );
 
         if ( '' === $key
             || '' === $id
@@ -107,6 +120,8 @@ final class Adapter {
             || ! is_numeric( $affected ) ) {
             return null;
         }
+
+        $confidence = $this->confidence( $candidate );
 
         return [
             'id'             => $id,
@@ -123,13 +138,13 @@ final class Adapter {
             'action'         => $action,
             'route'          => $route,
             'source'         => 'revenue_intelligence',
-            'confidence'     => $this->confidence( $candidate ),
+            'confidence'     => $confidence,
             'evidence'       => [
                 'metric'         => $metric,
                 'value'          => (float) $value,
                 'sample_size'    => max( 0, absint( $sample ) ),
                 'affected_count' => max( 0, absint( $affected ) ),
-                'confidence'     => $this->confidence( $candidate ),
+                'confidence'     => $confidence,
             ],
         ];
     }
@@ -163,7 +178,7 @@ final class Adapter {
     private function route_for_action( string $action, string $route ): string {
         $expected = self::ACTION_ROUTES[ $action ] ?? '';
 
-        return $expected === $route ? $expected : '';
+        return $expected === $route || '' === $route ? $expected : '';
     }
 
     /**

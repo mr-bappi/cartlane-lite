@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Spinner, ToastStack, TOAST_AUTO_DISMISS_MS } from './UI/index.jsx';
+import { ToastStack, TOAST_AUTO_DISMISS_MS } from './UI/index.jsx';
 import {
-  CartDetailsModal,
+  CartDetailsDrawer,
   EmailPreviewModal,
   MessageEditorModal,
   RecoverySettingsDrawer,
   DeleteCartConfirmDialog
 } from './abandoned-cart/AbandonedCartModals.jsx';
 import AbandonedCartStatusBadge from './abandoned-cart/AbandonedCartStatusBadge.jsx';
+import { AbandonedCartPageSkeleton } from './abandoned-cart/AbandonedCartLoadingSkeleton.jsx';
 import RecentCartsSection from './abandoned-cart/RecentCartsSection.jsx';
 import RecoveryOverview from './abandoned-cart/RecoveryOverview.jsx';
 import RecoverySettingsSequence from './abandoned-cart/RecoverySettingsSequence.jsx';
-import RecoverySidebar from './abandoned-cart/RecoverySidebar.jsx';
+import RecoveryWorkspace from './abandoned-cart/RecoveryWorkspace.jsx';
+import { useProAdminComponent } from '../app/proExtensions.jsx';
 import { __ } from '../lib/i18n.js';
 import useAbandonedCartController from './abandoned-cart/useAbandonedCartController.js';
 import {
@@ -27,6 +29,7 @@ import {
 import '../../css/routes/abandoned-cart.css';
 
 export default function AbandonedCartEditor() {
+  const ProRecoveryCampaigns = useProAdminComponent('extensions', 'abandonedCartCampaigns');
   const state = useAbandonedCartController();
   const { setTestError, setTestSent, testError, testSent } = state;
   const [cartPendingDelete, setCartPendingDelete] = useState(null);
@@ -53,11 +56,7 @@ export default function AbandonedCartEditor() {
   }, [setTestError, setTestSent, testError, testSent]);
 
   if (state.loadingSettings || !state.settings) {
-    return (
-      <div className="flex justify-center p-16">
-        <Spinner />
-      </div>
-    );
+    return <AbandonedCartPageSkeleton hasCampaignWorkspace={Boolean(ProRecoveryCampaigns)} />;
   }
 
   return (
@@ -85,89 +84,82 @@ export default function AbandonedCartEditor() {
           bestSendTimeLabel={state.bestSendTimeLabel}
           currencyCode={state.abandonedCurrency.code}
           currencySymbol={state.abandonedCurrencySymbol}
-          currentViewLabel={state.currentViewLabel}
-          emailsBarWidthClass={state.emailsBarWidthClass}
-          emailsPerCart={state.emailsPerCart}
           emailsSentTotal={state.emailsSentTotal}
           formatMoney={formatMoney}
           formatNumber={formatNumber}
           formatPercent={formatPercent}
           hasRecoveryEmailStats={state.hasRecoveryEmailStats}
           idleRevenue={state.idleRevenue}
+          onConfigure={() => state.setSettingsDrawerOpen(true)}
           onRangeChange={(range) => {
             state.setViewRange(range);
             state.setPage(1);
           }}
-          pipelineAnimated={state.pipelineAnimated}
-          recoveredBarWidthClass={state.recoveredBarWidthClass}
+          recoveryEnabled={state.recoveryEnabled}
           recoveryRate={state.recoveryRate}
+          scheduler={state.scheduler}
           revenuePerSend={state.revenuePerSend}
           revenueRecovered={state.revenueRecovered}
-          topRecoveringEmailLabel={state.topRecoveringEmailLabel}
           totalAbandoned={state.totalAbandoned}
           totalRecovered={state.totalRecovered}
           viewRange={state.viewRange}
           viewRanges={state.viewRanges}
         />
 
-        <div className="cartlane-ac-main-grid">
-          <div className="cartlane-ac-column">
-            <RecoverySettingsSequence
-              capturePhoneEnabled={state.capturePhoneEnabled}
-              currencyCode={state.abandonedCurrency.code}
-              currencySymbol={state.abandonedCurrencySymbol}
-              formatMoney={formatMoney}
-              marketingConsentRequired={state.marketingConsentRequired}
-              minCartValue={state.minCartValue}
-              onConfigure={() => state.setSettingsDrawerOpen(true)}
-              recoveryEnabled={state.recoveryEnabled}
-              sequenceRows={state.sequenceRows}
-              settings={state.settings}
-              senderName={state.senderName}
-              toDelay={toDelay}
-            />
-
-            <RecentCartsSection
-              carts={state.carts}
-              currencyCode={state.abandonedCurrency.code}
-              currencySymbol={state.abandonedCurrencySymbol}
-              deletingCart={state.deletingCart}
-              formatMoney={formatMoney}
-              isLoading={state.loadingAbandoned}
-              onDelete={requestCartDelete}
-              onPageChange={state.setPage}
-              onSearchChange={(value) => {
-                state.setSearchTerm(value);
-                state.setPage(1);
-              }}
-              onStatusFilterChange={(value) => {
-                state.setStatusFilter(value);
-                state.setPage(1);
-              }}
-              onView={(cart) => state.setSelectedCartId(cart.id)}
-              page={state.page}
-              pagination={state.pagination}
-              searchTerm={state.searchTerm}
-              selectedCartId={state.selectedCartId}
-              statusFilter={state.statusFilter}
-              StatusBadge={AbandonedCartStatusBadge}
-            />
-          </div>
-
-          <RecoverySidebar
+        <div className="cartlane-ac-column cartlane-ac-column--single">
+          <RecoverySettingsSequence
+            capturePhoneEnabled={state.capturePhoneEnabled}
             currencyCode={state.abandonedCurrency.code}
             currencySymbol={state.abandonedCurrencySymbol}
-            formatDate={formatDate}
             formatMoney={formatMoney}
             formatSendLabel={formatSendLabel}
+            marketingConsentRequired={state.marketingConsentRequired}
+            minCartValue={state.minCartValue}
+            onConfigure={() => state.setSettingsDrawerOpen(true)}
             onSendTest={state.sendTest}
             onTestEmailChange={state.setTestEmail}
             onTestNumChange={state.setTestNum}
+            recoveryEnabled={state.recoveryEnabled}
             sendingTest={state.sendingTest}
-            StatusBadge={AbandonedCartStatusBadge}
+            sequenceRows={state.sequenceRows}
+            settings={state.settings}
+            senderName={state.senderName}
             testEmail={state.testEmail}
             testNum={state.testNum}
-            timeline={state.timeline}
+            toDelay={toDelay}
+          />
+
+          <RecoveryWorkspace
+            campaignWorkspace={ProRecoveryCampaigns ? <ProRecoveryCampaigns embedded view="campaigns" /> : null}
+            performanceWorkspace={ProRecoveryCampaigns ? <ProRecoveryCampaigns embedded view="performance" /> : null}
+            recentCarts={(
+              <RecentCartsSection
+                embedded={Boolean(ProRecoveryCampaigns)}
+                carts={state.carts}
+                currencyCode={state.abandonedCurrency.code}
+                currencySymbol={state.abandonedCurrencySymbol}
+                deletingCart={state.deletingCart}
+                formatMoney={formatMoney}
+                isLoading={state.loadingAbandoned}
+                onDelete={requestCartDelete}
+                onPageChange={state.setPage}
+                onSearchChange={(value) => {
+                  state.setSearchTerm(value);
+                  state.setPage(1);
+                }}
+                onStatusFilterChange={(value) => {
+                  state.setStatusFilter(value);
+                  state.setPage(1);
+                }}
+                onView={(cart) => state.setSelectedCartId(cart.id)}
+                page={state.page}
+                pagination={state.pagination}
+                searchTerm={state.searchTerm}
+                selectedCartId={state.selectedCartId}
+                statusFilter={state.statusFilter}
+                StatusBadge={AbandonedCartStatusBadge}
+              />
+            )}
           />
         </div>
       </div>
@@ -182,6 +174,7 @@ export default function AbandonedCartEditor() {
         onSave={state.saveCurrentPage}
         open={state.settingsDrawerOpen}
         recoveryEnabled={state.recoveryEnabled}
+        scheduler={state.scheduler}
         senderEmail={state.senderEmail}
         settings={state.settings}
         setSetting={state.set}
@@ -216,7 +209,7 @@ export default function AbandonedCartEditor() {
         open={Boolean(cartPendingDelete)}
       />
 
-      <CartDetailsModal
+      <CartDetailsDrawer
         currencyCode={state.abandonedCurrency.code}
         currencySymbol={state.abandonedCurrencySymbol}
         deletingCart={state.deletingCart}

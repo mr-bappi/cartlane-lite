@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, Clock3, GripVertical, Sparkles, X } from 'lucide-react';
-import { Alert, Badge, Button, SearchField, StatusBadge } from '../UI/index.jsx';
+import { Alert, Badge, Button, CardHeader, SearchField, SegmentedControl, StatusBadge } from '../UI/index.jsx';
 import { api } from '../../api/index.js';
 import { cn } from '../../lib/utils.js';
 import { __, sprintf } from "../../lib/i18n.js";
@@ -24,23 +24,35 @@ import {
 } from "./utils.js";
 import { FieldRow, LockedFeatureCard, TemplatePicker } from "./OrderBumpsShared.jsx";
 
+const ORDER_BUMP_EDITOR_TABS = [
+  { value: 'setup', label: __('Setup', 'cartlane') },
+  { value: 'content', label: __('Content', 'cartlane') },
+  { value: 'advanced', label: __('Advanced', 'cartlane') }
+];
 
 export function OrderBumpEditor({ bump, onBack, onNotify }) {
   const qc = useQueryClient();
   const isNew = !bump.id;
-  const { isPro } = useProAccess('order_bumps');
+  const { capabilities } = useProAccess('order_bumps');
+  const canUseHighlightTemplate = Boolean(capabilities.highlight_template);
+  const canUseCountdownTimer = Boolean(capabilities.countdown_timer);
+  const canUseCustomDisplayOrder = Boolean(capabilities.custom_display_order);
 
   const [form, setForm] = useState({
     title: bump.title || '',
     product_id: bump.product_id || '',
     condition_type: bump.condition_type || 'all',
-    template: getSafeBumpTemplate(bump.template || 'classic', isPro),
+    template: getSafeBumpTemplate(bump.template || 'classic', capabilities),
     status: bump.status !== undefined ? bump.status : 1,
-    display_settings: normalizeFreeDisplaySettings({ ...DEFAULT_DISPLAY_SETTINGS, ...(bump.display_settings || {}) }, isPro)
+    display_settings: normalizeFreeDisplaySettings({ ...DEFAULT_DISPLAY_SETTINGS, ...(bump.display_settings || {}) }, capabilities)
   });
 
   const [productSearch, setProductSearch] = useState('');
   const [productResults, setProductResults] = useState([]);
+  const [productPage, setProductPage] = useState(1);
+  const [productHasMore, setProductHasMore] = useState(false);
+  const [productSearchActive, setProductSearchActive] = useState(false);
+  const [productLoading, setProductLoading] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(
     bump.product_id ?
       {
@@ -53,9 +65,10 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
       null
   );
   const [productError, setProductError] = useState('');
+  const [activeSection, setActiveSection] = useState('setup');
   const debouncedProductSearch = useDebouncedValue(productSearch.trim(), 260);
   const productSearchRequestRef = useRef(0);
-  const activeTemplate = getSafeBumpTemplate(form.template, isPro);
+  const activeTemplate = getSafeBumpTemplate(form.template, capabilities);
 
   useLayoutEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -76,7 +89,7 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
 
   const { mutate: save, isPending: saving } = useMutation({
     mutationFn: () => {
-      const payload = normalizeFreeBumpPayload(form, isPro);
+      const payload = normalizeFreeBumpPayload(form, capabilities);
       return isNew ? api.createBump(payload) : api.updateBump(bump.id, payload);
     },
     onSuccess() {
@@ -101,9 +114,11 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
   useEffect(() => {
     const query = debouncedProductSearch;
 
-    if (query.length < 2 || query === selectedProduct?.name) {
+    if (!productSearchActive || (query && query === selectedProduct?.name)) {
       productSearchRequestRef.current += 1;
+      setProductLoading(false);
       setProductResults([]);
+      setProductHasMore(false);
       setProductError('');
       return undefined;
     }
@@ -111,14 +126,19 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
     const requestId = productSearchRequestRef.current + 1;
     productSearchRequestRef.current = requestId;
     let cancelled = false;
+    setProductLoading(true);
 
-    api.searchProducts(query)
-      .then((results) => {
+    api.searchProductPage({ q: query, page: productPage })
+      .then((response) => {
         if (cancelled || productSearchRequestRef.current !== requestId) {
           return;
         }
 
-        setProductResults(results || []);
+        setProductResults((current) => productPage === 1 ? (response.items || []) : Array.from(
+          new Map([...current, ...(response.items || [])].map((product) => [product.id, product])).values()
+        ));
+        setProductHasMore(Boolean(response.hasMore));
+        setProductLoading(false);
         setProductError('');
       })
       .catch((err) => {
@@ -126,20 +146,22 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
           return;
         }
 
-        setProductResults([]);
+        setProductLoading(false);
         setProductError(err?.message || __("Failed to search products.", "cartlane"));
       });
 
     return () => {
       cancelled = true;
     };
-  }, [debouncedProductSearch, selectedProduct?.name]);
+  }, [debouncedProductSearch, selectedProduct?.name, productPage, productSearchActive]);
 
   function selectProduct(product) {
     setSelectedProduct(product);
     setField('product_id', product.id);
     setProductSearch(product.name);
     setProductResults([]);
+    setProductHasMore(false);
+    setProductSearchActive(false);
     setProductError('');
   }
 
@@ -232,13 +254,9 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
     <div className="cartlane-page-frame cartlane-ac-token-scope cartlane-order-bumps-page">
       <header className="cartlane-order-bumps-hero">
         <div>
-          <div className="cartlane-order-bumps-eyebrow cartlane-type-label">{__("Order bump", "cartlane")}</div>
           <h1 className="cartlane-order-bumps-title cartlane-type-heading-lg">
             {isNew ? __("New checkout offer.", "cartlane") : form.title || __("Edit checkout offer.", "cartlane")}
           </h1>
-          <p className="cartlane-order-bumps-subtitle cartlane-type-meta-md">
-            {__("Choose a product, set when the offer appears, and tune the message customers see at checkout.", "cartlane")}
-          </p>
         </div>
         <div className="cartlane-order-bumps-hero-actions">
           <Button type="button" variant="secondary" size="lg" onClick={onBack}>
@@ -254,11 +272,22 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
 
       <div className="cartlane-order-bumps-editor-grid">
         <div className="cartlane-order-bumps-editor-main">
-          <section className="cartlane-order-bumps-panel">
-            <div className="cartlane-order-bumps-panel__header">
-              <h2 className="cartlane-order-bumps-panel__title cartlane-type-heading-sm">{__("Basic settings", "cartlane")}</h2>
-              <StatusBadge status={form.status ? 'active' : 'inactive'} size="sm" />
-            </div>
+          <SegmentedControl
+            ariaLabel={__("Order bump editor sections", "cartlane")}
+            className="cartlane-order-bumps-editor-tabs"
+            onChange={setActiveSection}
+            options={ORDER_BUMP_EDITOR_TABS}
+            size="sm"
+            value={activeSection}
+          />
+
+          {activeSection === 'setup' ? (
+            <section className="cartlane-order-bumps-panel">
+            <CardHeader
+              className="cartlane-order-bumps-panel__header"
+              title={__("Basic settings", "cartlane")}
+              action={<StatusBadge status={form.status ? 'active' : 'inactive'} size="sm" />}
+            />
             <div className="cartlane-order-bumps-panel__body">
               <FieldRow label={__("Bump title", "cartlane")}>
                 <input
@@ -274,7 +303,8 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
                   <SearchField
                     size="lg"
                     value={productSearch}
-                    onChange={setProductSearch}
+                    onChange={(nextValue) => { setProductSearch(nextValue); setProductPage(1); setProductResults([]); }}
+                    onFocus={() => { setProductSearchActive(true); setProductPage(1); }}
                     placeholder={__("Search products...", "cartlane")}
                     ariaLabel={__("Search products", "cartlane")}
                     clearable
@@ -284,8 +314,8 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
                       {productError}
                     </Alert>
                   )}
-                  {productResults.length > 0 && (
-                    <div className="cartlane-order-bumps-product-results">
+                  {productSearchActive && (
+                    <div className="cartlane-order-bumps-product-results" aria-label={__("Product search results", "cartlane")}>
                       {productResults.map((product) => (
                         <button
                           key={product.id}
@@ -300,6 +330,13 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
                           </span>
                         </button>
                       ))}
+                      {productLoading && <div className="cartlane-order-bumps-product-message" role="status">{__("Searching products...", "cartlane")}</div>}
+                      {!productLoading && !productError && productResults.length === 0 && <div className="cartlane-order-bumps-product-message">{__("No products found.", "cartlane")}</div>}
+                      {productHasMore && (
+                        <button type="button" className="cartlane-order-bumps-product-more cartlane-type-button" disabled={productLoading} onClick={() => setProductPage((page) => page + 1)}>
+                          {productLoading ? __("Loading more products...", "cartlane") : __("Load more products", "cartlane")}
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -314,6 +351,8 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
                         setSelectedProduct(null);
                         setField('product_id', '');
                         setProductSearch('');
+                        setProductPage(1);
+                        setProductSearchActive(false);
                       }}
                       aria-label={__("Remove selected product", "cartlane")}
                     >
@@ -323,7 +362,7 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
                 )}
               </FieldRow>
 
-              <TemplatePicker value={activeTemplate} onChange={(value) => setField('template', value)} isPro={isPro} />
+              <TemplatePicker value={activeTemplate} onChange={(value) => setField('template', value)} canUseHighlight={canUseHighlightTemplate} />
 
               <FieldRow label={__("Show when", "cartlane")}>
                 <div className="cartlane-order-bumps-select is-wide">
@@ -355,15 +394,18 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
                 </span>
               </label>
             </div>
-          </section>
+            </section>
+          ) : null}
 
-          <section className="cartlane-order-bumps-panel">
-            <div className="cartlane-order-bumps-panel__header">
-              <h2 className="cartlane-order-bumps-panel__title cartlane-type-heading-sm">{__("Offer timer", "cartlane")}</h2>
-              <Badge variant="neutral" rounded="full">{timerMode}</Badge>
-            </div>
+          {activeSection === 'advanced' ? (
+            <section className="cartlane-order-bumps-panel">
+            <CardHeader
+              className="cartlane-order-bumps-panel__header"
+              title={__("Offer timer", "cartlane")}
+              action={<Badge variant="neutral" rounded="full">{timerMode}</Badge>}
+            />
             <div className="cartlane-order-bumps-panel__body">
-              {isPro ? (
+              {canUseCountdownTimer ? (
                 <>
                   <FieldRow label={__("Timer source", "cartlane")} note={__("Choose whether this bump ignores timers, follows Checkout Manager, or uses its own timer.", "cartlane")}>
                     <div className="cartlane-order-bumps-select is-wide">
@@ -429,12 +471,15 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
                 />
               )}
             </div>
-          </section>
+            </section>
+          ) : null}
 
-          <section className="cartlane-order-bumps-panel">
-            <div className="cartlane-order-bumps-panel__header">
-              <h2 className="cartlane-order-bumps-panel__title cartlane-type-heading-sm">{__("Display content", "cartlane")}</h2>
-            </div>
+          {activeSection === 'content' ? (
+            <section className="cartlane-order-bumps-panel">
+            <CardHeader
+              className="cartlane-order-bumps-panel__header"
+              title={__("Display content", "cartlane")}
+            />
             <div className="cartlane-order-bumps-panel__body">
               <div className="cartlane-order-bumps-field-grid">
                 <FieldRow label={__("Headline", "cartlane")}>
@@ -451,17 +496,66 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
                 <input className="cartlane-order-bumps-field cartlane-type-body" value={form.display_settings.badge_text || ''} onChange={(event) => setDisplay('badge_text', event.target.value)} />
               </FieldRow>
             </div>
-          </section>
+            </section>
+          ) : null}
+
+          {activeSection === 'advanced' ? (
+            <section className="cartlane-order-bumps-panel">
+              <CardHeader
+                className="cartlane-order-bumps-panel__header"
+                title={__("Display order", "cartlane")}
+              />
+              <div className="cartlane-order-bumps-panel__body">
+                {canUseCustomDisplayOrder ? (
+                  <div className="cartlane-order-bumps-sort-list">
+                    {displayOrder.map((key, index) => {
+                      const item = DISPLAY_ORDER_ITEMS.find((entry) => entry.key === key);
+                      if (!item) return null;
+
+                      return (
+                        <div key={item.key} className="cartlane-order-bumps-sort-item">
+                          <GripVertical className="h-4 w-4" aria-hidden="true" />
+                          <span>{item.label}</span>
+                          <button type="button" onClick={() => moveDisplayItem(item.key, -1)} disabled={index === 0} aria-label={sprintf(
+                            /* translators: %s is the order bump display item label. */
+                            __("Move %s up", "cartlane"),
+                            item.label
+                          )}>
+                            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          <button type="button" onClick={() => moveDisplayItem(item.key, 1)} disabled={index === displayOrder.length - 1} aria-label={sprintf(
+                            /* translators: %s is the order bump display item label. */
+                            __("Move %s down", "cartlane"),
+                            item.label
+                          )}>
+                            <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <LockedFeatureCard
+                    title={__("Custom display order is Pro", "cartlane")}
+                    description={__("Free uses the optimized default block order. Pro unlocks reorder controls for product summary, headline, timer, description, and CTA.", "cartlane")}
+                  />
+                )}
+              </div>
+            </section>
+          ) : null}
         </div>
 
         <aside className="cartlane-order-bumps-editor-side">
           <section className="cartlane-order-bumps-panel">
-            <div className="cartlane-order-bumps-panel__header">
-              <h2 className="cartlane-order-bumps-panel__title cartlane-type-heading-sm">{__("Live preview", "cartlane")}</h2>
-              <Badge variant="neutral" rounded="full">
-                {previewTemplate}
-              </Badge>
-            </div>
+            <CardHeader
+              className="cartlane-order-bumps-panel__header"
+              title={__("Live preview", "cartlane")}
+              action={(
+                <Badge variant="neutral" rounded="full">
+                  {previewTemplate}
+                </Badge>
+              )}
+            />
             <div className="cartlane-order-bumps-panel__body">
               <div className={cn('cartlane-order-bumps-preview', previewClasses.wrapper)}>
                 {previewClasses.accentBar && <div className="cartlane-order-bumps-preview__accent" />}
@@ -477,48 +571,6 @@ export function OrderBumpEditor({ bump, onBack, onNotify }) {
                   <div>{displayOrder.map((item) => previewContent[item])}</div>
                 </div>
               </div>
-            </div>
-          </section>
-
-          <section className="cartlane-order-bumps-panel">
-            <div className="cartlane-order-bumps-panel__header">
-              <h2 className="cartlane-order-bumps-panel__title cartlane-type-heading-sm">{__("Display order", "cartlane")}</h2>
-            </div>
-            <div className="cartlane-order-bumps-panel__body">
-              {isPro ? (
-                <div className="cartlane-order-bumps-sort-list">
-                  {displayOrder.map((key, index) => {
-                    const item = DISPLAY_ORDER_ITEMS.find((entry) => entry.key === key);
-                    if (!item) return null;
-
-                    return (
-                      <div key={item.key} className="cartlane-order-bumps-sort-item">
-                        <GripVertical className="h-4 w-4" aria-hidden="true" />
-                        <span>{item.label}</span>
-                        <button type="button" onClick={() => moveDisplayItem(item.key, -1)} disabled={index === 0} aria-label={sprintf(
-                          /* translators: %s is the order bump display item label. */
-                          __("Move %s up", "cartlane"),
-                          item.label
-                        )}>
-                          <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                        <button type="button" onClick={() => moveDisplayItem(item.key, 1)} disabled={index === displayOrder.length - 1} aria-label={sprintf(
-                          /* translators: %s is the order bump display item label. */
-                          __("Move %s down", "cartlane"),
-                          item.label
-                        )}>
-                          <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <LockedFeatureCard
-                  title={__("Custom display order is Pro", "cartlane")}
-                  description={__("Free uses the optimized default block order. Pro unlocks reorder controls for product summary, headline, timer, description, and CTA.", "cartlane")}
-                />
-              )}
             </div>
           </section>
         </aside>

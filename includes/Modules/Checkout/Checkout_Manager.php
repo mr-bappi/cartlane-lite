@@ -29,7 +29,9 @@ class Checkout_Manager {
         add_action( 'woocommerce_checkout_before_customer_details', [ $this, 'render_step_indicators' ] );
 
         // Stock scarcity
-        add_action( 'woocommerce_review_order_before_submit', [ $this, 'render_stock_scarcity' ] );
+        if ( 'yes' === get_option( 'cartlane_checkout_stock_scarcity', 'yes' ) ) {
+            add_action( 'woocommerce_review_order_before_submit', [ $this, 'render_stock_scarcity' ] );
+        }
     }
 
     public function add_multistep_class( array $classes ): array {
@@ -102,11 +104,13 @@ class Checkout_Manager {
             return;
         }
 
+        $threshold = min( 50, max( 1, (int) get_option( 'cartlane_checkout_stock_threshold', 5 ) ) );
+
         foreach ( WC()->cart->get_cart() as $item ) {
             $product = $item['data'];
             if ( $product && $product->managing_stock() ) {
                 $stock = $product->get_stock_quantity();
-                if ( $stock !== null && $stock <= 5 && $stock > 0 ) {
+                if ( $stock !== null && $stock <= $threshold && $stock > 0 ) {
                     echo '<div class="cartlane-stock-warning">';
                     echo '<span class="cartlane-stock-icon" aria-hidden="true">';
                     echo '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">';

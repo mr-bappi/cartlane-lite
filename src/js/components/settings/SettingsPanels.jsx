@@ -1,32 +1,35 @@
 import { Link } from 'react-router-dom';
-import { Icon, Switch } from '../UI/index.jsx';
-import { ADMIN_COLOR_PRESETS } from '../../lib/adminTheme.js';
+import { CardHeader, Icon, Switch } from '../UI/index.jsx';
+import { ADMIN_COLOR_PRESETS, ADMIN_FONT_PRESETS } from '../../lib/adminTheme.js';
 import { __, sprintf } from '../../lib/i18n.js';
 import { cn } from '../../lib/utils.js';
 import { SETTINGS_SECTIONS } from './settingsConfig.js';
 
-function PanelHeader({ eyebrow, title, description, badge }) {
+function PanelHeader({ icon, title, badge }) {
   return (
-    <header className="cartlane-settings-panel__header">
-      <div>
-        <span className="cartlane-settings-panel__eyebrow">{eyebrow}</span>
-        <h2 className="cartlane-type-heading-lg">{title}</h2>
-        <p className="cartlane-type-meta-md">{description}</p>
-      </div>
-      {badge ? <span className="cartlane-settings-panel__badge">{badge}</span> : null}
-    </header>
+    <CardHeader
+      className="cartlane-settings-panel__header"
+      divider
+      headingLevel="h2"
+      icon={<Icon name={icon} size={17} />}
+      title={title}
+      action={badge ? <span className="cartlane-settings-panel__badge">{badge}</span> : null}
+    />
   );
 }
 
-function PresetPreview({ preset }) {
+function PresetPreview({ fontPreset, preset }) {
   return (
     <div
       className="cartlane-settings-preview cartlane-admin-theme cartlane-ac-token-scope"
       data-cartlane-preset={preset.value}
+      data-cartlane-font-preset={fontPreset.value}
+      role="img"
       aria-label={sprintf(
-        /* translators: %s is an admin color preset label. */
-        __('%s interface preview', 'cartlane'),
-        preset.label
+        /* translators: 1: admin color preset label, 2: admin font preset label. */
+        __('%1$s color with %2$s typography interface preview', 'cartlane'),
+        preset.label,
+        fontPreset.label
       )}
     >
       <div className="cartlane-settings-preview__sidebar" aria-hidden="true">
@@ -36,29 +39,29 @@ function PresetPreview({ preset }) {
         <span className="cartlane-settings-preview__nav" />
         <span className="cartlane-settings-preview__nav is-short" />
       </div>
-      <div className="cartlane-settings-preview__canvas" aria-hidden="true">
-        <div className="cartlane-settings-preview__topbar">
+      <div className="cartlane-settings-preview__canvas">
+        <div className="cartlane-settings-preview__topbar" aria-hidden="true">
           <span className="cartlane-settings-preview__crumb" />
           <span className="cartlane-settings-preview__sync" />
         </div>
         <div className="cartlane-settings-preview__pagehead">
           <div className="cartlane-settings-preview__heading">
-            <span />
-            <span />
+            <strong>{fontPreset.headingSample}</strong>
+            <span>{fontPreset.bodySample}</span>
           </div>
-          <div className="cartlane-settings-preview__periods">
+          <div className="cartlane-settings-preview__periods" aria-hidden="true">
             <span className="is-active" />
             <span />
             <span />
           </div>
         </div>
-        <div className="cartlane-settings-preview__metrics">
-          <span className="is-featured"><i /><b /></span>
+        <div className="cartlane-settings-preview__metrics" aria-hidden="true">
+          <span className="is-featured has-type"><i>{__('Revenue', 'cartlane')}</i><b>{fontPreset.dataSample}</b></span>
           <span><i /><b /></span>
           <span><i /><b /></span>
           <span><i /><b /></span>
         </div>
-        <div className="cartlane-settings-preview__chart">
+        <div className="cartlane-settings-preview__chart" aria-hidden="true">
           <div className="cartlane-settings-preview__chart-head">
             <span />
             <span />
@@ -101,6 +104,31 @@ function PresetOption({ preset, selected, onSelect }) {
         <span className="is-primary" />
         <span className="is-medium" />
         <span className="is-soft" />
+      </span>
+    </button>
+  );
+}
+
+function FontPresetOption({ preset, selected, onSelect }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      className={cn('cartlane-settings-font-option cartlane-admin-theme cartlane-ac-token-scope', selected && 'is-selected')}
+      data-cartlane-font-preset={preset.value}
+      onClick={onSelect}
+    >
+      <span className="cartlane-settings-font-option__indicator" aria-hidden="true">
+        {selected ? <Icon name="check" size={12} /> : null}
+      </span>
+      <span className="cartlane-settings-font-option__sample" aria-hidden="true">
+        <strong>Aa</strong>
+        <b>12,480</b>
+      </span>
+      <span className="cartlane-settings-font-option__copy">
+        <strong>{preset.label}</strong>
+        <span>{preset.description}</span>
       </span>
     </button>
   );
@@ -184,40 +212,76 @@ function ResourceLink({ description, href, icon, label }) {
   );
 }
 
-function AppearancePanel({ activePreset, presetChanged, setSetting }) {
+function AppearancePanel({ activeFontPreset, activePreset, appearanceChanged, setSetting }) {
   return (
     <>
       <PanelHeader
-        eyebrow={__('Personalize CartLane', 'cartlane')}
+        icon="star"
         title={__('Admin appearance', 'cartlane')}
-        description={__('Choose a balanced accent preset and preview how it shapes navigation, cards, charts, and actions before saving.', 'cartlane')}
       />
       <div className="cartlane-settings-appearance-layout">
-        <div className="cartlane-settings-preset-list" role="radiogroup" aria-label={__('Admin color preset', 'cartlane')}>
-          {ADMIN_COLOR_PRESETS.map((preset) => (
-            <PresetOption
-              key={preset.value}
-              preset={preset}
-              selected={preset.value === activePreset.value}
-              onSelect={() => setSetting('cartlane_admin_color_preset', preset.value)}
-            />
-          ))}
+        <div className="cartlane-settings-appearance-controls">
+          <section className="cartlane-settings-control-group" aria-labelledby="cartlane-settings-color-title">
+            <header className="cartlane-settings-control-group__header">
+              <div>
+                <h3 id="cartlane-settings-color-title">{__('Color preset', 'cartlane')}</h3>
+                <p>{__('Changes accents, active states, charts, and focus rings while keeping neutral surfaces fixed.', 'cartlane')}</p>
+              </div>
+              <span>{activePreset.label}</span>
+            </header>
+            <div className="cartlane-settings-preset-list" role="radiogroup" aria-label={__('Admin color preset', 'cartlane')}>
+              {ADMIN_COLOR_PRESETS.map((preset) => (
+                <PresetOption
+                  key={preset.value}
+                  preset={preset}
+                  selected={preset.value === activePreset.value}
+                  onSelect={() => setSetting('cartlane_admin_color_preset', preset.value)}
+                />
+              ))}
+            </div>
+          </section>
+
+          <section className="cartlane-settings-control-group" aria-labelledby="cartlane-settings-font-title">
+            <header className="cartlane-settings-control-group__header">
+              <div>
+                <h3 id="cartlane-settings-font-title">{__('Typography preset', 'cartlane')}</h3>
+                <p>{__('Changes heading, interface, and data font families without affecting spacing or color.', 'cartlane')}</p>
+              </div>
+              <span>{activeFontPreset.label}</span>
+            </header>
+            <div className="cartlane-settings-font-list" role="radiogroup" aria-label={__('Admin typography preset', 'cartlane')}>
+              {ADMIN_FONT_PRESETS.map((preset) => (
+                <FontPresetOption
+                  key={preset.value}
+                  preset={preset}
+                  selected={preset.value === activeFontPreset.value}
+                  onSelect={() => setSetting('cartlane_admin_font_preset', preset.value)}
+                />
+              ))}
+            </div>
+          </section>
         </div>
+
         <div className="cartlane-settings-preview-wrap">
           <div className="cartlane-settings-preview-wrap__header">
             <div>
               <span>{__('Interface preview', 'cartlane')}</span>
-              <strong>{activePreset.label}</strong>
+              <strong>{sprintf(
+                /* translators: 1: admin color preset label, 2: admin font preset label. */
+                __('%1$s · %2$s', 'cartlane'),
+                activePreset.label,
+                activeFontPreset.label
+              )}</strong>
             </div>
-            <span className={cn('cartlane-settings-state', presetChanged ? 'is-warning' : 'is-success')}>
-              {presetChanged ? __('Previewing changes', 'cartlane') : __('Current preset', 'cartlane')}
+            <span className={cn('cartlane-settings-state', appearanceChanged ? 'is-warning' : 'is-success')}>
+              {appearanceChanged ? __('Previewing changes', 'cartlane') : __('Current appearance', 'cartlane')}
             </span>
           </div>
-          <PresetPreview preset={activePreset} />
+          <PresetPreview fontPreset={activeFontPreset} preset={activePreset} />
           <p className="cartlane-settings-preview-note">
-            {presetChanged
-              ? __('This preview is active for the current admin session. Save changes to keep it for future visits.', 'cartlane')
-              : __('Choose another preset to preview it instantly without changing the saved configuration.', 'cartlane')}
+            {appearanceChanged
+              ? __('This appearance is active for the current admin session. Save changes to keep it for future visits.', 'cartlane')
+              : __('Choose another color or typography preset to preview it instantly without changing the saved configuration.', 'cartlane')}
           </p>
         </div>
       </div>
@@ -229,9 +293,8 @@ function ModulesPanel({ settings, setSetting }) {
   return (
     <>
       <PanelHeader
-        eyebrow={__('Store experiences', 'cartlane')}
+        icon="bolt"
         title={__('Global modules', 'cartlane')}
-        description={__('Enable or pause core CartLane experiences without removing their saved configuration.', 'cartlane')}
       />
       <div className="cartlane-settings-module-list">
         <ModuleRow
@@ -263,9 +326,8 @@ function ServicesPanel() {
   return (
     <>
       <PanelHeader
-        eyebrow={__('Connected workflow', 'cartlane')}
+        icon="checkout"
         title={__('Services and readiness', 'cartlane')}
-        description={__('Review payment gateway readiness and the operational areas that support CartLane automation.', 'cartlane')}
       />
       <div className="cartlane-settings-service-grid">
         <ServiceCard
@@ -299,9 +361,8 @@ function DataPanel({ keepData, setSetting }) {
   return (
     <>
       <PanelHeader
-        eyebrow={__('Lifecycle policy', 'cartlane')}
+        icon="document"
         title={__('Data and cleanup', 'cartlane')}
-        description={__('Choose what should happen to CartLane data if the Free plugin is deleted from this WordPress site.', 'cartlane')}
         badge={keepData ? __('Retain data', 'cartlane') : __('Clean removal', 'cartlane')}
       />
       <div className="cartlane-settings-data-options" role="radiogroup" aria-label={__('Plugin uninstall data policy', 'cartlane')}>
@@ -334,17 +395,16 @@ function DataPanel({ keepData, setSetting }) {
   );
 }
 
-function SupportPanel({ activePreset, config, woocommerceConnected }) {
+function SupportPanel({ activeFontPreset, activePreset, config, woocommerceConnected }) {
   return (
     <>
       <PanelHeader
-        eyebrow={__('Help and diagnostics', 'cartlane')}
+        icon="support"
         title={__('Support and system', 'cartlane')}
-        description={__('Open the right support path and include the current environment details when troubleshooting.', 'cartlane')}
       />
       <div className="cartlane-settings-support-grid">
         <ResourceLink
-          href="https://cartlane.tophivetheme.com/docs/"
+          href="https://cartlane.tophive.dev/docs/"
           icon="document"
           label={__('Documentation', 'cartlane')}
           description={__('Setup guides and module walkthroughs.', 'cartlane')}
@@ -356,7 +416,7 @@ function SupportPanel({ activePreset, config, woocommerceConnected }) {
           description={__('Community support for CartLane Free.', 'cartlane')}
         />
         <ResourceLink
-          href="https://cartlane.tophivetheme.com/docs/#support"
+          href="https://cartlane.tophive.dev/docs/#support"
           icon="star"
           label={__('CartLane Pro support', 'cartlane')}
           description={__('Commercial support and product assistance.', 'cartlane')}
@@ -380,8 +440,12 @@ function SupportPanel({ activePreset, config, woocommerceConnected }) {
             <dd>{woocommerceConnected ? __('Connected', 'cartlane') : __('Unavailable', 'cartlane')}</dd>
           </div>
           <div>
-            <dt>{__('Admin preset', 'cartlane')}</dt>
+            <dt>{__('Accent preset', 'cartlane')}</dt>
             <dd>{activePreset.label}</dd>
+          </div>
+          <div>
+            <dt>{__('Typography preset', 'cartlane')}</dt>
+            <dd>{activeFontPreset.label}</dd>
           </div>
         </dl>
       </section>
@@ -390,11 +454,12 @@ function SupportPanel({ activePreset, config, woocommerceConnected }) {
 }
 
 export function SettingsPanels({
+  activeFontPreset,
   activePreset,
   activeSection,
   config,
+  appearanceChanged,
   keepData,
-  presetChanged,
   setSetting,
   settings,
   woocommerceConnected,
@@ -412,7 +477,12 @@ export function SettingsPanels({
           className="cartlane-settings-panel"
         >
           {section.id === 'appearance' ? (
-            <AppearancePanel activePreset={activePreset} presetChanged={presetChanged} setSetting={setSetting} />
+            <AppearancePanel
+              activeFontPreset={activeFontPreset}
+              activePreset={activePreset}
+              appearanceChanged={appearanceChanged}
+              setSetting={setSetting}
+            />
           ) : null}
           {section.id === 'modules' ? (
             <ModulesPanel settings={settings} setSetting={setSetting} />
@@ -422,7 +492,12 @@ export function SettingsPanels({
             <DataPanel keepData={keepData} setSetting={setSetting} />
           ) : null}
           {section.id === 'support' ? (
-            <SupportPanel activePreset={activePreset} config={config} woocommerceConnected={woocommerceConnected} />
+            <SupportPanel
+              activeFontPreset={activeFontPreset}
+              activePreset={activePreset}
+              config={config}
+              woocommerceConnected={woocommerceConnected}
+            />
           ) : null}
         </section>
       ))}

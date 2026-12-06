@@ -3,42 +3,40 @@ import { cva } from 'class-variance-authority';
 import { cn } from '../../lib/utils.js';
 import { __ } from '../../lib/i18n.js';
 
-const badgeVariants = cva(
-  'inline-flex shrink-0 items-center border whitespace-nowrap font-[var(--cartlane-font-label)] font-[var(--cartlane-weight-label)] leading-none tracking-normal',
-  {
-    variants: {
-      variant: {
-        neutral: 'border-[color:var(--cartlane-color-border)] bg-[color:var(--cartlane-color-surface-subtle)] text-[color:var(--cartlane-color-text-muted)]',
-        primary: 'cartlane-theme-chip',
-        success: 'border-[color:var(--cartlane-color-success)] bg-[color:var(--cartlane-color-success-soft)] text-[color:var(--cartlane-color-success)]',
-        warning: 'border-[color:var(--cartlane-color-warning)] bg-[color:var(--cartlane-color-warning-soft)] text-[color:var(--cartlane-color-warning)]',
-        danger: 'border-[color:var(--cartlane-color-danger)] bg-[color:var(--cartlane-color-danger-soft)] text-[color:var(--cartlane-color-danger)]',
-        info: 'border-[color:var(--cartlane-color-info)] bg-[color:var(--cartlane-color-info-soft)] text-[color:var(--cartlane-color-info)]',
-      },
-      size: {
-        xs: 'min-h-5 gap-1 px-1.5 py-0 text-[10px] leading-none',
-        sm: 'min-h-6 gap-1.5 px-2 py-0.5 text-[length:var(--cartlane-size-label)]',
-      },
-      rounded: {
-        md: 'rounded-md',
-        full: 'rounded-full',
-      },
-      uppercase: {
-        true: 'uppercase',
-        false: 'normal-case',
-      },
+const badgeVariants = cva('cartlane-ui-badge', {
+  variants: {
+    variant: {
+      neutral: 'cartlane-ui-badge--neutral',
+      primary: 'cartlane-ui-badge--primary',
+      success: 'cartlane-ui-badge--success',
+      warning: 'cartlane-ui-badge--warning',
+      danger: 'cartlane-ui-badge--danger',
+      info: 'cartlane-ui-badge--info',
     },
-    defaultVariants: {
-      variant: 'neutral',
-      size: 'sm',
-      rounded: 'md',
-      uppercase: false,
+    size: {
+      xs: 'cartlane-ui-badge--xs',
+      sm: 'cartlane-ui-badge--sm',
     },
-  }
-);
+    rounded: {
+      md: 'cartlane-ui-badge--rounded',
+      full: 'cartlane-ui-badge--pill',
+    },
+    uppercase: {
+      true: 'cartlane-ui-badge--uppercase',
+      false: '',
+    },
+  },
+  defaultVariants: {
+    variant: 'neutral',
+    size: 'sm',
+    rounded: 'md',
+    uppercase: false,
+  },
+});
 
 const STATUS_BADGE_CONFIG = {
   active: { label: __('Active', 'cartlane'), variant: 'success' },
+  plan_blocked: { label: __('Plan limited', 'cartlane'), variant: 'warning' },
   inactive: { label: __('Inactive', 'cartlane'), variant: 'neutral' },
   draft: { label: __('Draft', 'cartlane'), variant: 'warning' },
   published: { label: __('Published', 'cartlane'), variant: 'success' },
@@ -72,6 +70,8 @@ export function Badge({
   variant,
   ...props
 }) {
+  const iconSize = size === 'xs' ? 12 : 14;
+
   return (
     <span
       className={cn(
@@ -85,8 +85,8 @@ export function Badge({
       )}
       {...props}
     >
-      {dot && <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />}
-      {Icon && <Icon className={cn(size === 'xs' ? 'size-3' : 'size-3.5')} aria-hidden="true" />}
+      {dot ? <span className="cartlane-ui-badge__dot" aria-hidden="true" /> : null}
+      {Icon ? <Icon width={iconSize} height={iconSize} aria-hidden="true" /> : null}
       {children}
     </span>
   );

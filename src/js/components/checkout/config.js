@@ -44,3 +44,28 @@ export const CHECKOUT_COLOR_PRESETS = [
     pro: true,
   },
 ];
+
+export const DEFAULT_CHECKOUT_TRUST_ITEMS = ['secure', 'ssl', 'payment'];
+
+export const CHECKOUT_TRUST_ITEMS = [
+  {
+    value: 'secure',
+    label: __('Secure checkout', 'cartlane'),
+    description: __('Reassure shoppers that checkout is protected.', 'cartlane'),
+  },
+  {
+    value: 'ssl',
+    label: __('SSL encrypted', 'cartlane'),
+    description: __('Show a concise encrypted-connection cue.', 'cartlane'),
+  },
+  {
+    value: 'payment',
+    label: __('Protected payment', 'cartlane'),
+    description: __('Reinforce confidence around payment submission.', 'cartlane'),
+  },
+  {
+    value: 'returns',
+    label: __('Returns policy', 'cartlane'),
+    description: __('Only enable this when your store has a clear returns policy.', 'cartlane'),
+  },
+];
