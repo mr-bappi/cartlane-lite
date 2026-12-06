@@ -3,7 +3,7 @@
  * Plugin Name:       CartLane - Side Cart for WooCommerce
  * Plugin URI:        https://cartlane.tophive.dev/
  * Description:       Add a fast AJAX side cart with free-shipping progress, smart offers, checkout bumps, and abandoned-cart recovery for WooCommerce.
- * Version:           1.1.9
+ * Version:           1.1.10
  * Requires at least: 6.3
  * Requires PHP:      8.0
  * Author:            Tophive
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CARTLANE_VERSION',  '1.1.9' );
+define( 'CARTLANE_VERSION',  '1.1.10' );
 define( 'CARTLANE_FILE',     __FILE__ );
 define( 'CARTLANE_PATH',     plugin_dir_path( __FILE__ ) );
 define( 'CARTLANE_URL',      plugin_dir_url( __FILE__ ) );

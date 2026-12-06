@@ -1,6 +1,6 @@
 {
   "name": "cartlane",
-  "version": "1.1.9",
+  "version": "1.1.10",
   "description": "CartLane — WooCommerce Conversion Optimizer",
   "private": true,
   "scripts": {

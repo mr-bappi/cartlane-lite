@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "plugin": "cartlane",
-  "version": "1.1.9",
-  "sourceRoot": "cartlane-1.1.9-source",
+  "version": "1.1.10",
+  "sourceRoot": "cartlane-1.1.10-source",
   "files": [
     {
       "path": ".distignore",
@@ -34,7 +34,7 @@
     },
     {
       "path": "cartlane.php",
-      "sha256": "fd6ccb37db7143f2d87524845391b5ca0d619a3b01e4d6955ff0e9c048bfac4d"
+      "sha256": "4a491a7b7fd19a8e86f290968c0b7e2a90b8d832f36b7bde2c031d837f4dfbcd"
     },
     {
       "path": "composer.json",
@@ -542,7 +542,7 @@
     },
     {
       "path": "languages/cartlane.pot",
-      "sha256": "b7e9278c9a3402639014e5866f568c06304ee928450f94189d8424cb7bd023cb"
+      "sha256": "3bdf6d90a0a92ed9f4871d3f64c7db64b8aaab1d33f7739de56a8bf55429b04e"
     },
     {
       "path": "languages/index.php",
@@ -550,11 +550,11 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "ddf5ac30f4a7b7864ccd918813bd9ef587ecad99b13dc79613e05e8c69fbc3c5"
+      "sha256": "d76066fedab9864ef4bc9927375e083e90bbe065a0bb89569433386fcf58c8bc"
     },
     {
       "path": "package.json",
-      "sha256": "9ba5b7c8bfae9cd32c4371cf4207bece302fde2849719ec1c6a0517cc1eede08"
+      "sha256": "a7942e3cfe94f9c0e2812e4039fef8d59e23aaa4437941c6d9ca7eee2dfd2eaa"
     },
     {
       "path": "postcss.config.js",
@@ -562,15 +562,15 @@
     },
     {
       "path": "readme.txt",
-      "sha256": "f779eb8d1f682f8fa1ccd3ec6b3017e0fd6231cd3c24adef2f1a98e90205859a"
+      "sha256": "6579fea1490b764784df09bbda25c693110896f9dd2b9e4e1ce4312923bdf1ca"
     },
     {
       "path": "SOURCE-BUILD.md",
-      "sha256": "63b15015aeb032e845382404875dfc07b35d5fd069e610c6b0881e3b2b6781c5"
+      "sha256": "2712dc17f1af4f848f0ccf0ebc7a09f62df099219a6d31648f20de83c211b20d"
     },
     {
       "path": "SOURCE-CORRESPONDENCE.json",
-      "sha256": "a6381cd9591f56e4720a880d08e89502d1802d7017da44629855dc594886c6bb"
+      "sha256": "f7feec374b3dd28b16799f19b8a18d6aa3102e049012f4c6c90e88259023b42f"
     },
     {
       "path": "src/css/admin/deactivation-feedback.css",

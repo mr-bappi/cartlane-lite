@@ -6,7 +6,7 @@ Tested up to: 7.1
 Requires PHP: 8.0
 WC requires at least: 7.0
 WC tested up to: 11.0
-Stable tag: 1.1.9
+Stable tag: 1.1.10
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -342,6 +342,10 @@ Use the WordPress.org support forum for the free plugin. Setup guides and docume
 
 == Changelog ==
 
+= 1.1.10 =
+* Updated official website, documentation, and support URLs to tophive.dev.
+* Updated related internal references to reflect the new TopHive domain.
+
 = 1.1.9 =
 * Fixed WooCommerce product searches by name and SKU across CartLane product selectors.
 * Added paginated product browsing and Load More controls for large catalogs without loading all products at once.
@@ -651,6 +655,9 @@ Initial Release!
 
 
 == Upgrade Notice ==
+
+= 1.1.10 =
+Updated official website and support links to tophive.dev. Upgrade to ensure continued access to official CartLane resources.
 
 = 1.1.9 =
 This update fixes product selection and search in Smart Offers and checkout Order Bumps, adds pagination for larger WooCommerce catalogs, and improves variation eligibility. CartLane Pro users should update to Pro 1.1.1 after updating Free.

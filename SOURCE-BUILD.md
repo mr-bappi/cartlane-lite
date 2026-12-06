@@ -1,6 +1,6 @@
-# CartLane 1.1.9 — Public Source Build
+# CartLane 1.1.10 — Public Source Build
 
-This archive contains the human-readable Free-plugin source corresponding to the compiled assets distributed in CartLane 1.1.9.
+This archive contains the human-readable Free-plugin source corresponding to the compiled assets distributed in CartLane 1.1.10.
 
 ## Requirements
 
@@ -31,7 +31,7 @@ Generated readable assets are written to `build/unminified-assets/`. A copy is i
 
 `SOURCE-CORRESPONDENCE.json` records the SHA-256 of every JavaScript and CSS entry in the matching installable plugin ZIP, its readable unminified counterpart, and the readable project source files or locked npm packages that produced it.
 
-The published archive is `cartlane-1.1.9-source.zip`. In the complete CodeCanyon package, verify this archive with the root `CHECKSUMS-SHA256.txt` file. When the standalone public-source archive is published separately, the same SHA-256 value may also be provided beside the archive.
+The published archive is `cartlane-1.1.10-source.zip`. In the complete CodeCanyon package, verify this archive with the root `CHECKSUMS-SHA256.txt` file. When the standalone public-source archive is published separately, the same SHA-256 value may also be provided beside the archive.
 
 ## Public-source boundary
 

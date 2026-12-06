@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "plugin": "cartlane",
-  "version": "1.1.9",
-  "sourceRoot": "cartlane-1.1.9-source",
+  "version": "1.1.10",
+  "sourceRoot": "cartlane-1.1.10-source",
   "installableArchive": "cartlane.zip",
-  "installableSha256": "8779e34bbd20747682b6cfebb0bceb23cb02cf85ae34079531569fdbe75d966d",
+  "installableSha256": "da715e34c6fbdcf5ef329cb9122c53a63f555c55715c004817bb354431ecb7ab",
   "buildCommand": "npm ci && npm run build:assets",
   "compiledAssets": {
     "assets/css/840.5de012d7.admin-app.css": {
